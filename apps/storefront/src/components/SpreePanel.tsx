@@ -2,12 +2,15 @@ import React, { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import {
   ArrowDownLeft,
+  ArrowRight,
   ArrowUpRight,
   Check,
   CheckCircle2,
+  ChevronLeft,
   Clock,
   Copy,
   ExternalLink,
+  HelpCircle,
   History,
   LogOut,
   RefreshCw,
@@ -417,6 +420,186 @@ function formatStatus(status: TransferStatus): { label: string; style: string } 
   }
 }
 
+function OnboardingSlides({ onFinish }: { onFinish: () => void }) {
+  const [step, setStep] = useState(0);
+
+  const slides = [
+    {
+      badge: 'Step 01',
+      title: 'Go to Payment',
+      desc: 'Shop on any Nigerian platform and head to the checkout payment screen.',
+      visual: (
+        <svg viewBox="0 0 320 176" className="w-full h-[168px] block select-none" fill="none" aria-hidden="true">
+          <circle cx="42" cy="36" r="46" fill="#A6F53C" />
+          <circle cx="288" cy="144" r="52" fill="#A6F53C" />
+          <rect x="44" y="20" width="232" height="136" rx="18" fill="#FFFFFF" stroke="#09090B" strokeWidth="2.8" />
+          <circle cx="64" cy="37" r="4" fill="#09090B" />
+          <circle cx="77" cy="37" r="4" fill="#09090B" opacity="0.28" />
+          <circle cx="90" cy="37" r="4" fill="#09090B" opacity="0.28" />
+          <line x1="45" y1="50" x2="275" y2="50" stroke="#09090B" strokeWidth="2" />
+          <rect x="62" y="64" width="38" height="34" rx="9" fill="#09090B" />
+          <path d="M74 78h14l-1.5 11h-11L74 78z" fill="#B8FF57" />
+          <path d="M77 78v-3a4 4 0 0 1 8 0v3" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" />
+          <rect x="110" y="69" width="84" height="9" rx="4.5" fill="#09090B" />
+          <rect x="110" y="84" width="54" height="7" rx="3.5" fill="#A1A1AA" />
+          <text x="256" y="82" textAnchor="end" fill="#09090B" fontFamily="Bricolage Grotesque,sans-serif" fontWeight="800" fontSize="14">₦48,500</text>
+          <rect x="62" y="110" width="196" height="32" rx="10" fill="#09090B" />
+          <text x="160" y="130" textAnchor="middle" fill="#B8FF57" fontFamily="Bricolage Grotesque,sans-serif" fontWeight="800" fontSize="12.5">Proceed to Payment →</text>
+          <g className="spree-float" transform="translate(226 124)">
+            <path d="M2 2L22 10L13 13L10 22L2 2Z" fill="#FFFFFF" stroke="#09090B" strokeWidth="2.5" strokeLinejoin="round" />
+          </g>
+        </svg>
+      ),
+    },
+    {
+      badge: 'Step 02 · Important',
+      title: 'Pick Bank Transfer',
+      desc: 'Select "Pay with Bank Transfer" at checkout — that wakes SPREE up.',
+      visual: (
+        <svg viewBox="0 0 320 176" className="w-full h-[168px] block select-none" fill="none" aria-hidden="true">
+          <circle cx="282" cy="36" r="46" fill="#A6F53C" />
+          <circle cx="38" cy="146" r="48" fill="#A6F53C" />
+          <rect x="44" y="16" width="232" height="144" rx="18" fill="#FFFFFF" stroke="#09090B" strokeWidth="2.8" />
+          <text x="64" y="39" fill="#09090B" fontFamily="Bricolage Grotesque,sans-serif" fontWeight="800" fontSize="12">SELECT PAYMENT METHOD</text>
+          <rect x="60" y="50" width="200" height="27" rx="9" fill="#F4F4F5" stroke="#E4E4E7" strokeWidth="1.5" />
+          <rect x="72" y="59" width="14" height="9" rx="2" fill="#A1A1AA" />
+          <text x="94" y="67.5" fill="#71717A" fontFamily="DM Sans,sans-serif" fontWeight="600" fontSize="11.5">Pay with Card</text>
+          <rect x="56" y="83" width="208" height="36" rx="11" fill="#09090B" stroke="#09090B" strokeWidth="2.4" />
+          <circle cx="75" cy="101" r="9" fill="#B8FF57" />
+          <path d="M71 101l3 3 5.5-5.5" stroke="#09090B" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+          <text x="93" y="105" fill="#FFFFFF" fontFamily="Bricolage Grotesque,sans-serif" fontWeight="800" fontSize="12.5">Pay with Bank Transfer</text>
+          <rect x="60" y="125" width="200" height="24" rx="8" fill="#F4F4F5" stroke="#E4E4E7" strokeWidth="1.5" />
+          <text x="74" y="140.5" fill="#71717A" fontFamily="DM Sans,sans-serif" fontWeight="600" fontSize="11">Pay with USSD</text>
+          <g className="spree-float" transform="translate(238 98)">
+            <path d="M2 2L22 10L13 13L10 22L2 2Z" fill="#B8FF57" stroke="#09090B" strokeWidth="2.4" strokeLinejoin="round" />
+          </g>
+        </svg>
+      ),
+    },
+    {
+      badge: 'Step 03',
+      title: 'Tap Pay with SPREE',
+      desc: 'SPREE pops up automatically. Tap once to pay with crypto & confirm.',
+      visual: (
+        <svg viewBox="0 0 320 176" className="w-full h-[168px] block select-none" fill="none" aria-hidden="true">
+          <circle cx="48" cy="40" r="46" fill="#A6F53C" />
+          <circle cx="282" cy="134" r="54" fill="#A6F53C" />
+          <rect x="28" y="18" width="208" height="106" rx="16" fill="#FFFFFF" stroke="#09090B" strokeWidth="2.6" />
+          <text x="44" y="40" fill="#71717A" fontFamily="DM Sans,sans-serif" fontWeight="700" fontSize="9.5">TRANSFER EXACT AMOUNT</text>
+          <text x="44" y="61" fill="#09090B" fontFamily="Bricolage Grotesque,sans-serif" fontWeight="800" fontSize="19">₦48,500</text>
+          <rect x="44" y="72" width="128" height="20" rx="6" fill="#F4F4F5" />
+          <text x="52" y="85.5" fill="#09090B" fontFamily="IBM Plex Mono,monospace" fontWeight="600" fontSize="10.5">0000000201 · Titan</text>
+          <rect x="44" y="99" width="94" height="14" rx="5" fill="#E4E4E7" />
+          <g className="spree-float">
+            <g transform="translate(184 42) rotate(-18)">
+              <rect width="34" height="18" rx="4" fill="#FFFFFF" stroke="#09090B" strokeWidth="2" />
+              <text x="17" y="12.5" textAnchor="middle" fill="#09090B" fontWeight="800" fontSize="9">₦</text>
+            </g>
+            <g transform="translate(226 24) rotate(12)">
+              <rect width="34" height="18" rx="4" fill="#09090B" stroke="#FFFFFF" strokeWidth="1.6" />
+              <text x="17" y="12.5" textAnchor="middle" fill="#B8FF57" fontWeight="800" fontSize="9">₦</text>
+            </g>
+            <g transform="translate(260 52) rotate(26)">
+              <rect width="32" height="17" rx="4" fill="#FFFFFF" stroke="#09090B" strokeWidth="2" />
+              <text x="16" y="12" textAnchor="middle" fill="#09090B" fontWeight="800" fontSize="9">₦</text>
+            </g>
+          </g>
+          <g transform="translate(92 104)">
+            <rect x="0" y="4" width="206" height="52" rx="26" fill="#09090B" />
+            <rect x="0" y="0" width="206" height="52" rx="26" fill="#09090B" stroke="#FFFFFF" strokeWidth="2.5" />
+            <g transform="translate(16 11) scale(0.47)">
+              <path d="M16 26L38 14L48 26L26 38L16 26Z" fill="#B8FF57" />
+              <path d="M16 38L38 26L48 38L26 50L16 38Z" fill="#FFFFFF" />
+            </g>
+            <text x="52" y="21" fill="#A1A1AA" fontFamily="Unbounded,sans-serif" fontWeight="800" fontSize="7.5">PAY WITH SPREE</text>
+            <text x="52" y="39" fill="#B8FF57" fontFamily="Bricolage Grotesque,sans-serif" fontWeight="800" fontSize="15">₦</text>
+            <text x="64" y="39" fill="#FFFFFF" fontFamily="Bricolage Grotesque,sans-serif" fontWeight="800" fontSize="16">48,500</text>
+            <circle cx="180" cy="26" r="14" fill="#B8FF57" />
+            <path d="M175 26h10m-4-4 4 4-4 4" stroke="#09090B" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+          </g>
+        </svg>
+      ),
+    },
+  ];
+
+  const current = slides[step];
+  const isLast = step === slides.length - 1;
+
+  return (
+    <div className="flex flex-col gap-3.5">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <SpreeMark size={30} />
+          <SpreeWordmark size="md" />
+        </div>
+        <button
+          type="button"
+          onClick={onFinish}
+          className="text-[11px] font-semibold text-zinc-400 hover:text-white px-2.5 py-1 rounded-full bg-white/[0.04] border border-white/[0.08] cursor-pointer transition"
+        >
+          Skip
+        </button>
+      </div>
+
+      <div className="relative rounded-[24px] bg-[#B8FF57] border-2 border-[#09090B] overflow-hidden shadow-[0_6px_0_#1c260e]">
+        <div className="px-4 pt-3 flex items-center justify-between">
+          <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#09090B] text-[#B8FF57]">
+            {current.badge}
+          </span>
+          <span className="font-mono-code text-[10px] font-bold text-[#09090B]">
+            0{step + 1} / 0{slides.length}
+          </span>
+        </div>
+        {current.visual}
+      </div>
+
+      <div className="px-0.5 space-y-1">
+        <h2 className="font-display text-[20px] font-extrabold tracking-tight leading-tight text-white">
+          {current.title}
+        </h2>
+        <p className="text-xs text-zinc-400 leading-relaxed">{current.desc}</p>
+      </div>
+
+      <div className="space-y-3">
+        <div className="flex items-center justify-center gap-1.5">
+          {slides.map((_, idx) => (
+            <button
+              key={idx}
+              type="button"
+              onClick={() => setStep(idx)}
+              aria-label={`Slide ${idx + 1}`}
+              className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                idx === step ? 'w-7 bg-[#B8FF57]' : 'w-2 bg-white/20 hover:bg-white/35'
+              }`}
+            />
+          ))}
+        </div>
+
+        <div className="flex items-center gap-2">
+          {step > 0 && (
+            <button
+              type="button"
+              onClick={() => setStep((s) => Math.max(0, s - 1))}
+              className="px-3.5 py-3 rounded-2xl bg-white/[0.06] border border-white/[0.1] text-zinc-200 hover:bg-white/[0.12] transition cursor-pointer inline-flex items-center justify-center"
+              aria-label="Previous slide"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => (isLast ? onFinish() : setStep((s) => s + 1))}
+            className="flex-1 rounded-2xl bg-[#B8FF57] text-[#09090B] border-2 border-[#09090B] py-3 text-sm font-display font-bold tracking-tight hover:bg-[#c8ff7a] active:scale-[0.99] transition cursor-pointer inline-flex items-center justify-center gap-1.5"
+          >
+            {isLast ? 'Got it, let’s shop' : 'Next'}
+            <ArrowRight className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function SpreePanel({ target, onTransferOutcome }: SpreePanelProps) {
   const [tab, setTab] = useState<'checkout' | 'add' | 'activity'>('checkout');
 
@@ -443,6 +626,13 @@ export function SpreePanel({ target, onTransferOutcome }: SpreePanelProps) {
   const [thenVsNow, setThenVsNow] = useState<ReceiptThenVsNow | null>(null);
 
   const [busy, setBusy] = useState(false);
+  const [showOnboarding, setShowOnboarding] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('spree_web_onboarding_done') !== '1';
+    } catch {
+      return false;
+    }
+  });
   const [balanceUnit, setBalanceUnit] = useState<'NGN' | 'USDC'>(() => {
     try {
       return localStorage.getItem('spree_balance_unit') === 'USDC' ? 'USDC' : 'NGN';
@@ -729,6 +919,15 @@ export function SpreePanel({ target, onTransferOutcome }: SpreePanelProps) {
     }
   }
 
+  function completeOnboarding() {
+    setShowOnboarding(false);
+    try {
+      localStorage.setItem('spree_web_onboarding_done', '1');
+    } catch {
+      // ignore storage errors
+    }
+  }
+
   function copyAddress() {
     if (!account) return;
     void navigator.clipboard.writeText(account.depositWalletAddress);
@@ -860,6 +1059,8 @@ export function SpreePanel({ target, onTransferOutcome }: SpreePanelProps) {
             </form>
           )}
         </>
+      ) : showOnboarding ? (
+        <OnboardingSlides onFinish={completeOnboarding} />
       ) : (
         /* SIMPLIFIED INTERNAL VIEW */
         <>
@@ -869,6 +1070,13 @@ export function SpreePanel({ target, onTransferOutcome }: SpreePanelProps) {
               <SpreeWordmark size="lg" />
             </div>
             <div className="flex items-center gap-1.5">
+              <button
+                onClick={() => setShowOnboarding(true)}
+                className="p-2 rounded-xl bg-white/[0.04] border border-white/[0.08] hover:border-[#B8FF57]/40 hover:text-[#B8FF57] transition cursor-pointer"
+                title="How SPREE works"
+              >
+                <HelpCircle className="w-3.5 h-3.5 text-zinc-300" />
+              </button>
               <button
                 onClick={() => void refreshAccount()}
                 className="p-2 rounded-xl bg-white/[0.04] border border-white/[0.08] hover:bg-white/[0.09] transition cursor-pointer"
