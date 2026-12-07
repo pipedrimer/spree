@@ -641,28 +641,137 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
         </div>
       </section>
 
-      {/* 3-STEP HOW IT WORKS (CWS Asset 02 Standard) */}
+      {/* 5-STEP HOW IT WORKS (2 Setup Steps + 3 Checkout Steps Balanced Bento) */}
       <section id="how-it-works" className="js-steps-section max-w-6xl mx-auto px-4 sm:px-6 py-20 sm:py-24">
         <div className="text-center max-w-2xl mx-auto mb-12">
           <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#141418] border border-[#B8FF57]/35 text-[#B8FF57] text-xs font-bold mb-4">
             How SPREE Works
           </span>
           <h2 className="font-display text-3xl sm:text-5xl font-extrabold tracking-[-0.03em] text-white">
-            Three taps from <span className="text-[#B8FF57]">cart</span> to confirmed.
+            Five steps from <span className="text-[#B8FF57]">signup</span> to confirmed.
           </h2>
           <p className="text-sm sm:text-base text-zinc-400 mt-3">
-            Shop with crypto on your favorite platforms. Pick Bank Transfer and SPREE handles the
-            rest.
+            Create your account, fund on Solana, then shop on your favorite platforms with one-tap
+            bank transfer checkout.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {/* Step 01 */}
-          <div className="js-step-card group rounded-[28px] bg-[#111115] border border-white/[0.1] hover:border-[#B8FF57]/50 p-4 flex flex-col gap-4 transition duration-300 hover:-translate-y-1.5">
+        <div className="grid grid-cols-1 md:grid-cols-6 gap-6">
+          {/* Step 01: Create your SPREE account */}
+          <div className="js-step-card md:col-span-3 group rounded-[28px] bg-[#111115] border border-white/[0.1] hover:border-[#B8FF57]/50 p-4 flex flex-col gap-4 transition duration-300 hover:-translate-y-1.5">
             <div className="rounded-[20px] bg-[#B8FF57] border-2 border-[#09090B] overflow-hidden pt-3">
               <div className="px-3.5 pb-1">
                 <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#09090B] text-[#B8FF57] text-[10px] font-extrabold tracking-wider">
                   STEP 01
+                </span>
+              </div>
+              <svg viewBox="0 0 360 176" className="w-full h-[182px] block" fill="none" aria-hidden="true">
+                <circle cx="44" cy="34" r="46" fill="#A6F53C" />
+                <circle cx="322" cy="146" r="52" fill="#A6F53C" />
+                <rect x="48" y="18" width="264" height="140" rx="18" fill="#FFFFFF" stroke="#09090B" strokeWidth="2.8" />
+                {/* Mini SPREE badge inside signup card */}
+                <g transform="translate(66 32) scale(0.45)">
+                  <path d="M16 26L38 14L48 26L26 38L16 26Z" fill="#09090B" />
+                  <path d="M16 38L38 26L48 38L26 50L16 38Z" fill="#7AD610" />
+                </g>
+                <text x="92" y="47" fill="#09090B" fontFamily="Unbounded,sans-serif" fontWeight="900" fontSize="12">
+                  SPREE
+                </text>
+                <rect x="66" y="60" width="228" height="24" rx="8" fill="#F4F4F5" stroke="#D4D4D8" strokeWidth="1.5" />
+                <text x="78" y="76" fill="#52525B" fontFamily="IBM Plex Mono,monospace" fontWeight="600" fontSize="10.5">
+                  ada@email.com
+                </text>
+                {/* 6-digit OTP boxes */}
+                {[0, 1, 2, 3, 4, 5].map((n) => (
+                  <g key={n} transform={`translate(${66 + n * 39} 94)`}>
+                    <rect width="33" height="32" rx="8" fill="#09090B" />
+                    <text x="16.5" y="21" textAnchor="middle" fill="#B8FF57" fontFamily="IBM Plex Mono,monospace" fontWeight="700" fontSize="13">
+                      {['4', '8', '2', '9', '1', '6'][n]}
+                    </text>
+                  </g>
+                ))}
+                <text x="180" y="145" textAnchor="middle" fill="#71717A" fontFamily="DM Sans,sans-serif" fontWeight="700" fontSize="9.5">
+                  PASSWORDLESS 6-DIGIT EMAIL SIGN-IN
+                </text>
+              </svg>
+            </div>
+            <div className="px-2 pb-2">
+              <h3 className="font-display text-xl font-extrabold text-white">
+                Create your SPREE account
+              </h3>
+              <p className="text-sm text-zinc-400 mt-1.5 leading-relaxed">
+                Enter your name and verify a 6-digit email code to get your permanent Solana deposit
+                address instantly.
+              </p>
+            </div>
+          </div>
+
+          {/* Step 02: Fund SOL, USDC, or USDT on Solana */}
+          <div className="js-step-card md:col-span-3 group rounded-[28px] bg-[#111115] border border-white/[0.1] hover:border-[#B8FF57]/50 p-4 flex flex-col gap-4 transition duration-300 hover:-translate-y-1.5">
+            <div className="rounded-[20px] bg-[#B8FF57] border-2 border-[#09090B] overflow-hidden pt-3">
+              <div className="px-3.5 pb-1">
+                <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#09090B] text-[#B8FF57] text-[10px] font-extrabold tracking-wider">
+                  STEP 02 · SOLANA NETWORK
+                </span>
+              </div>
+              <svg viewBox="0 0 360 176" className="w-full h-[182px] block" fill="none" aria-hidden="true">
+                <circle cx="316" cy="36" r="46" fill="#A6F53C" />
+                <circle cx="42" cy="144" r="48" fill="#A6F53C" />
+                <rect x="44" y="18" width="272" height="140" rx="18" fill="#FFFFFF" stroke="#09090B" strokeWidth="2.8" />
+                {/* QR Square Left */}
+                <rect x="64" y="36" width="84" height="84" rx="12" fill="#09090B" />
+                <rect x="74" y="46" width="22" height="22" rx="3" fill="#B8FF57" />
+                <rect x="79" y="51" width="12" height="12" rx="1.5" fill="#09090B" />
+                <rect x="116" y="46" width="22" height="22" rx="3" fill="#FFFFFF" />
+                <rect x="121" y="51" width="12" height="12" rx="1.5" fill="#09090B" />
+                <rect x="74" y="88" width="22" height="22" rx="3" fill="#FFFFFF" />
+                <rect x="79" y="93" width="12" height="12" rx="1.5" fill="#09090B" />
+                <rect x="103" y="74" width="16" height="16" rx="3" fill="#B8FF57" />
+                <rect x="123" y="96" width="14" height="14" rx="2" fill="#B8FF57" />
+                {/* Token Badges + Instant Credit Right */}
+                <text x="164" y="50" fill="#71717A" fontFamily="DM Sans,sans-serif" fontWeight="800" fontSize="9.5">
+                  SUPPORTED ON SOLANA
+                </text>
+                <g transform="translate(164 60)">
+                  <rect width="46" height="24" rx="12" fill="#09090B" />
+                  <text x="23" y="15.5" textAnchor="middle" fill="#B8FF57" fontFamily="Unbounded,sans-serif" fontWeight="800" fontSize="9">SOL</text>
+                </g>
+                <g transform="translate(215 60)">
+                  <rect width="46" height="24" rx="12" fill="#09090B" />
+                  <text x="23" y="15.5" textAnchor="middle" fill="#FFFFFF" fontFamily="Unbounded,sans-serif" fontWeight="800" fontSize="8.5">USDC</text>
+                </g>
+                <g transform="translate(266 60)">
+                  <rect width="42" height="24" rx="12" fill="#09090B" />
+                  <text x="21" y="15.5" textAnchor="middle" fill="#FFFFFF" fontFamily="Unbounded,sans-serif" fontWeight="800" fontSize="8.5">USDT</text>
+                </g>
+                <g className="spree-float">
+                  <rect x="164" y="94" width="136" height="32" rx="10" fill="#B8FF57" stroke="#09090B" strokeWidth="2.2" />
+                  <text x="232" y="114" textAnchor="middle" fill="#09090B" fontFamily="Bricolage Grotesque,sans-serif" fontWeight="800" fontSize="13">
+                    +₦182,400 Credited
+                  </text>
+                </g>
+                <text x="180" y="144" textAnchor="middle" fill="#52525B" fontFamily="IBM Plex Mono,monospace" fontWeight="600" fontSize="9.5">
+                  Solana Network Only · Credited in ~2s
+                </text>
+              </svg>
+            </div>
+            <div className="px-2 pb-2">
+              <h3 className="font-display text-xl font-extrabold text-white">
+                Fund SOL, USDC, or USDT
+              </h3>
+              <p className="text-sm text-zinc-400 mt-1.5 leading-relaxed">
+                Send SOL, USDC, or USDT on the Solana network from any wallet or exchange to top up
+                your balance in seconds.
+              </p>
+            </div>
+          </div>
+
+          {/* Step 03: Go to Payment */}
+          <div className="js-step-card md:col-span-2 group rounded-[28px] bg-[#111115] border border-white/[0.1] hover:border-[#B8FF57]/50 p-4 flex flex-col gap-4 transition duration-300 hover:-translate-y-1.5">
+            <div className="rounded-[20px] bg-[#B8FF57] border-2 border-[#09090B] overflow-hidden pt-3">
+              <div className="px-3.5 pb-1">
+                <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#09090B] text-[#B8FF57] text-[10px] font-extrabold tracking-wider">
+                  STEP 03
                 </span>
               </div>
               <svg viewBox="0 0 320 176" className="w-full h-[182px] block" fill="none" aria-hidden="true">
@@ -697,12 +806,12 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
             </div>
           </div>
 
-          {/* Step 02 */}
-          <div className="js-step-card group rounded-[28px] bg-[#111115] border border-white/[0.1] hover:border-[#B8FF57]/50 p-4 flex flex-col gap-4 transition duration-300 hover:-translate-y-1.5">
+          {/* Step 04: Pick Bank Transfer */}
+          <div className="js-step-card md:col-span-2 group rounded-[28px] bg-[#111115] border border-white/[0.1] hover:border-[#B8FF57]/50 p-4 flex flex-col gap-4 transition duration-300 hover:-translate-y-1.5">
             <div className="rounded-[20px] bg-[#B8FF57] border-2 border-[#09090B] overflow-hidden pt-3">
               <div className="px-3.5 pb-1">
                 <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#09090B] text-[#B8FF57] text-[10px] font-extrabold tracking-wider">
-                  STEP 02 · IMPORTANT
+                  STEP 04 · IMPORTANT
                 </span>
               </div>
               <svg viewBox="0 0 320 176" className="w-full h-[182px] block" fill="none" aria-hidden="true">
@@ -740,12 +849,12 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
             </div>
           </div>
 
-          {/* Step 03 */}
-          <div className="js-step-card group rounded-[28px] bg-[#111115] border border-white/[0.1] hover:border-[#B8FF57]/50 p-4 flex flex-col gap-4 transition duration-300 hover:-translate-y-1.5">
+          {/* Step 05: Tap Pay with SPREE */}
+          <div className="js-step-card md:col-span-2 group rounded-[28px] bg-[#111115] border border-white/[0.1] hover:border-[#B8FF57]/50 p-4 flex flex-col gap-4 transition duration-300 hover:-translate-y-1.5">
             <div className="rounded-[20px] bg-[#B8FF57] border-2 border-[#09090B] overflow-hidden pt-3">
               <div className="px-3.5 pb-1">
                 <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#09090B] text-[#B8FF57] text-[10px] font-extrabold tracking-wider">
-                  STEP 03
+                  STEP 05
                 </span>
               </div>
               <svg viewBox="0 0 320 176" className="w-full h-[182px] block" fill="none" aria-hidden="true">
