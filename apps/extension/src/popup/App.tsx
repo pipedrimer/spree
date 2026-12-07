@@ -106,6 +106,10 @@ export default function App() {
       setNgnPerUsdRate(guardRes.ngnPerUsdRate);
       setHealthHeadline(guardRes.headline);
       setBanks(bankRes.banks);
+      if (bankRes.banks.length > 0 && !bankRes.banks.some((b) => b.code === bankCode)) {
+        const gtb = bankRes.banks.find((b) => /guaranty trust/i.test(b.name));
+        setBankCode(gtb?.code ?? bankRes.banks[0].code);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to reach Spree API');
     } finally {
@@ -114,8 +118,21 @@ export default function App() {
   }
 
   useEffect(() => {
-    if (userId) void refreshAll(userId);
-  }, [userId]);
+    if (!userId) return;
+    void refreshAll(userId);
+    // Live auto-refresh every 8s so deposits & PAJ payouts reflect automatically
+    const interval = setInterval(() => {
+      void spreeApi
+        .getAccount(apiUrl, userId)
+        .then((res) => {
+          setAccount(res.account);
+          setFundings(res.fundings);
+          setTransfers(res.transfers);
+        })
+        .catch(() => null);
+    }, 8_000);
+    return () => clearInterval(interval);
+  }, [userId, apiUrl]);
 
   useEffect(() => {
     const amt = Number(ngnAmount);
@@ -538,57 +555,52 @@ export default function App() {
               )}
 
               <div className="bg-white rounded-2xl border border-stone-200 p-3.5 space-y-2.5">
+                <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 text-[11px] text-emerald-900 flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+                  <span>
+                    <strong>Auto-watching Solana</strong> for <strong>USDC, USDT &amp; SOL</strong> —
+                    balance credits automatically (~12s) with a 0.5% fee (min $0.10).
+                  </span>
+                </div>
+
                 <div className="grid grid-cols-3 gap-1.5">
-                  {(['USDC', 'USDT', 'SOL'] as SupportedAsset[]).map((asset) => (
-                    <button
-                      key={asset}
-                      type="button"
-                      onClick={() => setSelectedAsset(asset)}
-                      className={`rounded-xl border py-1.5 text-xs font-bold ${
-                        selectedAsset === asset
-                          ? 'border-teal-700 bg-teal-50 text-teal-900'
-                          : 'border-stone-200 text-stone-600'
-                      }`}
-                    >
-                      {asset}
-                    </button>
-                  ))}
+                  {(['USDC', 'USDT', 'SOL'] as SupportedAsset[]).map((asset) => {
+                    const sig = healthSignals.find((s) => s.asset === asset);
+                    return (
+                      <div
+                        key={asset}
+                        className="rounded-xl border border-stone-200 bg-stone-50/70 p-2 text-center"
+                      >
+                        <div className="text-xs font-bold text-neutral-900">{asset}</div>
+                        <div className="text-[10px] text-stone-500 tabular-nums mt-0.5">
+                          {sig ? `₦${sig.priceNgn.toLocaleString()}` : '...'}
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
-                <input
-                  type="number"
-                  min="1"
-                  value={fundUsdAmount}
-                  onChange={(e) => setFundUsdAmount(e.target.value)}
-                  className="w-full rounded-xl border border-stone-200 px-3 py-1.5 text-sm font-bold tabular-nums"
-                />
-                <div className="rounded-xl bg-stone-50 border border-stone-200/80 p-2.5 text-[11px] space-y-1">
-                  <div className="flex justify-between">
-                    <span className="text-stone-500">Spending credit</span>
-                    <span className="font-semibold">${feePreview.netFundingUsd.toFixed(2)}</span>
+
+                {account.solanaNetwork === 'devnet' && (
+                  <div className="pt-1 border-t border-stone-200/80 space-y-2">
+                    <div className="flex gap-1.5">
+                      <input
+                        type="number"
+                        min="1"
+                        value={fundUsdAmount}
+                        onChange={(e) => setFundUsdAmount(e.target.value)}
+                        className="w-24 rounded-xl border border-stone-200 px-2.5 py-1.5 text-xs font-bold tabular-nums"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => void handleClaimDeposit(true)}
+                        disabled={loading}
+                        className="flex-1 rounded-xl bg-teal-700 text-white py-1.5 text-[11px] font-semibold hover:bg-teal-800"
+                      >
+                        Demo Devnet Deposit (${feePreview.netFundingUsd.toFixed(0)})
+                      </button>
+                    </div>
                   </div>
-                  <div className="flex justify-between">
-                    <span className="text-stone-500">Platform fee (0.5% → treasury)</span>
-                    <span className="font-semibold">${feePreview.platformFeeUsd.toFixed(2)}</span>
-                  </div>
-                </div>
-                <div className="grid grid-cols-2 gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => void handleClaimDeposit(false)}
-                    disabled={loading}
-                    className="rounded-xl bg-neutral-900 text-white py-2 text-[11px] font-semibold hover:bg-neutral-800"
-                  >
-                    Claim Onchain Deposit
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void handleClaimDeposit(true)}
-                    disabled={loading}
-                    className="rounded-xl bg-teal-700 text-white py-2 text-[11px] font-semibold hover:bg-teal-800"
-                  >
-                    Demo Devnet Deposit
-                  </button>
-                </div>
+                )}
               </div>
             </div>
           )}

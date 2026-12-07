@@ -189,6 +189,23 @@ export class LedgerService {
     return row ?? null;
   }
 
+  listAllUserRows(): UserRow[] {
+    return this.db
+      .prepare('SELECT * FROM users ORDER BY created_at DESC LIMIT 200')
+      .all() as unknown as UserRow[];
+  }
+
+  listPendingTransfers(): BankTransferRecord[] {
+    const rows = this.db
+      .prepare(
+        `SELECT * FROM bank_transfers
+         WHERE status = 'TRANSFER_PENDING' AND nomba_order_id IS NOT NULL
+         ORDER BY created_at DESC LIMIT 50`
+      )
+      .all() as unknown as TransferRow[];
+    return rows.map((r) => this.mapTransferRow(r));
+  }
+
   getAccountSummary(userId: string): UserAccountSummary | null {
     const row = this.getUserRow(userId);
     if (!row) return null;

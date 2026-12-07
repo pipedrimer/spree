@@ -155,6 +155,10 @@ export async function sweepGeneratedWalletSplit(
   const signers: Keypair[] = [depositKeypair];
 
   if (params.asset === 'SOL') {
+    if (hotWallet) {
+      tx.feePayer = hotWallet.publicKey;
+      signers.unshift(hotWallet);
+    }
     const netLamports = Math.max(1, Math.round(params.netCryptoAmount * LAMPORTS_PER_SOL));
     const feeLamports = Math.max(1, Math.round(params.feeCryptoAmount * LAMPORTS_PER_SOL));
     tx.add(

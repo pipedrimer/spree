@@ -140,6 +140,10 @@ export function SpreePanel({ target, onTransferOutcome }: SpreePanelProps) {
         setHealth(h);
         setGuard(g);
         setBanks(b.banks);
+        if (b.banks.length > 0 && !b.banks.some((item) => item.code === manualBankCode)) {
+          const gtb = b.banks.find((item) => /guaranty trust/i.test(item.name));
+          setManualBankCode(gtb?.code ?? b.banks[0].code);
+        }
         setSparkline(sp.points);
       } catch (err) {
         setErrorMsg(
@@ -213,6 +217,23 @@ export function SpreePanel({ target, onTransferOutcome }: SpreePanelProps) {
       setErrorMsg(err instanceof Error ? err.message : 'Unable to refresh Spree account');
     }
   }
+
+  // Live auto-refresh every 8s while signed in so incoming Solana deposits & PAJ settlements reflect automatically
+  useEffect(() => {
+    if (!account?.userId) return;
+    const interval = setInterval(() => {
+      void client
+        .getAccount(account.userId)
+        .then((acc) => {
+          setAccount(acc.account);
+          setFundings(acc.fundings);
+          setTransfers(acc.transfers);
+          setLedger(acc.ledger);
+        })
+        .catch(() => null);
+    }, 8_000);
+    return () => clearInterval(interval);
+  }, [account?.userId]);
 
   async function handleSignup(e: React.FormEvent) {
     e.preventDefault();
@@ -814,6 +835,14 @@ export function SpreePanel({ target, onTransferOutcome }: SpreePanelProps) {
                   </div>
                 )}
 
+                <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-3.5 py-2.5 text-xs text-emerald-900 flex items-center gap-2.5">
+                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+                  <span className="leading-snug">
+                    <strong>Watching automatically</strong> for <strong>USDC, USDT &amp; SOL</strong>{' '}
+                    — deposits credit your balance within ~12s (0.5% fee, min $0.10).
+                  </span>
+                </div>
+
                 <div className="grid grid-cols-3 gap-2">
                   {(['USDC', 'USDT', 'SOL'] as SupportedAsset[]).map((asset) => {
                     const sig = guard?.signals.find((s) => s.asset === asset);
@@ -837,63 +866,57 @@ export function SpreePanel({ target, onTransferOutcome }: SpreePanelProps) {
                   })}
                 </div>
 
-                <div className="flex gap-2">
-                  <input
-                    type="number"
-                    min="1"
-                    value={fundUsdAmount}
-                    onChange={(e) => setFundUsdAmount(e.target.value)}
-                    className="flex-1 rounded-xl border border-stone-200 px-3 py-2 text-sm font-bold tabular-nums"
-                  />
-                  {['50', '100', '250'].map((preset) => (
+                {account.solanaNetwork === 'devnet' && (
+                  <>
+                    <div className="flex gap-2">
+                      <input
+                        type="number"
+                        min="1"
+                        value={fundUsdAmount}
+                        onChange={(e) => setFundUsdAmount(e.target.value)}
+                        className="flex-1 rounded-xl border border-stone-200 px-3 py-2 text-sm font-bold tabular-nums"
+                      />
+                      {['50', '100', '250'].map((preset) => (
+                        <button
+                          key={preset}
+                          type="button"
+                          onClick={() => setFundUsdAmount(preset)}
+                          className="px-2.5 rounded-xl border border-stone-200 text-xs font-semibold text-stone-600 hover:bg-stone-100 cursor-pointer"
+                        >
+                          ${preset}
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="rounded-xl bg-stone-50 border border-stone-200/80 p-3 text-xs space-y-1">
+                      <div className="flex justify-between">
+                        <span className="text-stone-500">Spending balance credit</span>
+                        <span className="font-semibold tabular-nums">
+                          ${feePreview.netFundingUsd.toFixed(2)} (~₦
+                          {Math.round(feePreview.netFundingUsd * ngnPerUsd).toLocaleString()})
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-stone-500">
+                          Platform fee ({(feePreview.feeBps / 100).toFixed(1)}%, min $
+                          {feePreview.minFeeUsd.toFixed(2)} → treasury)
+                        </span>
+                        <span className="font-semibold text-teal-800 tabular-nums">
+                          ${feePreview.platformFeeUsd.toFixed(2)}
+                        </span>
+                      </div>
+                    </div>
+
                     <button
-                      key={preset}
                       type="button"
-                      onClick={() => setFundUsdAmount(preset)}
-                      className="px-2.5 rounded-xl border border-stone-200 text-xs font-semibold text-stone-600 hover:bg-stone-100 cursor-pointer"
+                      onClick={() => void handleClaimDeposit(true)}
+                      disabled={busy}
+                      className="w-full rounded-xl bg-teal-700 text-white py-2.5 text-xs font-semibold hover:bg-teal-800 disabled:opacity-50 cursor-pointer"
                     >
-                      ${preset}
+                      Instant Devnet Demo Deposit
                     </button>
-                  ))}
-                </div>
-
-                <div className="rounded-xl bg-stone-50 border border-stone-200/80 p-3 text-xs space-y-1">
-                  <div className="flex justify-between">
-                    <span className="text-stone-500">Spending balance credit</span>
-                    <span className="font-semibold tabular-nums">
-                      ${feePreview.netFundingUsd.toFixed(2)} (~₦
-                      {Math.round(feePreview.netFundingUsd * ngnPerUsd).toLocaleString()})
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-stone-500">
-                      Platform fee ({(feePreview.feeBps / 100).toFixed(1)}%, min $
-                      {feePreview.minFeeUsd.toFixed(2)} → treasury)
-                    </span>
-                    <span className="font-semibold text-teal-800 tabular-nums">
-                      ${feePreview.platformFeeUsd.toFixed(2)}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => void handleClaimDeposit(false)}
-                    disabled={busy}
-                    className="rounded-xl bg-neutral-900 text-white py-2.5 text-xs font-semibold hover:bg-neutral-800 disabled:opacity-50 cursor-pointer"
-                  >
-                    Sweep Onchain Deposit
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void handleClaimDeposit(true)}
-                    disabled={busy}
-                    className="rounded-xl bg-teal-700 text-white py-2.5 text-xs font-semibold hover:bg-teal-800 disabled:opacity-50 cursor-pointer"
-                  >
-                    Instant Devnet Demo
-                  </button>
-                </div>
+                  </>
+                )}
               </div>
             )}
 

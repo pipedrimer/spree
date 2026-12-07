@@ -1,0 +1,185 @@
+import { roundCrypto, roundUsd, SupportedAsset } from '@spree/shared';
+import { AppConfig } from '../config.js';
+import { CoinGeckoService } from './coingecko.js';
+import { LedgerService } from './ledger.js';
+import { PajCashAdapter } from './paj.js';
+import { fetchDevnetWalletBalances, sweepGeneratedWalletSplit } from './solana.js';
+
+const MIN_DEPOSIT_USD = 0.5;
+
+/**
+ * Automatic background watcher for Spree:
+ * 1) Watches every user's generated Solana deposit wallet for incoming USDC, USDT, or SOL.
+ *    When >= $0.50 lands, automatically sweeps it into the hot wallet (taking the 0.5% fee)
+ *    and credits the user's Spree balance — zero "Claim" button needed.
+ * 2) Polls PAJ Cash for any TRANSFER_PENDING orders so receipts flip to TRANSFER_SUCCESS
+ *    (or auto-refund on FAILED) automatically even when running on localhost without ngrok.
+ */
+export class BackgroundWatcher {
+  private timer: NodeJS.Timeout | null = null;
+  private isTicking = false;
+  private readonly activeSweeps = new Set<string>();
+
+  constructor(
+    private readonly config: AppConfig,
+    private readonly coingecko: CoinGeckoService,
+    private readonly ledger: LedgerService,
+    private readonly paj: PajCashAdapter | null
+  ) {}
+
+  start(intervalMs = 12_000): void {
+    if (this.timer) return;
+    console.log(
+      `[spree-watcher] auto-watching generated Solana wallets (USDC/USDT/SOL) & PAJ orders every ${intervalMs / 1000}s`
+    );
+    this.timer = setInterval(() => {
+      void this.tick();
+    }, intervalMs);
+    // Run an initial check shortly after startup
+    setTimeout(() => void this.tick(), 3_000);
+  }
+
+  stop(): void {
+    if (this.timer) {
+      clearInterval(this.timer);
+      this.timer = null;
+    }
+  }
+
+  private computeNetFromGrossUsd(grossUsd: number): {
+    netFundingUsd: number;
+    platformFeeUsd: number;
+  } {
+    const rawPctFee = roundUsd((grossUsd * this.config.platformFeeBps) / (10_000 + this.config.platformFeeBps));
+    const platformFeeUsd = roundUsd(Math.max(this.config.platformMinFeeUsd, rawPctFee));
+    const netFundingUsd = roundUsd(Math.max(0, grossUsd - platformFeeUsd));
+    return { netFundingUsd, platformFeeUsd };
+  }
+
+  async tick(): Promise<void> {
+    if (this.isTicking) return;
+    this.isTicking = true;
+    try {
+      await this.scanUserDeposits();
+      await this.syncPendingPajOrders();
+    } catch (err) {
+      console.error('[spree-watcher] tick error:', err instanceof Error ? err.message : err);
+    } finally {
+      this.isTicking = false;
+    }
+  }
+
+  private async scanUserDeposits(): Promise<void> {
+    const users = this.ledger.listAllUserRows();
+    if (users.length === 0) return;
+
+    let prices: { sol: number; usdc: number; usdt: number };
+    try {
+      const { data } = await this.coingecko.getSimplePrices();
+      prices = {
+        sol: Number(data.solana?.usd ?? 180),
+        usdc: Number(data['usd-coin']?.usd ?? 1),
+        usdt: Number(data.tether?.usd ?? 1),
+      };
+    } catch {
+      return;
+    }
+
+    for (const user of users) {
+      if (this.activeSweeps.has(user.id)) continue;
+      this.activeSweeps.add(user.id);
+      try {
+        const balances = await fetchDevnetWalletBalances(
+          this.config,
+          user.deposit_wallet_address
+        );
+
+        const candidates: Array<{ asset: SupportedAsset; amount: number; priceUsd: number }> = [
+          { asset: 'USDC', amount: balances.usdc, priceUsd: prices.usdc },
+          { asset: 'USDT', amount: balances.usdt, priceUsd: prices.usdt },
+          { asset: 'SOL', amount: balances.sol, priceUsd: prices.sol },
+        ];
+
+        for (const item of candidates) {
+          if (item.amount <= 0) continue;
+          // If no hot wallet sponsors SOL gas, leave tiny 0.00001 SOL tx fee buffer
+          const sweepableAmount =
+            item.asset === 'SOL' && !this.config.hotWalletSecret
+              ? Math.max(0, item.amount - 0.00002)
+              : item.amount;
+
+          const grossUsd = roundUsd(sweepableAmount * item.priceUsd);
+          if (grossUsd < MIN_DEPOSIT_USD) continue;
+
+          const { netFundingUsd, platformFeeUsd } = this.computeNetFromGrossUsd(grossUsd);
+          if (netFundingUsd <= 0) continue;
+
+          const feeCrypto = roundCrypto(platformFeeUsd / item.priceUsd, 6);
+          const netCrypto = roundCrypto(Math.max(0, sweepableAmount - feeCrypto), 6);
+          if (netCrypto <= 0) continue;
+
+          console.log(
+            `[spree-watcher] detected ${item.amount} ${item.asset} ($${grossUsd}) in ${user.email}'s wallet — auto-sweeping...`
+          );
+
+          const swept = await sweepGeneratedWalletSplit(this.config, {
+            encryptedSecretKey: user.deposit_secret_encrypted,
+            asset: item.asset,
+            netCryptoAmount: netCrypto,
+            feeCryptoAmount: feeCrypto,
+          });
+
+          this.ledger.recordConfirmedDeposit({
+            userId: user.id,
+            asset: item.asset,
+            netFundingUsd,
+            assetPriceUsd: item.priceUsd,
+            depositSignature: swept.signature,
+            explorerUrl: swept.explorerUrl,
+          });
+
+          console.log(
+            `[spree-watcher] auto-credited $${netFundingUsd.toFixed(2)} (+$${platformFeeUsd.toFixed(2)} fee) to ${user.email} | tx=${swept.signature}`
+          );
+        }
+      } catch (err) {
+        console.error(
+          `[spree-watcher] sweep error for ${user.email}:`,
+          err instanceof Error ? err.message : err
+        );
+      } finally {
+        this.activeSweeps.delete(user.id);
+      }
+    }
+  }
+
+  private async syncPendingPajOrders(): Promise<void> {
+    if (!this.paj) return;
+    const status = this.paj.getOperatorStatus();
+    if (!status.sessionActive) return;
+
+    const pending = this.ledger.listPendingTransfers();
+    for (const transfer of pending) {
+      if (!transfer.nombaOrderId || transfer.nombaOrderId.startsWith('nmb_sim_')) continue;
+      try {
+        const { status: pajStatus } = await this.paj.fetchOrderStatus(transfer.nombaOrderId);
+        if (pajStatus === 'COMPLETED') {
+          this.ledger.reconcileNombaWebhook({
+            nombaTxRef: transfer.nombaOrderId,
+            eventType: 'payout_success',
+          });
+          console.log(`[spree-watcher] PAJ order ${transfer.nombaOrderId} COMPLETED — settled!`);
+        } else if (pajStatus === 'FAILED' || pajStatus === 'ERROR') {
+          this.ledger.reconcileNombaWebhook({
+            nombaTxRef: transfer.nombaOrderId,
+            eventType: 'payout_refund',
+            reason: 'PAJ payout failed — USD balance restored automatically',
+          });
+          console.log(`[spree-watcher] PAJ order ${transfer.nombaOrderId} FAILED — auto-refunded!`);
+        }
+      } catch {
+        // Retry on next tick
+      }
+    }
+  }
+}
