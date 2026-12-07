@@ -315,4 +315,75 @@ describe('Spree Nigeria — Generated Solana Wallet & Nomba Bank Transfer Engine
     expect(pajComplete.json().account.availableBalanceUsd).toBe(90);
     expect(pajComplete.json().account.reservedBalanceUsd).toBe(0);
   });
+
+  it('rejects transfers below ₦500 minimum and transfers exceeding user dashboard balance', async () => {
+    const { app } = await createTestApp();
+
+    const signup = await app.inject({
+      method: 'POST',
+      url: '/api/auth/signup',
+      payload: { fullName: 'Tunde Adeyemi', email: 'tunde@spree.ng' },
+    });
+    const userId = signup.json().account.userId as string;
+
+    // Fund $10 USD (= ₦16,000 at stub ₦1,600/$1)
+    await app.inject({
+      method: 'POST',
+      url: '/api/funding/claim',
+      payload: {
+        userId,
+        asset: 'USDC',
+        netFundingUsd: 10,
+        depositSignature: 'devnet_demo_guardrail_001',
+        useDevnetDemo: true,
+      },
+    });
+
+    // 1) Below ₦500 minimum -> rejected with 400
+    const tooSmallRes = await app.inject({
+      method: 'POST',
+      url: '/api/transfers/send',
+      payload: {
+        userId,
+        merchantName: 'Corner Kiosk',
+        channel: 'shop',
+        bankCode: '058',
+        accountNumber: '0000000201',
+        ngnAmount: 499,
+      },
+    });
+    expect(tooSmallRes.statusCode).toBe(400);
+
+    // 2) Above user dashboard balance (₦16,500 > ₦16,000) -> rejected with 400
+    const overBalanceRes = await app.inject({
+      method: 'POST',
+      url: '/api/transfers/send',
+      payload: {
+        userId,
+        merchantName: 'Luxury Mart',
+        channel: 'shop',
+        bankCode: '058',
+        accountNumber: '0000000201',
+        ngnAmount: 16_500,
+      },
+    });
+    expect(overBalanceRes.statusCode).toBe(400);
+    expect(overBalanceRes.json().error).toMatch(/exceeds your Spree balance/i);
+
+    // 3) Exactly ₦500 minimum within balance -> succeeds
+    const minValidRes = await app.inject({
+      method: 'POST',
+      url: '/api/transfers/send',
+      payload: {
+        userId,
+        merchantName: 'Corner Kiosk',
+        channel: 'shop',
+        bankCode: '058',
+        accountNumber: '0000000201',
+        ngnAmount: 500,
+      },
+    });
+    expect(minValidRes.statusCode).toBe(200);
+    expect(minValidRes.json().transfer.status).toBe('TRANSFER_SUCCESS');
+  });
 });

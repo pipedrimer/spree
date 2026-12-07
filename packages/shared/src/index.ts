@@ -11,6 +11,8 @@ export type SupportedFiat =
   | 'PHP'
   | 'MYR';
 
+export const MIN_TRANSFER_NGN = 500;
+
 export const SUPPORTED_FIATS: readonly SupportedFiat[] = [
   'NGN',
   'USD',

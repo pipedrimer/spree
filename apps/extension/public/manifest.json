@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Spree — Pay Any Nigerian Store with Solana",
+  "name": "Spree — Spend Crypto Anywhere",
   "version": "2.0.1",
-  "description": "Shop at any Nigerian store, restaurant, supermarket, or Paystack/Flutterwave/Korapay checkout via instant Nomba bank transfer funded by Solana crypto and CoinGecko NGN rates.",
+  "description": "Shop at any Nigerian store, restaurant, supermarket, or online checkout with your Solana balance. Instant Naira delivery with zero wallet popups.",
   "icons": {
     "16": "icons/icon16.png",
     "48": "icons/icon48.png",

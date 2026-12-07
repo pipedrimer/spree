@@ -1,10 +1,8 @@
 /**
- * Spree MV3 Content Script — IRL Nigerian Bank Transfer Checkout Detector
- * Runs in both top-level pages AND cross-origin checkout iframes (`all_frames: true`):
- * - Paystack Inline / Standard (checkout.paystack.com, standard.paystack.co, paystack.shop)
- * - Flutterwave Inline / Checkout (checkout.flutterwave.com, checkout-v2.dev-flutterwave.com)
- * - Korapay Checkout (checkout.korapay.com)
- * - Monnify, Squad, Selar, Bumpa, and any Nigerian store displaying a Bank Transfer modal
+ * Spree MV3 Content Script — In-Page Checkout Companion
+ * Runs across top-level pages and cross-origin checkout iframes (`all_frames: true`),
+ * renders a Shadow-DOM Obsidian + Electric Lime "Pay with Spree" assistant,
+ * dispatches instant Naira transfers, and auto-clicks merchant confirmation hands-free.
  */
 
 interface DetectedNigerianTransfer {
@@ -38,6 +36,8 @@ const KNOWN_NIGERIAN_BANKS: Array<{ label: string; patterns: RegExp[] }> = [
   { label: 'Nomba MFB', patterns: [/\bnomba\b/i] },
 ];
 
+const SPREE_SVG_MARK = `<svg width="20" height="20" viewBox="0 0 64 64" fill="none"><rect width="64" height="64" rx="18" fill="#18181D" stroke="rgba(184,255,87,0.4)" stroke-width="3"/><path d="M45 17H23c-3.3 0-6 2.7-6 6v5.5c0 3.3 2.7 6 6 6h18c1.1 0 2 .9 2 2v4c0 1.1-.9 2-2 2H19v7.5h22c3.3 0 6-2.7 6-6v-5.5c0-3.3-2.7-6-6-6H23c-1.1 0-2-.9-2-2v-4c0-1.1.9-2 2-2h22V17z" fill="#B8FF57"/></svg>`;
+
 function extractNgnAmount(text: string): number | null {
   const patterns = [
     /(?:₦|NGN)\s*([\d,]+(?:\.\d{1,2})?)/i,
@@ -48,33 +48,26 @@ function extractNgnAmount(text: string): number | null {
     const m = text.match(regex);
     if (m?.[1]) {
       const value = Number(m[1].replace(/,/g, ''));
-      if (Number.isFinite(value) && value >= 50 && value <= 50_000_000) {
-        return value;
-      }
+      if (Number.isFinite(value) && value >= 50 && value <= 50_000_000) return value;
     }
   }
   return null;
 }
 
 function extractNubanAccount(text: string): string | null {
-  // Prefer 10-digit account numbers appearing near account/transfer wording
   const contextual = text.match(
     /(?:account\s*(?:number|no\.?)?|nuban|transfer\s*to)[\s:#-]{0,30}(\d{10})\b/i
   );
   if (contextual?.[1]) return contextual[1];
 
-  // Fallback: standalone 10-digit number (excluding phone numbers starting with 080/081/090/091/070)
   const matches = text.match(/\b(\d{10})\b/g) ?? [];
   for (const candidate of matches) {
-    if (!/^(?:070|080|081|090|091|234)/.test(candidate)) {
-      return candidate;
-    }
+    if (!/^(?:070|080|081|090|091|234)/.test(candidate)) return candidate;
   }
   return null;
 }
 
 function detectNigerianTransferModal(): DetectedNigerianTransfer | null {
-  // Adapter 1: Structured Spree demo store / partner checkout attributes
   const node = document.querySelector<HTMLElement>('[data-spree-transfer-checkout]');
   if (node) {
     const ngnAmount = Number(node.dataset.spreeAmountNgn ?? 0);
@@ -95,7 +88,6 @@ function detectNigerianTransferModal(): DetectedNigerianTransfer | null {
     }
   }
 
-  // Adapter 2: Live IRL Nigerian gateways & checkout modals (works inside iframes too!)
   const text = (document.body?.innerText || '').slice(0, 12_000);
   if (!text) return null;
 
@@ -121,7 +113,6 @@ function detectNigerianTransferModal(): DetectedNigerianTransfer | null {
   const accountNumber = extractNubanAccount(text);
   const ngnAmount = extractNgnAmount(text);
   const matchedBank = KNOWN_NIGERIAN_BANKS.find((b) => b.patterns.some((p) => p.test(text)));
-
   if (!accountNumber || !ngnAmount || !matchedBank) return null;
 
   let channel = 'shop';
@@ -134,7 +125,7 @@ function detectNigerianTransferModal(): DetectedNigerianTransfer | null {
   const merchantLabel =
     (document.title && !/paystack|flutterwave|korapay|checkout/i.test(document.title)
       ? document.title.slice(0, 48)
-      : host.replace(/^(?:www\.|checkout\.|standard\.)/, '')) || 'Nigerian Store';
+      : host.replace(/^(?:www\.|checkout\.|standard\.)/, '')) || 'Merchant';
 
   return {
     merchantName: merchantLabel,
@@ -203,7 +194,7 @@ function mountSpreeTransferOverlay(initial: DetectedNigerianTransfer) {
   const host = document.createElement('div');
   host.id = 'spree-extension-host';
   host.style.cssText =
-    'position:fixed;bottom:20px;right:20px;z-index:2147483647;font-family:Inter,system-ui,-apple-system,sans-serif;';
+    'position:fixed;bottom:22px;right:22px;z-index:2147483647;font-family:"Plus Jakarta Sans",Inter,system-ui,-apple-system,sans-serif;';
   document.body.appendChild(host);
 
   const shadow = host.attachShadow({ mode: 'open' });
@@ -214,52 +205,64 @@ function mountSpreeTransferOverlay(initial: DetectedNigerianTransfer) {
     * { box-sizing: border-box; margin: 0; padding: 0; }
     .pill {
       display: flex; align-items: center; gap: 10px;
-      background: #111827; color: #FFFFFF; border: 1px solid rgba(255,255,255,0.16);
-      padding: 11px 16px; border-radius: 999px; cursor: pointer;
-      box-shadow: 0 14px 35px rgba(17,24,39,0.35); font-size: 13px; font-weight: 600;
-      transition: transform 0.15s ease, background 0.15s ease;
+      background: #09090B; color: #FFFFFF; border: 1px solid rgba(184,255,87,0.35);
+      padding: 10px 18px 10px 12px; border-radius: 999px; cursor: pointer;
+      box-shadow: 0 18px 42px rgba(0,0,0,0.45), 0 0 0 1px rgba(255,255,255,0.06) inset;
+      font-size: 13px; font-weight: 700; letter-spacing: -0.01em;
+      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
     }
-    .pill:hover { transform: translateY(-2px); background: #0F766E; }
-    .dot { width: 9px; height: 9px; border-radius: 50%; background: #2DD4BF; }
+    .pill:hover {
+      transform: translateY(-2px);
+      border-color: #B8FF57;
+      box-shadow: 0 20px 48px rgba(0,0,0,0.55), 0 0 18px rgba(184,255,87,0.18);
+    }
+    .pill-amt { color: #B8FF57; font-variant-numeric: tabular-nums; }
     .drawer {
-      width: 368px; max-width: calc(100vw - 24px); background: #FFFFFF; color: #171717;
-      border-radius: 20px; border: 1px solid #E5E7EB;
-      box-shadow: 0 24px 60px rgba(15,23,42,0.28); overflow: hidden;
+      width: 372px; max-width: calc(100vw - 24px);
+      background: #09090B; color: #FAFAFA; border-radius: 24px;
+      border: 1px solid rgba(255,255,255,0.12);
+      box-shadow: 0 28px 70px rgba(0,0,0,0.6); overflow: hidden;
     }
     .header {
-      background: #111827; color: #FFFFFF; padding: 14px 16px;
+      background: radial-gradient(120% 90% at 90% 0%, rgba(184,255,87,0.14), transparent 60%), #111115;
+      padding: 15px 18px; border-bottom: 1px solid rgba(255,255,255,0.08);
       display: flex; justify-content: space-between; align-items: center;
     }
-    .brand { font-size: 14px; font-weight: 700; display:flex; align-items:center; gap:8px; }
-    .close { background: transparent; border: none; color: #9CA3AF; cursor: pointer; font-size: 18px; }
-    .body { padding: 16px; display: flex; flex-direction: column; gap: 11px; font-size: 13px; }
-    .card { background: #F8F7F4; border: 1px solid #ECEAE4; border-radius: 14px; padding: 11px 13px; }
-    .row { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; gap: 8px; }
+    .brand { font-size: 15px; font-weight: 800; letter-spacing: -0.02em; display:flex; align-items:center; gap:9px; color: #FFFFFF; }
+    .tag { font-size: 10px; font-weight: 700; color: #B8FF57; background: rgba(184,255,87,0.12); border: 1px solid rgba(184,255,87,0.25); padding: 2px 7px; border-radius: 999px; }
+    .close { background: rgba(255,255,255,0.06); border: none; color: #A1A1AA; cursor: pointer; width: 26px; height: 26px; border-radius: 999px; font-size: 16px; display:flex; align-items:center; justify-content:center; }
+    .close:hover { background: rgba(255,255,255,0.14); color: #FFFFFF; }
+    .body { padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 12px; font-size: 13px; }
+    .card { background: #141419; border: 1px solid rgba(255,255,255,0.08); border-radius: 16px; padding: 12px 14px; }
+    .row { display: flex; justify-content: space-between; align-items: center; margin-top: 7px; gap: 10px; }
     .row:first-child { margin-top: 0; }
-    .muted { color: #6B7280; font-size: 12px; }
-    .strong { font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
-    .mono { font-family: ui-monospace, SFMono-Regular, monospace; }
+    .muted { color: #A1A1AA; font-size: 12px; }
+    .strong { font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; color: #FFFFFF; }
+    .lime { color: #B8FF57; font-weight: 700; }
+    .mono { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace; font-size: 12px; }
     .btn {
-      width: 100%; border: none; border-radius: 12px; padding: 11px 14px;
-      font-size: 13px; font-weight: 600; cursor: pointer;
+      width: 100%; border: none; border-radius: 14px; padding: 13px 16px;
+      font-size: 13px; font-weight: 800; letter-spacing: -0.01em; cursor: pointer;
+      transition: background 0.15s ease, transform 0.1s ease;
     }
-    .btn-primary { background: #0F766E; color: #FFFFFF; }
-    .btn-primary:hover { background: #115E59; }
-    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
-    .status { padding: 10px 12px; border-radius: 12px; font-size: 12px; line-height: 1.45; }
-    .status-ok { background: #ECFDF5; color: #065F46; border: 1px solid #A7F3D0; }
-    .status-err { background: #FEF2F2; color: #991B1B; border: 1px solid #FECACA; }
-    .status-warn { background: #FFFBEB; color: #92400E; border: 1px solid #FDE68A; }
-    .attr { font-size: 11px; color: #6B7280; text-align: center; }
-    .attr a { color: #0F766E; text-decoration: none; font-weight: 600; }
+    .btn-primary { background: #B8FF57; color: #09090B; }
+    .btn-primary:hover { background: #c8ff7a; }
+    .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
+    .status { padding: 11px 13px; border-radius: 14px; font-size: 12px; line-height: 1.45; }
+    .status-ok { background: rgba(16,185,129,0.12); color: #A7F3D0; border: 1px solid rgba(16,185,129,0.28); }
+    .status-err { background: rgba(239,68,68,0.12); color: #FECACA; border: 1px solid rgba(239,68,68,0.28); }
+    .status-warn { background: rgba(184,255,87,0.1); color: #E4FFA8; border: 1px solid rgba(184,255,87,0.25); }
+    .attr { font-size: 11px; color: #71717A; text-align: center; padding-top: 2px; }
+    .attr a { color: #A1A1AA; text-decoration: none; font-weight: 600; }
+    .attr a:hover { color: #B8FF57; }
   `;
 
   function renderPill() {
     shadow.innerHTML = `
       <style>${styles}</style>
       <button class="pill" id="open-spree">
-        <span class="dot"></span>
-        <span>Pay ₦${active.ngnAmount.toLocaleString()} with Spree</span>
+        ${SPREE_SVG_MARK}
+        <span>Pay <span class="pill-amt">₦${active.ngnAmount.toLocaleString()}</span> with Spree</span>
       </button>
     `;
     shadow.getElementById('open-spree')?.addEventListener('click', () => {
@@ -289,11 +292,11 @@ function mountSpreeTransferOverlay(initial: DetectedNigerianTransfer) {
       <style>${styles}</style>
       <div class="drawer">
         <div class="header">
-          <div class="brand"><span class="dot"></span> Spree Bank Transfer</div>
+          <div class="brand">${SPREE_SVG_MARK} spree <span class="tag">Instant Pay</span></div>
           <button class="close" id="close-spree">&times;</button>
         </div>
         <div class="body" id="spree-body">
-          <div class="muted">Verifying ${active.bankName} (${active.accountNumber}) via Nomba &amp; fetching live CoinGecko NGN rate...</div>
+          <div class="muted">Verifying checkout details &amp; live conversion rate...</div>
         </div>
       </div>
     `;
@@ -334,14 +337,13 @@ function mountSpreeTransferOverlay(initial: DetectedNigerianTransfer) {
       if (!settings.userId) {
         body.innerHTML = `
           <div class="card">
-            <div class="row"><span class="muted">Detected Gateway</span><span class="strong">${active.channel.toUpperCase()}</span></div>
-            <div class="row"><span class="muted">Verified Account</span><span class="strong">${lookup.accountName}</span></div>
-            <div class="row"><span class="muted">Bank &amp; NUBAN</span><span class="strong mono">${lookup.bankName} · ${lookup.accountNumber}</span></div>
-            <div class="row"><span class="muted">Exact Transfer</span><span class="strong">₦${active.ngnAmount.toLocaleString()}</span></div>
-            <div class="row"><span class="muted">Spree USD Cost</span><span class="strong">$${quote.usdEquivalent.toFixed(2)} USD</span></div>
+            <div class="row"><span class="muted">Verified Store</span><span class="strong">${lookup.accountName}</span></div>
+            <div class="row"><span class="muted">Bank Account</span><span class="strong mono">${lookup.bankName} · ${lookup.accountNumber}</span></div>
+            <div class="row"><span class="muted">Total Due</span><span class="strong">₦${active.ngnAmount.toLocaleString()}</span></div>
+            <div class="row"><span class="muted">Spree Cost</span><span class="lime">$${quote.usdEquivalent.toFixed(2)} USD</span></div>
           </div>
           <div class="status status-warn">
-            Click the <strong>Spree</strong> icon in Chrome's toolbar and sign up with just your <strong>Name &amp; Email</strong> to pay this checkout in 1 click.
+            Click the <strong>Spree</strong> icon in your Chrome toolbar to create your account in 10 seconds and pay this checkout in one tap.
           </div>
           <div class="attr">Data provided by <a href="https://www.coingecko.com/en/api" target="_blank">CoinGecko</a></div>
         `;
@@ -349,30 +351,31 @@ function mountSpreeTransferOverlay(initial: DetectedNigerianTransfer) {
       }
 
       const accData = await sendBgMessage<{
-        account: { availableBalanceUsd: number; fullName: string; nombaProvider: string };
+        account: { availableBalanceUsd: number; fullName: string };
       }>({
         type: 'SPREE_API_FETCH',
         path: `/api/account/${encodeURIComponent(settings.userId)}`,
       });
 
+      const isBelowMin = active.ngnAmount < 500;
       const hasBalance = accData.account.availableBalanceUsd >= quote.usdEquivalent;
-      const isSim = accData.account.nombaProvider === 'local-nomba-simulator';
 
       body.innerHTML = `
         <div class="card">
-          <div class="row"><span class="muted">Verified Recipient</span><span class="strong">${lookup.accountName}</span></div>
-          <div class="row"><span class="muted">Bank &amp; Account</span><span class="strong mono">${lookup.bankName} · ${lookup.accountNumber}</span></div>
-          <div class="row"><span class="muted">Exact Transfer</span><span class="strong">₦${active.ngnAmount.toLocaleString()}</span></div>
-          <div class="row"><span class="muted">Debited from Spree</span><span class="strong">$${quote.usdEquivalent.toFixed(2)} USD</span></div>
-          <div class="row"><span class="muted">Live CoinGecko Rate</span><span class="muted">₦${quote.ngnPerUsdRate.toLocaleString()}/$1 · ~${quote.assets.SOL.cryptoAmount.toFixed(4)} SOL</span></div>
+          <div class="row"><span class="muted">Recipient</span><span class="strong">${lookup.accountName}</span></div>
+          <div class="row"><span class="muted">Destination</span><span class="strong mono">${lookup.bankName} · ${lookup.accountNumber}</span></div>
+          <div class="row"><span class="muted">Exact Naira</span><span class="strong">₦${active.ngnAmount.toLocaleString()}</span></div>
+          <div class="row"><span class="muted">You Spend</span><span class="lime">$${quote.usdEquivalent.toFixed(2)} USD</span></div>
+          <div class="row"><span class="muted">Live Rate</span><span class="muted">₦${quote.ngnPerUsdRate.toLocaleString()}/$1 · ~${quote.assets.SOL.cryptoAmount.toFixed(4)} SOL</span></div>
         </div>
         <div class="card">
           <div class="row"><span class="muted">Spree Balance</span><span class="strong">$${accData.account.availableBalanceUsd.toFixed(2)}</span></div>
-          <div class="row"><span class="muted">Payout Rail</span><span class="strong">${isSim ? 'Nomba Simulator (Test)' : accData.account.nombaProvider}</span></div>
+          <div class="row"><span class="muted">Sender Name</span><span class="strong">${accData.account.fullName}</span></div>
         </div>
+        ${isBelowMin ? '<div class="status status-err">Minimum transaction amount is ₦500.</div>' : !hasBalance ? '<div class="status status-err">Amount exceeds your available Spree balance.</div>' : ''}
         <div id="spree-feedback"></div>
-        <button class="btn btn-primary" id="spree-send-transfer" ${!hasBalance ? 'disabled' : ''}>
-          ${!hasBalance ? 'Deposit Crypto in Spree Popup First' : `Send ₦${active.ngnAmount.toLocaleString()} via Nomba`}
+        <button class="btn btn-primary" id="spree-send-transfer" ${isBelowMin || !hasBalance ? 'disabled' : ''}>
+          ${isBelowMin ? 'Minimum Transaction is ₦500' : !hasBalance ? 'Insufficient Spree Balance' : `Pay ₦${active.ngnAmount.toLocaleString()} with Spree`}
         </button>
         <div class="attr">Data provided by <a href="https://www.coingecko.com/en/api" target="_blank">CoinGecko</a></div>
       `;
@@ -381,7 +384,7 @@ function mountSpreeTransferOverlay(initial: DetectedNigerianTransfer) {
         const btn = shadow.getElementById('spree-send-transfer') as HTMLButtonElement;
         const feedback = shadow.getElementById('spree-feedback')!;
         btn.disabled = true;
-        btn.textContent = 'Sending NIP Transfer via Nomba...';
+        btn.textContent = 'Paying with Spree...';
 
         try {
           const res = await sendBgMessage<{
@@ -416,14 +419,14 @@ function mountSpreeTransferOverlay(initial: DetectedNigerianTransfer) {
 
           if (res.transfer.status === 'TRANSFER_SUCCESS') {
             const autoClick = tryAutoClickMerchantConfirmButton();
-            feedback.innerHTML = `<div class="status status-ok"><strong>Transfer Sent!</strong> ₦${active.ngnAmount.toLocaleString()} settled (${res.transfer.nombaTxRef}). ${
+            feedback.innerHTML = `<div class="status status-ok"><strong>Paid!</strong> ₦${active.ngnAmount.toLocaleString()} delivered. ${
               autoClick.clicked
-                ? `Auto-clicked <em>"${autoClick.label}"</em> hands-free!`
-                : 'Click <em>"I\'ve sent the money"</em> on the checkout.'
+                ? `Auto-confirmed checkout hands-free!`
+                : 'Click <em>"I\'ve sent the money"</em> if checkout hasn\'t updated yet.'
             }</div>`;
+            btn.textContent = 'Payment Complete';
           } else if (res.transfer.status === 'TRANSFER_PENDING') {
-            feedback.innerHTML = `<div class="status status-warn"><strong>Transfer Processing</strong> (${res.transfer.nombaTxRef}). Watching for Naira settlement to auto-confirm checkout...</div>`;
-            // Poll up to 90s for PAJ / Nomba settlement and auto-click merchant confirmation once delivered
+            feedback.innerHTML = `<div class="status status-warn"><strong>Sending ₦${active.ngnAmount.toLocaleString()}...</strong> Spree will auto-confirm this checkout the second Naira lands.</div>`;
             let attempts = 0;
             const pollTimer = window.setInterval(async () => {
               attempts += 1;
@@ -448,40 +451,43 @@ function mountSpreeTransferOverlay(initial: DetectedNigerianTransfer) {
                         transferId: res.transfer.id,
                         status: 'TRANSFER_SUCCESS',
                         nombaTxRef: res.transfer.nombaTxRef,
-                        message: 'Naira delivered & checkout auto-confirmed!',
+                        message: 'Naira delivered & checkout confirmed!',
                       },
                     })
                   );
-                  feedback.innerHTML = `<div class="status status-ok"><strong>Naira Delivered!</strong> ${
-                    autoClick.clicked
-                      ? `Auto-clicked <em>"${autoClick.label}"</em> hands-free!`
-                      : 'Order confirmed.'
+                  feedback.innerHTML = `<div class="status status-ok"><strong>Delivered!</strong> ${
+                    autoClick.clicked ? 'Auto-confirmed checkout hands-free!' : 'Order confirmed.'
                   }</div>`;
-                } else if (st === 'FUNDS_RELEASED' || st === 'TRANSFER_REFUNDED' || st === 'TRANSFER_FAILED') {
+                  btn.textContent = 'Payment Complete';
+                } else if (
+                  st === 'FUNDS_RELEASED' ||
+                  st === 'TRANSFER_REFUNDED' ||
+                  st === 'TRANSFER_FAILED'
+                ) {
                   window.clearInterval(pollTimer);
-                  feedback.innerHTML = `<div class="status status-err"><strong>Transfer Refunded!</strong> ${
-                    synced.transfer?.failureReason || 'Balance restored automatically.'
+                  feedback.innerHTML = `<div class="status status-err"><strong>Refunded automatically:</strong> ${
+                    synced.transfer?.failureReason || 'Your Spree balance was restored in full.'
                   }</div>`;
                   btn.disabled = false;
-                  btn.textContent = `Retry ₦${active.ngnAmount.toLocaleString()} Transfer`;
+                  btn.textContent = `Retry ₦${active.ngnAmount.toLocaleString()} with Spree`;
                 }
               } catch {
-                // Keep polling silently
+                // Keep polling quietly
               }
             }, 4000);
           } else {
-            feedback.innerHTML = `<div class="status status-err"><strong>Transfer Failed — Balance Restored!</strong> ${res.transfer.failureReason || res.message}</div>`;
+            feedback.innerHTML = `<div class="status status-err"><strong>Refunded automatically:</strong> ${res.transfer.failureReason || res.message}</div>`;
             btn.disabled = false;
-            btn.textContent = `Retry ₦${active.ngnAmount.toLocaleString()} Transfer`;
+            btn.textContent = `Retry ₦${active.ngnAmount.toLocaleString()} with Spree`;
           }
         } catch (err) {
-          feedback.innerHTML = `<div class="status status-err">${err instanceof Error ? err.message : 'Transfer failed'}</div>`;
+          feedback.innerHTML = `<div class="status status-err">${err instanceof Error ? err.message : 'Unable to send payment'}</div>`;
           btn.disabled = false;
-          btn.textContent = `Send ₦${active.ngnAmount.toLocaleString()} via Nomba`;
+          btn.textContent = `Pay ₦${active.ngnAmount.toLocaleString()} with Spree`;
         }
       });
     } catch (err) {
-      body.innerHTML = `<div class="status status-err">${err instanceof Error ? err.message : 'Unable to reach Spree backend (ensure npm run dev is running).'}</div>`;
+      body.innerHTML = `<div class="status status-err">${err instanceof Error ? err.message : 'Could not reach Spree.'}</div>`;
     }
   }
 
@@ -489,7 +495,6 @@ function mountSpreeTransferOverlay(initial: DetectedNigerianTransfer) {
   renderPill();
 }
 
-// Allow extension popup to request detected bank details from the active tab/iframe
 chrome.runtime.onMessage.addListener((msg: { type?: string }, _sender, sendResponse) => {
   if (msg?.type === 'SPREE_SCAN_PAGE') {
     const found = detectNigerianTransferModal() ?? mountedActive;
@@ -508,13 +513,10 @@ function scheduleScan() {
   scanDebounce = window.setTimeout(() => {
     scanDebounce = null;
     const found = detectNigerianTransferModal();
-    if (found) {
-      mountSpreeTransferOverlay(found);
-    }
+    if (found) mountSpreeTransferOverlay(found);
   }, 450);
 }
 
-// Run immediately AND keep watching dynamically (for Paystack/Flutterwave modals opened after browsing!)
 scheduleScan();
 const bodyObserver = new MutationObserver(() => scheduleScan());
 if (document.body) {

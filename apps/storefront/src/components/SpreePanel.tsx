@@ -1,19 +1,19 @@
 import React, { useEffect, useState } from 'react';
 import {
+  ArrowDownLeft,
   ArrowUpRight,
-  Building2,
+  Check,
   CheckCircle2,
   Clock,
   Copy,
   ExternalLink,
   History,
-  PlusCircle,
   RefreshCw,
   Send,
   ShieldAlert,
   ShieldCheck,
   Sparkles,
-  UserPlus,
+  Zap,
 } from 'lucide-react';
 import {
   AssetHealthSignal,
@@ -22,11 +22,13 @@ import {
   calculateFundingFee,
   CheckoutQuoteResponse,
   FundingRecord,
+  MIN_TRANSFER_NGN,
   NigerianBank,
   parseNigerianVendorText,
   PaymentChannel,
   ReceiptThenVsNow,
   SupportedAsset,
+  TransferStatus,
   UserAccountSummary,
 } from '@spree/shared';
 import { client, HealthInfo, LedgerEntryItem } from '../lib/client';
@@ -51,14 +53,55 @@ interface SpreePanelProps {
   }) => void;
 }
 
+function SpreeLogoMark({ size = 32 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 64 64" fill="none" aria-hidden="true">
+      <rect
+        width="64"
+        height="64"
+        rx="18"
+        fill="#141419"
+        stroke="rgba(184,255,87,0.38)"
+        strokeWidth="2.5"
+      />
+      <path
+        d="M45 17H23c-3.3 0-6 2.7-6 6v5.5c0 3.3 2.7 6 6 6h18c1.1 0 2 .9 2 2v4c0 1.1-.9 2-2 2H19v7.5h22c3.3 0 6-2.7 6-6v-5.5c0-3.3-2.7-6-6-6H23c-1.1 0-2-.9-2-2v-4c0-1.1.9-2 2-2h22V17z"
+        fill="#B8FF57"
+      />
+    </svg>
+  );
+}
+
+function formatStatus(status: TransferStatus): { label: string; style: string } {
+  switch (status) {
+    case 'TRANSFER_SUCCESS':
+      return {
+        label: 'Delivered',
+        style: 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/25',
+      };
+    case 'TRANSFER_PENDING':
+    case 'ACCOUNT_VERIFIED':
+    case 'FUNDS_RESERVED':
+      return {
+        label: 'Sending',
+        style: 'bg-amber-400/15 text-amber-300 border border-amber-400/25',
+      };
+    default:
+      return {
+        label: 'Refunded',
+        style: 'bg-sky-500/15 text-sky-300 border border-sky-500/25',
+      };
+  }
+}
+
 function MiniSparkline({ points }: { points: Array<{ ts: number; priceUsd: number }> }) {
   if (points.length < 2) return null;
   const prices = points.map((p) => p.priceUsd);
   const min = Math.min(...prices);
   const max = Math.max(...prices);
   const span = max - min || 1;
-  const width = 112;
-  const height = 26;
+  const width = 104;
+  const height = 24;
   const d = points
     .map((p, idx) => {
       const x = (idx / (points.length - 1)) * width;
@@ -66,13 +109,12 @@ function MiniSparkline({ points }: { points: Array<{ ts: number; priceUsd: numbe
       return `${idx === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`;
     })
     .join(' ');
-  const isUp = prices[prices.length - 1] >= prices[0];
   return (
     <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} className="overflow-visible">
       <path
         d={d}
         fill="none"
-        stroke={isUp ? '#0F766E' : '#B45309'}
+        stroke="#B8FF57"
         strokeWidth="2"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -85,9 +127,8 @@ export function SpreePanel({ target, onTransferOutcome }: SpreePanelProps) {
   const [tab, setTab] = useState<'pay' | 'deposit' | 'activity'>('pay');
   const [payMode, setPayMode] = useState<'detected' | 'manual'>('detected');
 
-  // Lightweight signup (Name + Email only — NO wallet connect, NO heavy KYC)
-  const [fullName, setFullName] = useState('Chidi Okafor');
-  const [email, setEmail] = useState('chidi@spree.ng');
+  const [fullName, setFullName] = useState('');
+  const [email, setEmail] = useState('');
   const [account, setAccount] = useState<UserAccountSummary | null>(null);
   const [fundings, setFundings] = useState<FundingRecord[]>([]);
   const [transfers, setTransfers] = useState<BankTransferRecord[]>([]);
@@ -105,24 +146,19 @@ export function SpreePanel({ target, onTransferOutcome }: SpreePanelProps) {
   const [sparkline, setSparkline] = useState<Array<{ ts: number; priceUsd: number }>>([]);
   const [detectedLookup, setDetectedLookup] = useState<BankAccountLookupResult | null>(null);
 
-  // Manual bank transfer inputs (pay any Nigerian shop/restaurant/supermarket)
+  // Manual bank pay + Smart Paste
   const [smartPasteInput, setSmartPasteInput] = useState('');
-  const [manualBankCode, setManualBankCode] = useState('058');
-  const [manualAccNumber, setManualAccNumber] = useState('0000000201');
-  const [manualNgnAmount, setManualNgnAmount] = useState('18500');
+  const [manualBankCode, setManualBankCode] = useState('');
+  const [manualAccNumber, setManualAccNumber] = useState('');
+  const [manualNgnAmount, setManualNgnAmount] = useState('');
   const [manualNarration, setManualNarration] = useState('');
   const [manualLookup, setManualLookup] = useState<BankAccountLookupResult | null>(null);
   const [manualQuote, setManualQuote] = useState<CheckoutQuoteResponse | null>(null);
 
-  // Generated Solana deposit wallet funding state
-  const [selectedAsset, setSelectedAsset] = useState<SupportedAsset>('USDC');
-  const [fundUsdAmount, setFundUsdAmount] = useState('100');
+  const [fundUsdAmount, setFundUsdAmount] = useState('50');
   const [copiedAddr, setCopiedAddr] = useState(false);
 
-  // Async Nomba webhook demo state
   const [pendingTransfer, setPendingTransfer] = useState<BankTransferRecord | null>(null);
-
-  // Receipts
   const [thenVsNow, setThenVsNow] = useState<ReceiptThenVsNow | null>(null);
   const [showLedger, setShowLedger] = useState(false);
 
@@ -149,15 +185,12 @@ export function SpreePanel({ target, onTransferOutcome }: SpreePanelProps) {
         setSparkline(sp.points);
       } catch (err) {
         setErrorMsg(
-          err instanceof Error
-            ? err.message
-            : 'Start the Spree API on http://localhost:4000 to load live CoinGecko & Nomba data.'
+          err instanceof Error ? err.message : 'Start the Spree backend to load live rates.'
         );
       }
     })();
   }, []);
 
-  // Re-quote & re-verify detected Nigerian checkout whenever store/gateway changes
   useEffect(() => {
     void (async () => {
       try {
@@ -172,14 +205,13 @@ export function SpreePanel({ target, onTransferOutcome }: SpreePanelProps) {
         setQuote(q);
         setDetectedLookup(l);
       } catch {
-        // Handled on user action
+        // Handled on action
       }
     })();
   }, [target.ngnAmount, target.accountNumber, target.bankCode, target.merchantName]);
 
-  // Manual transfer lookup & quote
   useEffect(() => {
-    if (payMode !== 'manual') return;
+    if (payMode !== 'manual' || !manualBankCode) return;
     if (/^\d{10}$/.test(manualAccNumber)) {
       void client
         .lookupAccount({ accountNumber: manualAccNumber, bankCode: manualBankCode })
@@ -193,7 +225,10 @@ export function SpreePanel({ target, onTransferOutcome }: SpreePanelProps) {
   useEffect(() => {
     if (payMode !== 'manual') return;
     const amt = Number(manualNgnAmount);
-    if (!Number.isFinite(amt) || amt <= 0) return;
+    if (!Number.isFinite(amt) || amt <= 0) {
+      setManualQuote(null);
+      return;
+    }
     const t = setTimeout(() => {
       void client
         .getQuote(amt)
@@ -220,7 +255,6 @@ export function SpreePanel({ target, onTransferOutcome }: SpreePanelProps) {
     }
   }
 
-  // Live auto-refresh every 8s while signed in so incoming Solana deposits & PAJ settlements reflect automatically
   useEffect(() => {
     if (!account?.userId) return;
     const interval = setInterval(() => {
@@ -246,12 +280,8 @@ export function SpreePanel({ target, onTransferOutcome }: SpreePanelProps) {
       const res = await client.signup({ fullName, email });
       setAccount(res.account);
       await refreshAccount(res.account.userId);
-      setStatusMsg(
-        `Account created! We generated your personal Solana deposit wallet (${res.account.depositWalletAddress.slice(0, 6)}...${res.account.depositWalletAddress.slice(-4)}). No Phantom connect or heavy KYC required.`
-      );
-      if (res.account.availableBalanceUsd === 0) {
-        setTab('deposit');
-      }
+      setStatusMsg('Your Spree wallet is ready. Send USDC, USDT, or SOL to start spending.');
+      if (res.account.availableBalanceUsd === 0) setTab('deposit');
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Signup failed');
     } finally {
@@ -259,33 +289,28 @@ export function SpreePanel({ target, onTransferOutcome }: SpreePanelProps) {
     }
   }
 
-  async function handleClaimDeposit(useDevnetDemo: boolean) {
+  async function handleDevnetDemoDeposit() {
     if (!account) return;
     const netUsd = Number(fundUsdAmount);
-    if (!Number.isFinite(netUsd) || netUsd <= 0) {
-      setErrorMsg('Enter a valid USD amount.');
-      return;
-    }
+    if (!Number.isFinite(netUsd) || netUsd <= 0) return;
     setBusy(true);
     setErrorMsg(null);
     setStatusMsg(null);
     try {
       const res = await client.claimDeposit({
         userId: account.userId,
-        asset: selectedAsset,
+        asset: 'USDC',
         netFundingUsd: netUsd,
-        useDevnetDemo,
+        useDevnetDemo: true,
       });
       setAccount(res.account);
       setStatusMsg(
-        `Deposited $${res.funding.netFundingUsd.toFixed(2)} (~₦${Math.round(
-          res.funding.netFundingUsd * (guard?.ngnPerUsdRate ?? 1580)
-        ).toLocaleString()}) into your Spree balance! Explicit $${res.funding.platformFeeUsd.toFixed(2)} platform fee routed to Spree treasury.`
+        `Added ₦${Math.round(res.funding.netFundingUsd * ngnPerUsd).toLocaleString()} to your Spree balance.`
       );
       await refreshAccount(account.userId);
       setTab('pay');
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Unable to verify deposit');
+      setErrorMsg(err instanceof Error ? err.message : 'Unable to credit test deposit');
     } finally {
       setBusy(false);
     }
@@ -320,21 +345,19 @@ export function SpreePanel({ target, onTransferOutcome }: SpreePanelProps) {
 
       if (res.transfer.status === 'TRANSFER_SUCCESS') {
         setStatusMsg(
-          `Paid ₦${res.transfer.ngnAmount.toLocaleString()} to ${res.transfer.accountName} via Nomba (${res.transfer.nombaTxRef})!`
+          `Paid ₦${res.transfer.ngnAmount.toLocaleString()} to ${res.transfer.accountName}!`
         );
       } else if (res.transfer.status === 'TRANSFER_PENDING') {
         setPendingTransfer(res.transfer);
         setStatusMsg(
-          `Nomba accepted transfer (${res.transfer.nombaTxRef}) as 201 PENDING_BILLING. Funds stay reserved until Nomba sends payout_success or payout_refund webhook.`
+          `₦${res.transfer.ngnAmount.toLocaleString()} is on the way to ${res.transfer.accountName}.`
         );
       } else {
         const cleanDetail = (res.transfer.failureReason || res.message).replace(/\.+$/, '');
-        setErrorMsg(
-          `Transfer failed & refunded automatically: ${cleanDetail}. Your $${res.transfer.usdAmount.toFixed(2)} USD balance has been restored 100%.`
-        );
+        setErrorMsg(`${cleanDetail}. Your Spree balance has been restored 100%.`);
       }
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Bank transfer failed');
+      setErrorMsg(err instanceof Error ? err.message : 'Payment could not be completed');
     } finally {
       setBusy(false);
     }
@@ -344,7 +367,7 @@ export function SpreePanel({ target, onTransferOutcome }: SpreePanelProps) {
     e.preventDefault();
     if (!account || !manualLookup) return;
     const amt = Number(manualNgnAmount);
-    if (!Number.isFinite(amt) || amt <= 0) return;
+    if (!Number.isFinite(amt) || amt < MIN_TRANSFER_NGN) return;
 
     setBusy(true);
     setErrorMsg(null);
@@ -364,19 +387,21 @@ export function SpreePanel({ target, onTransferOutcome }: SpreePanelProps) {
       await refreshAccount(account.userId);
       if (res.transfer.status === 'TRANSFER_SUCCESS') {
         setStatusMsg(
-          `Sent ₦${amt.toLocaleString()} via Nomba to ${manualLookup.accountName} (${manualLookup.bankName}).`
+          `Delivered ₦${amt.toLocaleString()} to ${manualLookup.accountName} (${manualLookup.bankName}).`
         );
+      } else if (res.transfer.status === 'TRANSFER_PENDING') {
+        setStatusMsg(`₦${amt.toLocaleString()} is on the way to ${manualLookup.accountName}.`);
       } else {
         setErrorMsg(res.transfer.failureReason || res.message);
       }
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Manual bank transfer failed');
+      setErrorMsg(err instanceof Error ? err.message : 'Bank transfer failed');
     } finally {
       setBusy(false);
     }
   }
 
-  async function handleSimulateNombaWebhook(eventType: 'payout_success' | 'payout_refund') {
+  async function handleSimulateSettlement(eventType: 'payout_success' | 'payout_refund') {
     if (!pendingTransfer || !account) return;
     setBusy(true);
     setErrorMsg(null);
@@ -394,20 +419,16 @@ export function SpreePanel({ target, onTransferOutcome }: SpreePanelProps) {
         nombaTxRef: res.transfer.nombaTxRef,
         message:
           eventType === 'payout_success'
-            ? `Nomba payout_success webhook settled ₦${res.transfer.ngnAmount.toLocaleString()}!`
-            : `Nomba payout_refund webhook received — $${res.transfer.usdAmount.toFixed(2)} USD restored to Spree balance.`,
+            ? `₦${res.transfer.ngnAmount.toLocaleString()} delivered!`
+            : `Transfer refunded — your Spree balance was restored in full.`,
       });
-      if (eventType === 'payout_success') {
-        setStatusMsg(
-          `Nomba webhook (payout_success) confirmed! ₦${res.transfer.ngnAmount.toLocaleString()} settled to ${res.transfer.accountName}.`
-        );
-      } else {
-        setStatusMsg(
-          `Nomba webhook (payout_refund) reconciled! Reserved $${res.transfer.usdAmount.toFixed(2)} USD restored to your available balance.`
-        );
-      }
+      setStatusMsg(
+        eventType === 'payout_success'
+          ? `Delivered ₦${res.transfer.ngnAmount.toLocaleString()} to ${res.transfer.accountName}!`
+          : `Transfer reversed — 100% of your Spree balance has been restored.`
+      );
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Webhook simulation failed');
+      setErrorMsg(err instanceof Error ? err.message : 'Could not update transfer status');
     } finally {
       setBusy(false);
     }
@@ -422,7 +443,7 @@ export function SpreePanel({ target, onTransferOutcome }: SpreePanelProps) {
     if (parsed.narration) setManualNarration(parsed.narration);
     if (parsed.accountNumber || parsed.ngnAmount || parsed.bankName) {
       setStatusMsg(
-        `Smart Paste extracted: ${[
+        `Detected ${[
           parsed.bankName,
           parsed.accountNumber,
           parsed.ngnAmount ? `₦${parsed.ngnAmount.toLocaleString()}` : null,
@@ -440,179 +461,163 @@ export function SpreePanel({ target, onTransferOutcome }: SpreePanelProps) {
     setTimeout(() => setCopiedAddr(false), 1800);
   }
 
-  const ngnPerUsd = quote?.ngnPerUsdRate ?? guard?.ngnPerUsdRate ?? 1580;
+  const ngnPerUsd = quote?.ngnPerUsdRate ?? guard?.ngnPerUsdRate ?? 1360;
   const availableNgn = Math.round((account?.availableBalanceUsd ?? 0) * ngnPerUsd);
   const feePreview = calculateFundingFee(
     Number(fundUsdAmount) || 0,
     health?.platformFeeBps ?? 50,
     health?.platformMinFeeUsd ?? 0.1
   );
+
+  const targetBelowMin = target.ngnAmount < MIN_TRANSFER_NGN;
   const hasEnoughForTarget =
     account !== null && quote !== null && account.availableBalanceUsd >= quote.usdEquivalent;
 
+  const manualNum = Number(manualNgnAmount || 0);
+  const manualBelowMin = manualNgnAmount.trim() !== '' && manualNum < MIN_TRANSFER_NGN;
+  const manualExceedsBalance =
+    account !== null &&
+    ((manualQuote !== null && manualQuote.usdEquivalent > account.availableBalanceUsd) ||
+      (manualNum > 0 && manualNum > availableNgn));
+  const manualValidationErr = manualBelowMin
+    ? `Minimum transaction is ₦${MIN_TRANSFER_NGN.toLocaleString()}.`
+    : manualExceedsBalance
+      ? `Exceeds your Spree balance (₦${availableNgn.toLocaleString()} available).`
+      : null;
+
   return (
-    <aside className="bg-white rounded-3xl border border-stone-200/90 shadow-lg shadow-stone-900/5 overflow-hidden flex flex-col">
-      {/* Header */}
-      <div className="bg-[#111827] text-white px-5 py-4 flex items-center justify-between">
+    <aside className="bg-[#09090B] text-white rounded-[28px] border border-white/[0.1] shadow-2xl shadow-black/25 overflow-hidden flex flex-col">
+      {/* Spree Header */}
+      <div className="spree-hero-glow px-5 py-4 border-b border-white/[0.08] flex items-center justify-between">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-teal-500/20 border border-teal-400/40 text-teal-300 flex items-center justify-center font-bold">
-            S
-          </div>
+          <SpreeLogoMark size={34} />
           <div>
-            <div className="text-sm font-bold tracking-tight flex items-center gap-2">
-              Spree Extension
-              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-teal-500/20 text-teal-200 border border-teal-400/30">
-                NGN Transfer Ready
+            <div className="flex items-center gap-2">
+              <span className="font-display text-base font-bold tracking-tight">spree</span>
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#B8FF57]/12 text-[#B8FF57] border border-[#B8FF57]/25">
+                Instant Pay
               </span>
             </div>
-            <div className="text-[11px] text-stone-400">
-              {health
-                ? `${health.solanaNetwork} · ${
-                    health.nombaProvider === 'local-nomba-simulator'
-                      ? 'Sandbox Simulator'
-                      : health.nombaProvider === 'paj-staging'
-                        ? 'PAJ Cash (Staging)'
-                        : health.nombaProvider === 'paj-production'
-                          ? 'PAJ Cash (Live)'
-                          : health.nombaProvider
-                  }`
-                : 'Connecting to Spree API...'}
-            </div>
+            <div className="text-[11px] text-zinc-400">Spend crypto like Naira anywhere</div>
           </div>
         </div>
         {account && (
           <button
             onClick={() => void refreshAccount()}
-            className="p-1.5 rounded-lg bg-white/10 hover:bg-white/15 transition cursor-pointer"
-            title="Refresh live CoinGecko rates & balance"
+            className="p-2 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] transition cursor-pointer"
+            title="Refresh live rates & balance"
           >
-            <RefreshCw className={`w-3.5 h-3.5 text-stone-200 ${busy ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-3.5 h-3.5 text-zinc-300 ${busy ? 'animate-spin' : ''}`} />
           </button>
         )}
       </div>
 
       <div className="p-5 flex-1 flex flex-col gap-4">
         {errorMsg && (
-          <div className="rounded-xl bg-red-50 border border-red-200 px-3.5 py-2.5 text-xs text-red-700 leading-relaxed">
+          <div className="rounded-2xl bg-red-500/12 border border-red-500/25 px-3.5 py-2.5 text-xs text-red-200 leading-relaxed">
             {errorMsg}
           </div>
         )}
         {statusMsg && (
-          <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-3.5 py-2.5 text-xs text-emerald-900 leading-relaxed">
+          <div className="rounded-2xl bg-[#B8FF57]/10 border border-[#B8FF57]/25 px-3.5 py-2.5 text-xs text-[#E4FFA8] leading-relaxed">
             {statusMsg}
           </div>
         )}
 
-        {/* Live CoinGecko Conversion Card for the active Nigerian shop/checkout */}
+        {/* Detected Checkout Quote Card */}
         {quote && (
-          <div className="rounded-2xl bg-[#F8F7F4] border border-stone-200/80 p-4 space-y-2">
+          <div className="rounded-2xl bg-[#141419] border border-white/[0.08] p-4 space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-stone-500">
-                Detected {target.channel.toUpperCase()} Transfer
-              </span>
-              <span className="text-base font-bold tabular-nums">
+              <span className="text-xs text-zinc-400">Checkout Total</span>
+              <span className="font-display text-lg font-bold tabular-nums text-white">
                 ₦{quote.ngnAmount.toLocaleString(undefined, { maximumFractionDigits: 2 })}
               </span>
             </div>
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-stone-500">Debited from Spree Balance</span>
-              <span className="text-sm font-bold text-neutral-900 tabular-nums">
-                ${quote.usdEquivalent.toFixed(2)} USD
-              </span>
-            </div>
-            <div className="flex items-center justify-between text-[11px] text-stone-500 pt-1 border-t border-stone-200/70">
+            <div className="flex items-center justify-between text-[11px] text-zinc-400 pt-1.5 border-t border-white/[0.07]">
               <span>
-                Live rate: ₦{quote.ngnPerUsdRate.toLocaleString()}/$1 · ~
+                $1 = ₦{quote.ngnPerUsdRate.toLocaleString()} · ~
                 {quote.assets.SOL.cryptoAmount.toFixed(4)} SOL
               </span>
-              <span className="font-semibold text-teal-700 bg-teal-50 px-2 py-0.5 rounded-full">
-                Saves ~${quote.estimatedSavingsUsd.toFixed(2)} FX
+              <span className="font-semibold text-[#B8FF57]">
+                0% checkout markup
               </span>
             </div>
           </div>
         )}
 
-        {/* Lightweight Signup (Name + Email ONLY -> Generates Personal Solana Deposit Wallet) */}
         {!account ? (
-          <form onSubmit={handleSignup} className="space-y-3">
-            <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-teal-800 bg-teal-50 px-2.5 py-1 rounded-full">
-              <ShieldCheck className="w-3.5 h-3.5" /> No wallet connect · No heavy KYC
+          <form onSubmit={handleSignup} className="space-y-3.5">
+            <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#B8FF57] bg-[#B8FF57]/10 border border-[#B8FF57]/20 px-2.5 py-1 rounded-full">
+              <Zap className="w-3 h-3" /> 10-second setup · No wallet connect
             </div>
-            <p className="text-xs text-stone-600 leading-relaxed">
-              Sign up with just your <strong>name and email</strong>. Spree generates a dedicated{' '}
-              <strong>Solana deposit wallet</strong> for you — send USDC, USDT, or SOL from any
-              exchange or wallet, then pay any Nigerian shop, restaurant, supermarket, or Paystack /
-              Flutterwave / Korapay checkout via Nomba bank transfer.
+            <p className="text-xs text-zinc-400 leading-relaxed">
+              Enter your <strong className="text-white">name and email</strong> to get your personal
+              Spree Solana deposit address. Fund from Binance, Bybit, or Phantom — then pay any
+              Nigerian store, restaurant, or checkout in one tap.
             </p>
-            <div className="space-y-2">
+            <div className="space-y-2.5">
               <input
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 required
-                placeholder="Full name (shown as bank transfer sender)"
-                className="w-full rounded-xl border border-stone-200 bg-[#FAF9F6] px-3.5 py-2.5 text-xs"
+                placeholder="Full name"
+                className="w-full rounded-xl bg-[#16161C] border border-white/[0.1] px-3.5 py-2.5 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-[#B8FF57]"
               />
               <input
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 type="email"
                 required
-                placeholder="Email address (for receipts)"
-                className="w-full rounded-xl border border-stone-200 bg-[#FAF9F6] px-3.5 py-2.5 text-xs"
+                placeholder="Email address"
+                className="w-full rounded-xl bg-[#16161C] border border-white/[0.1] px-3.5 py-2.5 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-[#B8FF57]"
               />
             </div>
             <button
               type="submit"
               disabled={busy}
-              className="w-full rounded-xl bg-neutral-900 text-white py-3 text-xs font-semibold hover:bg-neutral-800 transition flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full rounded-xl bg-[#B8FF57] text-[#09090B] py-3 text-xs font-bold tracking-tight hover:bg-[#c8ff7a] transition cursor-pointer disabled:opacity-50"
             >
-              <UserPlus className="w-4 h-4" />
-              {busy ? 'Generating Solana Wallet...' : 'Sign Up & Generate Solana Deposit Wallet'}
+              {busy ? 'Creating Spree Wallet...' : 'Get Started with Spree →'}
             </button>
           </form>
         ) : (
           <>
-            {/* Spending Balance Bar */}
-            <div className="rounded-2xl bg-neutral-900 text-white px-4 py-3.5 flex items-center justify-between">
+            {/* Naira-Only Balance Bar */}
+            <div className="spree-hero-glow rounded-2xl border border-white/[0.09] px-4 py-3.5 flex items-center justify-between">
               <div>
-                <div className="text-[11px] text-stone-400">
-                  {account.fullName} · Available Spending Power
-                </div>
-                <div className="text-2xl font-bold tabular-nums">
+                <div className="text-[11px] text-zinc-400">{account.fullName} · Spree Balance</div>
+                <div className="font-display text-3xl font-bold tracking-tight tabular-nums leading-tight mt-0.5">
                   ₦{availableNgn.toLocaleString()}
                 </div>
-                <div className="text-[11px] text-teal-300 tabular-nums">
-                  ${account.availableBalanceUsd.toFixed(2)} USD
-                  {account.reservedBalanceUsd > 0 && (
-                    <span className="text-amber-300 ml-2">
-                      (${account.reservedBalanceUsd.toFixed(2)} reserved in NIP)
-                    </span>
-                  )}
-                </div>
+                {account.reservedBalanceUsd > 0 && (
+                  <div className="text-[11px] text-amber-300 mt-0.5 tabular-nums">
+                    ₦{Math.round(account.reservedBalanceUsd * ngnPerUsd).toLocaleString()} in transit
+                  </div>
+                )}
               </div>
               <button
                 type="button"
                 onClick={() => setTab('deposit')}
-                className="rounded-xl bg-white/10 hover:bg-white/15 px-3 py-2 text-[11px] font-semibold text-white cursor-pointer"
+                className="rounded-xl bg-white/[0.07] hover:bg-white/[0.12] border border-white/[0.1] px-3 py-2 text-[11px] font-semibold text-[#B8FF57] cursor-pointer"
               >
-                + Deposit Crypto
+                + Add Crypto
               </button>
             </div>
 
-            {/* Navigation Tabs */}
-            <div className="grid grid-cols-3 gap-1 bg-stone-100 p-1 rounded-xl">
+            {/* Segmented Tabs */}
+            <div className="grid grid-cols-3 gap-1.5 bg-[#141419] p-1 rounded-2xl border border-white/[0.07]">
               {[
-                { id: 'pay', label: 'Pay Transfer', icon: Send },
-                { id: 'deposit', label: 'Deposit Wallet', icon: PlusCircle },
-                { id: 'activity', label: 'Receipts', icon: History },
+                { id: 'pay', label: 'Pay', icon: Send },
+                { id: 'deposit', label: 'Add Crypto', icon: ArrowDownLeft },
+                { id: 'activity', label: 'Activity', icon: History },
               ].map(({ id, label, icon: Icon }) => (
                 <button
                   key={id}
                   onClick={() => setTab(id as 'pay' | 'deposit' | 'activity')}
-                  className={`py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer ${
+                  className={`py-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer ${
                     tab === id
-                      ? 'bg-white text-neutral-900 shadow-xs'
-                      : 'text-stone-500 hover:text-neutral-800'
+                      ? 'bg-[#B8FF57] text-[#09090B]'
+                      : 'text-zinc-400 hover:text-white'
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5" />
@@ -621,61 +626,56 @@ export function SpreePanel({ target, onTransferOutcome }: SpreePanelProps) {
               ))}
             </div>
 
-            {/* TAB 1: PAY DETECTED CHECKOUT OR ANY NIGERIAN BANK ACCOUNT */}
+            {/* TAB 1: PAY */}
             {tab === 'pay' && (
               <div className="space-y-3">
-                <div className="flex gap-1.5 text-xs">
+                <div className="grid grid-cols-2 gap-1.5 text-xs">
                   <button
                     type="button"
                     onClick={() => setPayMode('detected')}
-                    className={`flex-1 py-1.5 rounded-lg font-semibold border cursor-pointer ${
+                    className={`py-2 rounded-xl font-semibold border transition cursor-pointer ${
                       payMode === 'detected'
-                        ? 'bg-teal-50 border-teal-700 text-teal-900'
-                        : 'border-stone-200 text-stone-600'
+                        ? 'bg-white/[0.08] border-[#B8FF57]/40 text-white'
+                        : 'border-white/[0.08] text-zinc-400 hover:text-white'
                     }`}
                   >
-                    Detected Store ({target.channel})
+                    Active Checkout
                   </button>
                   <button
                     type="button"
                     onClick={() => setPayMode('manual')}
-                    className={`flex-1 py-1.5 rounded-lg font-semibold border cursor-pointer ${
+                    className={`py-2 rounded-xl font-semibold border transition cursor-pointer ${
                       payMode === 'manual'
-                        ? 'bg-teal-50 border-teal-700 text-teal-900'
-                        : 'border-stone-200 text-stone-600'
+                        ? 'bg-white/[0.08] border-[#B8FF57]/40 text-white'
+                        : 'border-white/[0.08] text-zinc-400 hover:text-white'
                     }`}
                   >
                     Any Shop / Bank
                   </button>
                 </div>
 
-                {pendingTransfer && (
-                  <div className="rounded-2xl border-2 border-amber-300 bg-amber-50 p-3.5 space-y-2.5 text-xs">
-                    <div className="flex items-center gap-1.5 font-bold text-amber-950">
-                      <Clock className="w-4 h-4 text-amber-700" />
-                      Awaiting Nomba NIP Settlement Webhook
+                {pendingTransfer && account.solanaNetwork === 'devnet' && (
+                  <div className="rounded-2xl border border-amber-400/30 bg-amber-400/10 p-3.5 space-y-2.5 text-xs">
+                    <div className="flex items-center gap-1.5 font-bold text-amber-200">
+                      <Clock className="w-4 h-4" />
+                      Transfer in Transit (Demo Controls)
                     </div>
-                    <p className="text-[11px] text-amber-900 leading-relaxed">
-                      Ref <code className="font-mono">{pendingTransfer.nombaTxRef}</code> is{' '}
-                      <strong>PENDING_BILLING</strong>. Your ${pendingTransfer.usdAmount.toFixed(2)}{' '}
-                      stays safely reserved until Nomba confirms settlement or refund:
-                    </p>
                     <div className="grid grid-cols-2 gap-2">
                       <button
                         type="button"
-                        onClick={() => void handleSimulateNombaWebhook('payout_success')}
+                        onClick={() => void handleSimulateSettlement('payout_success')}
                         disabled={busy}
-                        className="rounded-xl bg-teal-700 text-white py-2 text-[11px] font-semibold hover:bg-teal-800 cursor-pointer"
+                        className="rounded-xl bg-[#B8FF57] text-[#09090B] py-2 text-[11px] font-bold cursor-pointer"
                       >
-                        Trigger payout_success
+                        Confirm Delivery
                       </button>
                       <button
                         type="button"
-                        onClick={() => void handleSimulateNombaWebhook('payout_refund')}
+                        onClick={() => void handleSimulateSettlement('payout_refund')}
                         disabled={busy}
-                        className="rounded-xl bg-white border border-amber-400 text-amber-950 py-2 text-[11px] font-semibold hover:bg-amber-100 cursor-pointer"
+                        className="rounded-xl bg-white/[0.08] text-white py-2 text-[11px] font-semibold cursor-pointer"
                       >
-                        Trigger payout_refund
+                        Simulate Refund
                       </button>
                     </div>
                   </div>
@@ -684,40 +684,42 @@ export function SpreePanel({ target, onTransferOutcome }: SpreePanelProps) {
                 {payMode === 'detected' ? (
                   <div className="space-y-3">
                     {detectedLookup && (
-                      <div className="rounded-2xl border border-stone-200 bg-stone-50/70 p-3.5 text-xs space-y-1.5">
-                        <div className="flex items-center justify-between">
-                          <span className="text-stone-500">Nomba Verified Name</span>
-                          <span className="inline-flex items-center gap-1 font-bold text-emerald-800">
-                            <CheckCircle2 className="w-3.5 h-3.5" />
+                      <div className="rounded-2xl bg-[#141419] border border-white/[0.08] p-3.5 text-xs space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-zinc-400">Verified Recipient</span>
+                          <span className="inline-flex items-center gap-1 font-bold text-emerald-300 text-right">
+                            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                             {detectedLookup.accountName}
                           </span>
                         </div>
-                        <div className="flex items-center justify-between">
-                          <span className="text-stone-500">Destination Bank</span>
-                          <span className="font-semibold">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-zinc-400">Bank Account</span>
+                          <span className="font-medium text-white">
                             {detectedLookup.bankName} ·{' '}
-                            <span className="font-mono">{detectedLookup.accountNumber}</span>
+                            <span className="font-mono-code text-zinc-300">
+                              {detectedLookup.accountNumber}
+                            </span>
                           </span>
-                        </div>
-                        <div className="flex items-center justify-between">
-                          <span className="text-stone-500">Sender Name on Receipt</span>
-                          <span className="font-semibold">{account.fullName}</span>
                         </div>
                       </div>
                     )}
 
-                    {!hasEnoughForTarget ? (
-                      <div className="rounded-2xl bg-amber-50 border border-amber-200 p-3.5 text-xs text-amber-900 space-y-2">
+                    {targetBelowMin ? (
+                      <div className="rounded-xl bg-red-500/12 border border-red-500/25 p-3 text-xs text-red-200">
+                        Minimum transaction amount is ₦{MIN_TRANSFER_NGN.toLocaleString()}.
+                      </div>
+                    ) : !hasEnoughForTarget ? (
+                      <div className="rounded-2xl bg-amber-400/10 border border-amber-400/25 p-3.5 text-xs text-amber-200 space-y-2.5">
                         <div className="font-semibold">
-                          Need ${quote?.usdEquivalent.toFixed(2) ?? '0.00'} USD to send ₦
-                          {target.ngnAmount.toLocaleString()}
+                          Your Spree balance (₦{availableNgn.toLocaleString()}) is below ₦
+                          {target.ngnAmount.toLocaleString()}.
                         </div>
                         <button
                           type="button"
                           onClick={() => setTab('deposit')}
-                          className="w-full rounded-xl bg-amber-900 text-white py-2 text-xs font-semibold hover:bg-amber-950 cursor-pointer"
+                          className="w-full rounded-xl bg-[#B8FF57] text-[#09090B] py-2 text-xs font-bold cursor-pointer"
                         >
-                          Fund Your Generated Solana Wallet →
+                          Add Crypto to Top Up →
                         </button>
                       </div>
                     ) : (
@@ -725,29 +727,27 @@ export function SpreePanel({ target, onTransferOutcome }: SpreePanelProps) {
                         type="button"
                         onClick={() => void handlePayDetectedCheckout()}
                         disabled={busy}
-                        className="w-full rounded-xl bg-teal-700 text-white py-3 text-sm font-semibold hover:bg-teal-800 disabled:opacity-50 transition shadow-sm cursor-pointer"
+                        className="w-full rounded-xl bg-[#B8FF57] text-[#09090B] py-3.5 text-sm font-bold tracking-tight hover:bg-[#c8ff7a] disabled:opacity-50 transition cursor-pointer"
                       >
                         {busy
-                          ? 'Sending Instant NIP Transfer via Nomba...'
-                          : `Pay ₦${target.ngnAmount.toLocaleString()} ($${quote?.usdEquivalent.toFixed(2)}) via Nomba`}
+                          ? 'Paying with Spree...'
+                          : `Pay ₦${target.ngnAmount.toLocaleString()} with Spree`}
                       </button>
                     )}
                   </div>
                 ) : (
-                  /* Direct Manual Bank Transfer to ANY Nigerian Shop, Restaurant or Supermarket */
                   <form onSubmit={handlePayManualBank} className="space-y-2.5 text-xs">
-                    <div className="rounded-xl bg-teal-50/60 border border-dashed border-teal-300 p-2.5 space-y-1.5">
+                    <div className="rounded-2xl bg-[#141419] border border-dashed border-white/[0.14] p-3 space-y-1.5">
                       <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-bold text-teal-900 inline-flex items-center gap-1">
-                          <Sparkles className="w-3 h-3 text-teal-700" />
-                          Smart Paste (WhatsApp / IG / Vendor)
+                        <span className="text-[11px] font-bold text-[#B8FF57] inline-flex items-center gap-1">
+                          <Sparkles className="w-3 h-3" /> Smart Paste
                         </span>
                         <button
                           type="button"
                           onClick={() =>
-                            handleSmartPaste('Send 18,500 to 0000000201 GTBank — Buka Bistro Lekki')
+                            handleSmartPaste('Send 18,500 to 0000000201 GTBank — Buka Bistro')
                           }
-                          className="text-[10px] font-semibold text-teal-700 underline cursor-pointer"
+                          className="text-[10px] font-semibold text-zinc-400 hover:text-white underline cursor-pointer"
                         >
                           Try sample
                         </button>
@@ -755,250 +755,209 @@ export function SpreePanel({ target, onTransferOutcome }: SpreePanelProps) {
                       <input
                         value={smartPasteInput}
                         onChange={(e) => handleSmartPaste(e.target.value)}
-                        placeholder='Paste e.g. "Pay 24.5k to 0123456789 OPay — Amaka"'
-                        className="w-full rounded-lg border border-teal-200 bg-white px-2.5 py-1.5 text-[11px]"
+                        placeholder='Paste "24.5k to 0123456789 OPay — Amaka"'
+                        className="w-full rounded-lg bg-black/50 border border-white/[0.08] px-2.5 py-1.5 text-[11px] text-white placeholder:text-zinc-500 focus:outline-none focus:border-[#B8FF57]"
                       />
                     </div>
-                    <div className="flex items-center gap-1.5 font-semibold text-stone-700">
-                      <Building2 className="w-3.5 h-3.5 text-teal-700" />
-                      Send Naira to Any Nigerian Bank Account
-                    </div>
+
                     <select
                       value={manualBankCode}
                       onChange={(e) => setManualBankCode(e.target.value)}
-                      className="w-full rounded-xl border border-stone-200 px-3 py-2 bg-white"
+                      className="w-full rounded-xl bg-[#16161C] border border-white/[0.1] px-3 py-2 text-white"
                     >
                       {banks.map((b) => (
-                        <option key={b.code} value={b.code}>
+                        <option key={b.code} value={b.code} className="bg-[#121216]">
                           {b.name}
                         </option>
                       ))}
                     </select>
-                    <input
-                      value={manualAccNumber}
-                      onChange={(e) =>
-                        setManualAccNumber(e.target.value.replace(/\D/g, '').slice(0, 10))
-                      }
-                      placeholder="10-digit NUBAN (0000000201 = ok, 0000000202 = fail)"
-                      maxLength={10}
-                      required
-                      className="w-full rounded-xl border border-stone-200 px-3 py-2 font-mono"
-                    />
+
+                    <div className="grid grid-cols-2 gap-2">
+                      <input
+                        value={manualAccNumber}
+                        onChange={(e) =>
+                          setManualAccNumber(e.target.value.replace(/\D/g, '').slice(0, 10))
+                        }
+                        placeholder="10-digit account"
+                        maxLength={10}
+                        required
+                        className="rounded-xl bg-[#16161C] border border-white/[0.1] px-3 py-2 font-mono-code text-white placeholder:text-zinc-500"
+                      />
+                      <input
+                        type="number"
+                        min={MIN_TRANSFER_NGN}
+                        value={manualNgnAmount}
+                        onChange={(e) => setManualNgnAmount(e.target.value)}
+                        placeholder="₦500+ amount"
+                        required
+                        className="rounded-xl bg-[#16161C] border border-white/[0.1] px-3 py-2 font-display font-bold tabular-nums text-white placeholder:text-zinc-500"
+                      />
+                    </div>
+
                     {manualLookup && (
-                      <div className="rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-1.5 text-[11px] font-semibold text-emerald-800 flex items-center gap-1.5">
-                        <CheckCircle2 className="w-3.5 h-3.5" />
+                      <div className="rounded-xl bg-emerald-500/12 border border-emerald-500/25 px-3 py-2 text-[11px] font-semibold text-emerald-300 flex items-center gap-1.5">
+                        <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                         {manualLookup.accountName}
                       </div>
                     )}
-                    <div className="grid grid-cols-2 gap-2">
-                      <input
-                        type="number"
-                        min="100"
-                        value={manualNgnAmount}
-                        onChange={(e) => setManualNgnAmount(e.target.value)}
-                        placeholder="₦ Amount"
-                        required
-                        className="rounded-xl border border-stone-200 px-3 py-2 font-bold tabular-nums"
-                      />
-                      <input
-                        value={manualNarration}
-                        onChange={(e) => setManualNarration(e.target.value)}
-                        placeholder="Note (e.g. Dinner)"
-                        className="rounded-xl border border-stone-200 px-3 py-2"
-                      />
-                    </div>
-                    {manualQuote && (
-                      <div className="flex justify-between text-[11px] text-stone-500">
-                        <span>Debits ${manualQuote.usdEquivalent.toFixed(2)} USD</span>
-                        <span>~{manualQuote.assets.SOL.cryptoAmount.toFixed(4)} SOL</span>
+
+                    {manualValidationErr && (
+                      <div className="rounded-xl bg-red-500/12 border border-red-500/25 px-3 py-2 text-[11px] text-red-200">
+                        {manualValidationErr}
                       </div>
                     )}
+
+                    <input
+                      value={manualNarration}
+                      onChange={(e) => setManualNarration(e.target.value)}
+                      placeholder="Optional note (e.g. Dinner)"
+                      className="w-full rounded-xl bg-[#16161C] border border-white/[0.1] px-3 py-2 text-white placeholder:text-zinc-500"
+                    />
+
                     <button
                       type="submit"
-                      disabled={busy || !manualLookup}
-                      className="w-full rounded-xl bg-teal-700 text-white py-2.5 font-semibold hover:bg-teal-800 disabled:opacity-50 cursor-pointer"
+                      disabled={busy || !manualLookup || !manualNgnAmount || Boolean(manualValidationErr)}
+                      className="w-full rounded-xl bg-[#B8FF57] text-[#09090B] py-3 font-bold hover:bg-[#c8ff7a] disabled:opacity-35 cursor-pointer"
                     >
                       {busy
-                        ? 'Sending via Nomba...'
-                        : `Send ₦${Number(manualNgnAmount || 0).toLocaleString()} Now`}
+                        ? 'Sending...'
+                        : manualNgnAmount
+                          ? `Pay ₦${Number(manualNgnAmount).toLocaleString()} with Spree`
+                          : 'Pay with Spree'}
                     </button>
                   </form>
                 )}
               </div>
             )}
 
-            {/* TAB 2: GENERATED SOLANA DEPOSIT WALLET */}
+            {/* TAB 2: ADD CRYPTO */}
             {tab === 'deposit' && (
               <div className="space-y-3">
-                <div className="rounded-2xl border border-stone-200 bg-stone-50/70 p-3.5 space-y-2">
+                <div className="rounded-2xl bg-[#141419] border border-white/[0.08] p-4 space-y-3">
                   <div className="flex items-center justify-between text-xs font-bold">
-                    <span>Your Generated Solana Deposit Address</span>
+                    <span>Your Solana Deposit Address</span>
                     <a
-                      href={`https://explorer.solana.com/address/${account.depositWalletAddress}?cluster=${account.solanaNetwork}`}
+                      href={`https://explorer.solana.com/address/${account.depositWalletAddress}${
+                        account.solanaNetwork === 'devnet' ? '?cluster=devnet' : ''
+                      }`}
                       target="_blank"
                       rel="noreferrer"
-                      className="text-[11px] text-teal-700 hover:underline inline-flex items-center gap-0.5 font-semibold"
+                      className="text-[11px] text-zinc-400 hover:text-[#B8FF57] inline-flex items-center gap-0.5 font-medium"
                     >
                       Explorer <ExternalLink className="w-3 h-3" />
                     </a>
                   </div>
-                  <p className="text-[11px] text-stone-500 leading-relaxed">
-                    Transfer <strong>USDC, USDT, or SOL</strong> from Binance, Bybit, Phantom,
-                    Backpack, or any wallet to this address. No extension wallet connect required.
+                  <p className="text-[11px] text-zinc-400 leading-relaxed">
+                    Send <strong className="text-white">USDC, USDT, or SOL</strong> from Binance,
+                    Bybit, Phantom, or any wallet. Your Naira balance updates automatically.
                   </p>
-                  <div className="flex items-center gap-2 bg-white border border-stone-200 rounded-xl p-2.5">
-                    <code className="text-[11px] font-mono break-all flex-1 text-neutral-900">
+                  <button
+                    type="button"
+                    onClick={copyAddress}
+                    className="w-full text-left flex items-center gap-2.5 bg-black/60 border border-white/[0.1] hover:border-[#B8FF57]/50 rounded-xl p-3 transition cursor-pointer"
+                  >
+                    <code className="font-mono-code text-[11px] break-all flex-1 text-zinc-200">
                       {account.depositWalletAddress}
                     </code>
-                    <button
-                      type="button"
-                      onClick={copyAddress}
-                      className="p-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 shrink-0 cursor-pointer"
-                      title="Copy Solana address"
-                    >
-                      <Copy className="w-3.5 h-3.5 text-stone-700" />
-                    </button>
+                    <span className="w-8 h-8 rounded-lg bg-white/[0.07] flex items-center justify-center shrink-0">
+                      {copiedAddr ? (
+                        <Check className="w-4 h-4 text-[#B8FF57]" />
+                      ) : (
+                        <Copy className="w-3.5 h-3.5 text-zinc-300" />
+                      )}
+                    </span>
+                  </button>
+                  <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/20 px-3 py-2 text-[11px] text-emerald-200 flex items-center gap-2">
+                    <span className="w-2 h-2 rounded-full bg-[#B8FF57] animate-pulse shrink-0" />
+                    <span>Auto-watching for USDC, USDT &amp; SOL (~12s) · 0.5% flat fee</span>
                   </div>
-                  {copiedAddr && (
-                    <div className="text-[11px] font-semibold text-teal-700">
-                      Copied Solana deposit address!
-                    </div>
-                  )}
                 </div>
 
-                {/* CoinGecko Peg & Volatility Health Guard */}
                 {guard && (
-                  <div className="rounded-2xl bg-teal-50/70 border border-teal-200/80 p-3 space-y-1.5">
+                  <div className="rounded-2xl bg-[#141419] border border-white/[0.08] p-3.5 space-y-2">
                     <div className="flex items-center justify-between">
-                      <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-teal-900">
-                        <Sparkles className="w-3.5 h-3.5 text-teal-700" />
-                        CoinGecko Peg &amp; Volatility Guard
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#B8FF57]">
+                        <Sparkles className="w-3.5 h-3.5" />
+                        Market Health
                       </span>
                       <MiniSparkline points={sparkline} />
                     </div>
-                    <p className="text-[11px] text-teal-900/90 leading-relaxed">{guard.headline}</p>
+                    <p className="text-[11px] text-zinc-400 leading-relaxed">{guard.headline}</p>
+                    <div className="grid grid-cols-3 gap-1.5 pt-1">
+                      {(['USDC', 'USDT', 'SOL'] as SupportedAsset[]).map((asset) => {
+                        const sig = guard.signals.find((s) => s.asset === asset);
+                        return (
+                          <div
+                            key={asset}
+                            className="rounded-xl bg-white/[0.03] border border-white/[0.07] p-2 text-center"
+                          >
+                            <div className="text-[11px] font-bold text-white">{asset}</div>
+                            <div className="text-[10px] text-zinc-400 tabular-nums">
+                              {sig ? `₦${sig.priceNgn.toLocaleString()}` : '...'}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
                   </div>
                 )}
 
-                <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-3.5 py-2.5 text-xs text-emerald-900 flex items-center gap-2.5">
-                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
-                  <span className="leading-snug">
-                    <strong>Watching automatically</strong> for <strong>USDC, USDT &amp; SOL</strong>{' '}
-                    — deposits credit your balance within ~12s (0.5% fee, min $0.10).
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-3 gap-2">
-                  {(['USDC', 'USDT', 'SOL'] as SupportedAsset[]).map((asset) => {
-                    const sig = guard?.signals.find((s) => s.asset === asset);
-                    return (
-                      <button
-                        key={asset}
-                        type="button"
-                        onClick={() => setSelectedAsset(asset)}
-                        className={`rounded-xl border p-2 text-left transition cursor-pointer ${
-                          selectedAsset === asset
-                            ? 'border-teal-700 bg-teal-50/60 ring-1 ring-teal-700'
-                            : 'border-stone-200 hover:bg-stone-50'
-                        }`}
-                      >
-                        <div className="text-xs font-bold">{asset}</div>
-                        <div className="text-[10px] text-stone-500 tabular-nums">
-                          {sig ? `₦${sig.priceNgn.toLocaleString()}` : '...'}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-
                 {account.solanaNetwork === 'devnet' && (
-                  <>
+                  <div className="rounded-2xl bg-[#141419] border border-white/[0.08] p-3 space-y-2">
                     <div className="flex gap-2">
                       <input
                         type="number"
                         min="1"
                         value={fundUsdAmount}
                         onChange={(e) => setFundUsdAmount(e.target.value)}
-                        className="flex-1 rounded-xl border border-stone-200 px-3 py-2 text-sm font-bold tabular-nums"
+                        className="w-24 rounded-xl bg-black/50 border border-white/[0.1] px-3 py-1.5 text-xs font-bold tabular-nums text-white"
                       />
-                      {['50', '100', '250'].map((preset) => (
-                        <button
-                          key={preset}
-                          type="button"
-                          onClick={() => setFundUsdAmount(preset)}
-                          className="px-2.5 rounded-xl border border-stone-200 text-xs font-semibold text-stone-600 hover:bg-stone-100 cursor-pointer"
-                        >
-                          ${preset}
-                        </button>
-                      ))}
+                      <button
+                        type="button"
+                        onClick={() => void handleDevnetDemoDeposit()}
+                        disabled={busy}
+                        className="flex-1 rounded-xl bg-[#B8FF57] text-[#09090B] py-2 text-xs font-bold cursor-pointer"
+                      >
+                        Test Top-Up (₦{Math.round(feePreview.netFundingUsd * ngnPerUsd).toLocaleString()})
+                      </button>
                     </div>
-
-                    <div className="rounded-xl bg-stone-50 border border-stone-200/80 p-3 text-xs space-y-1">
-                      <div className="flex justify-between">
-                        <span className="text-stone-500">Spending balance credit</span>
-                        <span className="font-semibold tabular-nums">
-                          ${feePreview.netFundingUsd.toFixed(2)} (~₦
-                          {Math.round(feePreview.netFundingUsd * ngnPerUsd).toLocaleString()})
-                        </span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-stone-500">
-                          Platform fee ({(feePreview.feeBps / 100).toFixed(1)}%, min $
-                          {feePreview.minFeeUsd.toFixed(2)} → treasury)
-                        </span>
-                        <span className="font-semibold text-teal-800 tabular-nums">
-                          ${feePreview.platformFeeUsd.toFixed(2)}
-                        </span>
-                      </div>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => void handleClaimDeposit(true)}
-                      disabled={busy}
-                      className="w-full rounded-xl bg-teal-700 text-white py-2.5 text-xs font-semibold hover:bg-teal-800 disabled:opacity-50 cursor-pointer"
-                    >
-                      Instant Devnet Demo Deposit
-                    </button>
-                  </>
+                  </div>
                 )}
               </div>
             )}
 
-            {/* TAB 3: RECEIPTS & DOUBLE-ENTRY LEDGER */}
+            {/* TAB 3: ACTIVITY */}
             {tab === 'activity' && (
-              <div className="space-y-2.5 max-h-[360px] overflow-y-auto pr-1">
+              <div className="space-y-2.5 max-h-[340px] overflow-y-auto pr-1">
                 {thenVsNow && (
                   <div
                     ref={(el) => el?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })}
-                    className="rounded-xl bg-amber-50 border border-amber-200 p-3 text-xs space-y-1"
+                    className="rounded-2xl bg-[#B8FF57]/10 border border-[#B8FF57]/25 p-3 text-xs space-y-1"
                   >
-                    <div className="flex justify-between items-center font-bold text-amber-900">
-                      <span>CoinGecko &ldquo;Then vs Now&rdquo; Insight</span>
+                    <div className="flex justify-between items-center font-bold text-[#B8FF57]">
+                      <span>Then vs Now Insight</span>
                       <button
                         type="button"
                         onClick={() => setThenVsNow(null)}
-                        className="text-[11px] underline text-amber-800 cursor-pointer"
+                        className="text-[11px] underline text-zinc-300 cursor-pointer"
                       >
                         Close
                       </button>
                     </div>
-                    <p className="text-[11px] text-amber-900/90 leading-relaxed">
+                    <p className="text-[11px] text-zinc-200 leading-relaxed">
                       {thenVsNow.plainEnglishSummary}
                     </p>
                   </div>
                 )}
 
                 <div className="flex justify-between items-center">
-                  <span className="text-xs font-bold text-stone-700">
-                    Bank Transfers &amp; Crypto Deposits
-                  </span>
+                  <span className="text-xs font-bold text-zinc-300">Recent Activity</span>
                   <button
                     type="button"
                     onClick={() => setShowLedger((v) => !v)}
-                    className="text-[11px] font-semibold text-teal-700 hover:underline cursor-pointer"
+                    className="text-[11px] font-semibold text-[#B8FF57] hover:underline cursor-pointer"
                   >
-                    {showLedger ? 'Show Receipts' : `Inspect Ledger (${ledger.length})`}
+                    {showLedger ? 'Receipts' : `Audit Log (${ledger.length})`}
                   </button>
                 </div>
 
@@ -1007,110 +966,92 @@ export function SpreePanel({ target, onTransferOutcome }: SpreePanelProps) {
                     {ledger.map((entry) => (
                       <div
                         key={entry.id}
-                        className="rounded-xl border border-stone-200 bg-stone-50 p-2.5 text-[11px]"
+                        className="rounded-xl bg-[#141419] border border-white/[0.07] p-2.5 text-[11px]"
                       >
-                        <div className="flex justify-between font-semibold">
-                          <span className="font-mono text-[10px] text-stone-600">
+                        <div className="flex justify-between font-semibold text-zinc-200">
+                          <span className="font-mono-code text-[10px] text-zinc-400">
                             {entry.entryType}
                           </span>
-                          <span
-                            className={`tabular-nums ${
-                              entry.amountUsd >= 0 ? 'text-emerald-700' : 'text-stone-800'
-                            }`}
-                          >
+                          <span className="tabular-nums text-[#B8FF57]">
                             {entry.amountUsd >= 0 ? '+' : ''}${entry.amountUsd.toFixed(2)}
                           </span>
                         </div>
-                        <div className="text-stone-500 mt-0.5">{entry.note}</div>
+                        <div className="text-zinc-500 mt-0.5">{entry.note}</div>
                       </div>
                     ))}
                   </div>
                 ) : (
                   <>
                     {transfers.length === 0 && fundings.length === 0 && (
-                      <div className="rounded-xl border border-stone-200 p-4 text-center text-xs text-stone-500">
-                        No transfers yet. Deposit crypto and pay any Nigerian bank account!
+                      <div className="rounded-2xl bg-[#141419] border border-white/[0.07] p-5 text-center text-xs text-zinc-500">
+                        No transactions yet.
                       </div>
                     )}
-                    {transfers.map((t) => (
-                      <div
-                        key={t.id}
-                        className="rounded-xl border border-stone-200 p-3 text-xs space-y-1.5"
-                      >
-                        <div className="flex justify-between items-center gap-2">
-                          <span className="font-bold truncate">{t.accountName}</span>
-                          <span className="font-bold tabular-nums shrink-0">
-                            ₦{t.ngnAmount.toLocaleString()}
-                          </span>
-                        </div>
-                        <div className="flex justify-between items-center text-[11px] text-stone-500">
-                          <span>
-                            {t.bankName} · ${t.usdAmount.toFixed(2)} USD
-                          </span>
-                          <span
-                            className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
-                              t.status === 'TRANSFER_SUCCESS'
-                                ? 'bg-emerald-50 text-emerald-700'
-                                : t.status === 'FUNDS_RELEASED' || t.status === 'TRANSFER_REFUNDED'
-                                  ? 'bg-blue-50 text-blue-700'
-                                  : 'bg-amber-50 text-amber-800'
-                            }`}
-                          >
-                            {t.status}
-                          </span>
-                        </div>
-                        <div className="text-[10px] font-mono text-stone-400">
-                          Ref: {t.nombaTxRef}
-                        </div>
-                        {t.failureReason && (
-                          <div className="text-[11px] text-blue-700 flex items-center gap-1">
-                            <ShieldAlert className="w-3 h-3 shrink-0" />
-                            {t.failureReason}
-                          </div>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() =>
-                            void client
-                              .getThenVsNow(t.id)
-                              .then(setThenVsNow)
-                              .catch(() => null)
-                          }
-                          className="text-[11px] font-semibold text-teal-700 hover:underline cursor-pointer"
+                    {transfers.map((t) => {
+                      const badge = formatStatus(t.status);
+                      return (
+                        <div
+                          key={t.id}
+                          className="rounded-2xl bg-[#141419] border border-white/[0.07] p-3 text-xs space-y-1.5"
                         >
-                          See SOL cost: Then vs Now →
-                        </button>
-                      </div>
-                    ))}
+                          <div className="flex justify-between items-center gap-2">
+                            <span className="font-semibold text-white truncate">
+                              {t.accountName}
+                            </span>
+                            <span className="font-display font-bold tabular-nums shrink-0">
+                              ₦{t.ngnAmount.toLocaleString()}
+                            </span>
+                          </div>
+                          <div className="flex justify-between items-center text-[11px] text-zinc-400">
+                            <span>{t.bankName}</span>
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${badge.style}`}
+                            >
+                              {badge.label}
+                            </span>
+                          </div>
+                          {t.failureReason && (
+                            <div className="text-[11px] text-sky-300 flex items-center gap-1">
+                              <ShieldAlert className="w-3 h-3 shrink-0" />
+                              {t.failureReason}
+                            </div>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() =>
+                              void client
+                                .getThenVsNow(t.id)
+                                .then(setThenVsNow)
+                                .catch(() => null)
+                            }
+                            className="text-[11px] font-medium text-[#B8FF57] hover:underline cursor-pointer"
+                          >
+                            Compare SOL value: Then vs Now →
+                          </button>
+                        </div>
+                      );
+                    })}
                     {fundings.map((f) => (
                       <div
                         key={f.id}
-                        className="rounded-xl border border-stone-200 p-3 text-xs flex justify-between items-center"
+                        className="rounded-2xl bg-[#141419] border border-white/[0.07] p-3 text-xs flex justify-between items-center"
                       >
                         <div>
-                          <div className="font-semibold flex items-center gap-1">
-                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                            Deposited {f.asset}
+                          <div className="font-semibold text-white flex items-center gap-1">
+                            <CheckCircle2 className="w-3.5 h-3.5 text-[#B8FF57]" />
+                            Added {f.asset}
                           </div>
-                          <div className="text-[11px] text-stone-500">
-                            Fee ${f.platformFeeUsd.toFixed(2)} → treasury ·{' '}
-                            <a
-                              href={f.explorerUrl}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="text-teal-700 hover:underline inline-flex items-center gap-0.5"
-                            >
-                              Solana Explorer <ExternalLink className="w-2.5 h-2.5" />
-                            </a>
-                          </div>
+                          <a
+                            href={f.explorerUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-[11px] text-zinc-400 hover:text-[#B8FF57] inline-flex items-center gap-0.5"
+                          >
+                            View onchain <ExternalLink className="w-2.5 h-2.5" />
+                          </a>
                         </div>
-                        <div className="text-right">
-                          <div className="font-bold text-emerald-700 tabular-nums">
-                            +${f.netFundingUsd.toFixed(2)}
-                          </div>
-                          <div className="text-[10px] text-stone-400 tabular-nums">
-                            {f.cryptoAmount} {f.asset}
-                          </div>
+                        <div className="text-right font-display font-bold text-[#B8FF57] tabular-nums">
+                          +₦{Math.round(f.netFundingUsd * ngnPerUsd).toLocaleString()}
                         </div>
                       </div>
                     ))}
@@ -1121,19 +1062,21 @@ export function SpreePanel({ target, onTransferOutcome }: SpreePanelProps) {
           </>
         )}
 
-        {/* CoinGecko Attribution */}
-        <div className="mt-auto pt-3 border-t border-stone-200/80 flex items-center justify-between text-[11px] text-stone-500">
-          <span>Live NGN FX, Solana pools &amp; charts</span>
+        <footer className="mt-auto pt-3 border-t border-white/[0.07] flex items-center justify-between text-[11px] text-zinc-500">
+          <span className="inline-flex items-center gap-1.5">
+            <ShieldCheck className="w-3.5 h-3.5 text-[#B8FF57]" />
+            Protected by Spree
+          </span>
           <a
             href="https://www.coingecko.com/en/api"
             target="_blank"
             rel="noreferrer"
-            className="font-semibold text-teal-700 hover:underline inline-flex items-center gap-0.5"
+            className="text-zinc-400 hover:text-[#B8FF57] transition inline-flex items-center gap-0.5 font-medium"
           >
             Data provided by CoinGecko
             <ArrowUpRight className="w-3 h-3" />
           </a>
-        </div>
+        </footer>
       </div>
     </aside>
   );

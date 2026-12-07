@@ -1,6 +1,6 @@
 import { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { PaymentChannel } from '@spree/shared';
+import { MIN_TRANSFER_NGN, PaymentChannel } from '@spree/shared';
 import { CoinGeckoService } from '../services/coingecko.js';
 import { LedgerService } from '../services/ledger.js';
 import { NombaTransferAdapter } from '../services/nomba.js';
@@ -199,7 +199,10 @@ export function registerTransferRoutes(
       channel: channelEnum.default('manual'),
       bankCode: z.string().min(2).max(64),
       accountNumber: z.string().regex(/^\d{10}$/, 'Account number must be 10 digits'),
-      ngnAmount: z.coerce.number().positive().max(50_000_000),
+      ngnAmount: z.coerce
+        .number()
+        .min(MIN_TRANSFER_NGN, `Minimum transaction amount is ₦${MIN_TRANSFER_NGN.toLocaleString()}`)
+        .max(50_000_000),
       narration: z.string().max(140).optional(),
       idempotencyKey: z.string().min(4).max(128).optional(),
       simulatePending: z.boolean().optional().default(false),

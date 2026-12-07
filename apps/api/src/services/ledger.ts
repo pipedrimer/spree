@@ -5,6 +5,7 @@ import {
   calculateFundingFee,
   FundingRecord,
   FundingStatus,
+  MIN_TRANSFER_NGN,
   PaymentChannel,
   PayoutProviderName,
   roundCrypto,
@@ -367,12 +368,16 @@ export class LedgerService {
 
     const cleanUsd = roundUsd(input.usdAmount);
     const cleanNgn = roundUsd(input.ngnAmount);
-    if (cleanUsd <= 0 || cleanNgn <= 0) {
+    if (cleanNgn < MIN_TRANSFER_NGN) {
+      throw new Error(`Minimum transaction amount is ₦${MIN_TRANSFER_NGN.toLocaleString()}.`);
+    }
+    if (cleanUsd <= 0) {
       throw new Error('Transfer amount must be greater than zero.');
     }
     if (account.availableBalanceUsd < cleanUsd) {
+      const availableNgn = Math.floor(account.availableBalanceUsd * input.ngnPerUsdRate);
       throw new Error(
-        `Insufficient Spree balance. Available: $${account.availableBalanceUsd.toFixed(2)}, Required: $${cleanUsd.toFixed(2)} (₦${cleanNgn.toLocaleString()}). Send USDC, USDT, or SOL to your Spree deposit wallet to top up.`
+        `Amount exceeds your Spree balance (₦${availableNgn.toLocaleString()} available, ₦${cleanNgn.toLocaleString()} requested).`
       );
     }
 
@@ -388,8 +393,7 @@ export class LedgerService {
     const now = new Date().toISOString();
     const solEquivalent = roundCrypto(cleanUsd / input.solPriceAtCheckout, 6);
     const narration =
-      input.narration?.trim() ||
-      `Spree NIP payment to ${input.merchantName} (${input.channel.toUpperCase()})`;
+      input.narration?.trim() || `Spree payment to ${input.merchantName}`;
 
     // Step 2: Atomic USD balance reservation
     this.runInTransaction(() => {
@@ -610,8 +614,8 @@ export class LedgerService {
       const reason =
         input.reason ||
         (input.eventType === 'payout_refund'
-          ? 'Nomba payout_refund webhook received — NGN reversed, USD balance restored'
-          : 'Nomba payout_failed webhook received — reserved USD balance restored');
+          ? 'Transfer could not complete — balance restored automatically'
+          : 'Transfer failed — reserved balance restored automatically');
 
       const wasReserved = row.status === 'TRANSFER_PENDING' || row.status === 'ACCOUNT_VERIFIED';
 

@@ -134,7 +134,7 @@ export class LocalNombaSimulatorAdapter implements NombaTransferAdapter {
         nombaOrderId: orderId,
         provider: 'local-nomba-simulator',
         message:
-          'NIP bank transfer failed at receiving bank (Nomba test account 0000000202) — payout refunded automatically.',
+          'Receiving bank declined transfer — 100% of your Spree balance was restored automatically.',
       };
     }
 
@@ -144,7 +144,7 @@ export class LocalNombaSimulatorAdapter implements NombaTransferAdapter {
         nombaOrderId: orderId,
         provider: 'local-nomba-simulator',
         message:
-          'Transfer accepted by Nomba (201 PENDING_BILLING) — awaiting NIBSS/NIP settlement webhook.',
+          'Transfer sent — waiting for instant bank confirmation.',
       };
     }
 
@@ -152,7 +152,7 @@ export class LocalNombaSimulatorAdapter implements NombaTransferAdapter {
       status: 'TRANSFER_SUCCESS',
       nombaOrderId: orderId,
       provider: 'local-nomba-simulator',
-      message: `₦${input.amountNgn.toLocaleString()} settled via NIP to ${input.accountName}.`,
+      message: `₦${input.amountNgn.toLocaleString()} delivered to ${input.accountName}.`,
     };
   }
 }

@@ -353,14 +353,13 @@ export class PajCashAdapter implements NombaTransferAdapter {
         session.session_token
       );
 
-      // If Spree's Solana hot wallet is configured, automatically dispatch the USDC leg onchain
       if (this.config.hotWalletSecret && order.address && order.amount > 0) {
         const sig = await this.fulfillPajOrderFromHotWallet(order.address, order.amount);
         return {
           status: 'TRANSFER_PENDING',
           nombaOrderId: order.id,
           provider: this.providerName,
-          message: `PAJ offramp ${order.id} funded onchain (${order.amount} USDC, tx ${sig.slice(0, 10)}...) — Naira payout in progress to ${input.accountName}.`,
+          message: `Transfer of ₦${order.fiatAmount.toLocaleString()} is on the way to ${input.accountName} (tx ${sig.slice(0, 8)}...).`,
         };
       }
 
@@ -368,7 +367,7 @@ export class PajCashAdapter implements NombaTransferAdapter {
         status: 'TRANSFER_PENDING',
         nombaOrderId: order.id,
         provider: this.providerName,
-        message: `PAJ ${this.config.pajEnv} order ${order.id} created for ₦${order.fiatAmount.toLocaleString()} (send ${order.amount} USDC to ${order.address} or configure SPREE_HOT_WALLET_SECRET for automatic fulfillment).`,
+        message: `Transfer queued for ₦${order.fiatAmount.toLocaleString()} to ${input.accountName}.`,
       };
     } catch (err) {
       return {
@@ -377,8 +376,8 @@ export class PajCashAdapter implements NombaTransferAdapter {
         provider: this.providerName,
         message:
           err instanceof Error
-            ? `PAJ order failed: ${err.message}`
-            : 'PAJ offramp order could not be created',
+            ? err.message
+            : 'Transfer could not be completed — balance restored',
       };
     }
   }
