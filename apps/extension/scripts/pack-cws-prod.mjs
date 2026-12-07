@@ -8,7 +8,11 @@ const repoRoot = path.resolve(__dirname, '../../..');
 const extRoot = path.resolve(__dirname, '..');
 const distDir = path.join(extRoot, 'dist');
 
-const prodApiUrl = (process.env.SPREE_PROD_API_URL || process.env.VITE_API_URL || '')
+const prodApiUrl = (
+  process.env.SPREE_PROD_API_URL ||
+  process.env.VITE_API_URL ||
+  'https://spree-api-production.up.railway.app'
+)
   .trim()
   .replace(/\/+$/, '');
 
@@ -46,8 +50,31 @@ manifest.content_scripts = [
       'https://*.korapay.com/*',
       'https://*.monnify.com/*',
       'https://*.squadco.com/*',
+      'https://*.interswitchng.com/*',
+      'https://*.quickteller.com/*',
+      'https://*.remita.net/*',
+      'https://*.opaycheckout.com/*',
+      'https://*.opayweb.com/*',
+      'https://*.palmpay.com/*',
+      'https://*.seerbit.com/*',
+      'https://*.seerbitapi.com/*',
+      'https://*.budpay.com/*',
+      'https://*.ercaspay.com/*',
+      'https://*.payaza.africa/*',
+      'https://*.fincra.com/*',
+      'https://*.credocentral.com/*',
+      'https://*.hydrogenpay.com/*',
+      'https://*.alatpay.ng/*',
+      'https://*.xpresspay.com.ng/*',
+      'https://*.kongapay.com/*',
+      'https://*.konga.com/*',
+      'https://*.jumia.com.ng/*',
+      'https://*.jumiapay.com/*',
+      'https://*.chowdeck.com/*',
+      'https://*.mainstack.me/*',
       'https://*.bumpa.shop/*',
       'https://*.selar.co/*',
+      'https://*.selar.com/*',
     ],
     all_frames: true,
     js: ['content.js'],
