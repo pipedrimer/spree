@@ -1,4 +1,20 @@
-FROM node:22-slim
+FROM node:22-slim AS builder
+
+WORKDIR /app
+
+COPY package.json package-lock.json ./
+COPY packages/shared/package.json packages/shared/
+COPY apps/api/package.json apps/api/
+
+RUN npm ci --workspace=@spree/shared --workspace=@spree/api
+
+COPY packages/shared packages/shared
+COPY apps/api apps/api
+
+RUN npm run build -w @spree/shared && \
+    npm run build -w @spree/api
+
+FROM node:22-slim AS runner
 
 WORKDIR /app
 
@@ -8,13 +24,10 @@ COPY apps/api/package.json apps/api/
 
 RUN npm ci --workspace=@spree/shared --workspace=@spree/api --omit=dev
 
-COPY packages/shared packages/shared
-COPY apps/api apps/api
+COPY --from=builder /app/packages/shared/dist packages/shared/dist
+COPY --from=builder /app/apps/api/dist apps/api/dist
 
-RUN npm install --no-save typescript && \
-    npm run build -w @spree/shared && \
-    npm run build -w @spree/api && \
-    mkdir -p /data
+RUN mkdir -p /data
 
 ENV NODE_ENV=production
 ENV PORT=4000
