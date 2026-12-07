@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "Spree",
+  "name": "SPREE",
   "version": "2.0.1",
   "description": "Pay online merchant checkouts in one tap with your Spree balance.",
   "icons": {
@@ -16,7 +16,7 @@
   ],
   "action": {
     "default_popup": "popup.html",
-    "default_title": "Spree"
+    "default_title": "SPREE"
   },
   "background": {
     "service_worker": "background.js",

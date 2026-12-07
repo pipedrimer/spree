@@ -20,19 +20,42 @@ const KNOWN_NIGERIAN_BANKS: Array<{ label: string; patterns: RegExp[] }> = [
   { label: 'Paystack-Titan', patterns: [/paystack[\s-]*titan/i, /titan[\s-]*paystack/i, /titan trust/i] },
   { label: 'Wema Bank', patterns: [/\bwema\b/i, /\balat\b/i] },
   { label: 'Providus Bank', patterns: [/\bprovidus\b/i] },
-  { label: 'Globus Bank', patterns: [/\bglobus\b/i] },
+  { label: '9Payment Service Bank', patterns: [/\b9psb\b/i, /9\s*payment\s*service/i, /9payment/i] },
   { label: 'SafeHaven MFB', patterns: [/safe\s*haven/i] },
+  { label: 'Globus Bank', patterns: [/\bglobus\b/i] },
+  { label: 'VFD Microfinance Bank', patterns: [/\bvfd\b/i, /\bvbank\b/i] },
+  { label: 'Parallex Bank', patterns: [/\bparallex\b/i] },
   { label: 'Sterling Bank', patterns: [/\bsterling\b/i] },
   { label: 'Moniepoint MFB', patterns: [/\bmoniepoint\b/i, /\bmonnify\b/i] },
   { label: 'OPay', patterns: [/\bopay\b/i, /\bpaycom\b/i] },
   { label: 'PalmPay', patterns: [/\bpalmpay\b/i] },
   { label: 'Kuda Bank', patterns: [/\bkuda\b/i] },
-  { label: 'Guaranty Trust Bank', patterns: [/guaranty trust/i, /\bgtbank\b/i, /\bgt\s*bank\b/i, /\bgtb\b/i] },
+  { label: 'Guaranty Trust Bank', patterns: [/guaranty trust/i, /\bgtbank\b/i, /\bgt\s*bank\b/i, /\bgtb\b/i, /\bgtco\b/i] },
   { label: 'Access Bank', patterns: [/\baccess\s*bank\b/i] },
   { label: 'Zenith Bank', patterns: [/\bzenith\s*bank\b/i] },
   { label: 'United Bank for Africa', patterns: [/\buba\b/i, /united bank for africa/i] },
   { label: 'First Bank of Nigeria', patterns: [/first\s*bank/i] },
   { label: 'Fidelity Bank', patterns: [/\bfidelity\s*bank\b/i] },
+  { label: 'Stanbic IBTC Bank', patterns: [/stanbic/i] },
+  { label: 'First City Monument Bank', patterns: [/\bfcmb\b/i, /first city monument/i] },
+  { label: 'Polaris Bank', patterns: [/\bpolaris\b/i] },
+  { label: 'Keystone Bank', patterns: [/\bkeystone\b/i] },
+  { label: 'Union Bank of Nigeria', patterns: [/\bunion\s*bank\b/i] },
+  { label: 'Ecobank Nigeria', patterns: [/\becobank\b/i] },
+  { label: 'Jaiz Bank', patterns: [/\bjaiz\b/i] },
+  { label: 'Lotus Bank', patterns: [/\blotus\s*bank\b/i] },
+  { label: 'TAJBank', patterns: [/\btaj\s*bank\b/i, /\btajbank\b/i] },
+  { label: 'SunTrust Bank', patterns: [/sun\s*trust/i] },
+  { label: 'Optimus Bank', patterns: [/\boptimus\s*bank\b/i] },
+  { label: 'PremiumTrust Bank', patterns: [/premium\s*trust/i] },
+  { label: 'Signature Bank', patterns: [/signature\s*bank/i] },
+  { label: 'Paga', patterns: [/\bpaga\b/i] },
+  { label: 'FairMoney MFB', patterns: [/fair\s*money/i] },
+  { label: 'Rubies MFB', patterns: [/\brubies\b/i] },
+  { label: 'HopePSB', patterns: [/hope\s*psb/i, /hope\s*payment/i] },
+  { label: 'MoMo PSB', patterns: [/\bmomo\s*psb\b/i] },
+  { label: 'SmartCash PSB', patterns: [/smart\s*cash/i] },
+  { label: 'Carbon', patterns: [/\bcarbon\s*(?:mfb|bank)?\b/i] },
   { label: 'Nomba MFB', patterns: [/\bnomba\b/i] },
 ];
 
@@ -99,12 +122,30 @@ function detectNigerianTransferModal(): DetectedNigerianTransfer | null {
     host.includes('korapay') ||
     host.includes('monnify') ||
     host.includes('squadco') ||
+    host.includes('interswitch') ||
+    host.includes('quickteller') ||
+    host.includes('remita') ||
+    host.includes('opay') ||
+    host.includes('palmpay') ||
+    host.includes('seerbit') ||
+    host.includes('budpay') ||
+    host.includes('ercaspay') ||
+    host.includes('payaza') ||
+    host.includes('fincra') ||
+    host.includes('credocentral') ||
+    host.includes('hydrogenpay') ||
+    host.includes('alatpay') ||
+    host.includes('xpresspay') ||
+    host.includes('kongapay') ||
+    host.includes('jumiapay') ||
+    host.includes('mainstack') ||
+    host.includes('chowdeck') ||
     host.includes('bumpa') ||
     host.includes('selar');
 
   const hasTransferIntent =
     isKnownGatewayHost ||
-    /(?:bank\s*transfer|pay\s*with\s*transfer|transfer\s*exact|account\s*number|i['’]?ve\s*sent\s*the\s*money|i\s*have\s*made\s*this\s*bank\s*transfer)/i.test(
+    /(?:bank\s*transfer|pay\s*with\s*transfer|transfer\s*exact|account\s*number|i['’]?ve\s*sent\s*the\s*money|i\s*have\s*made\s*this\s*bank\s*transfer|i\s*have\s*paid|verify\s*payment)/i.test(
       text
     );
 
@@ -147,7 +188,7 @@ function tryAutoClickMerchantConfirmButton(): { clicked: boolean; label: string 
   }
 
   const confirmPattern =
-    /(?:i['’]?ve\s*sent\s*the\s*money|i\s*have\s*sent\s*the\s*money|i\s*have\s*made\s*this\s*bank\s*transfer|i['’]?ve\s*made\s*the\s*transfer|confirm\s*transfer|paid\s*via\s*transfer)/i;
+    /(?:i['’]?ve\s*sent\s*the\s*money|i\s*have\s*sent\s*the\s*money|i\s*have\s*made\s*this\s*bank\s*transfer|i['’]?ve\s*made\s*the\s*transfer|i['’]?ve\s*paid|i\s*have\s*paid|confirm\s*transfer|confirm\s*payment|verify\s*payment|verify\s*transfer|paid\s*via\s*transfer|completed\s*transfer)/i;
 
   const buttons = Array.from(
     document.querySelectorAll<HTMLElement>('button, a[role="button"], input[type="button"], input[type="submit"]')
@@ -183,7 +224,7 @@ const BILL_LIME_SVG = `<svg width="38" height="21" viewBox="0 0 38 21" fill="non
   <rect x="3.5" y="3.5" width="31" height="14" rx="2.2" stroke="#09090B" stroke-width="1" stroke-opacity="0.35"/>
   <path d="M9 1.8L16 1.8L11 19.2L4 19.2Z" fill="#FFFFFF" fill-opacity="0.34"/>
   <ellipse cx="19" cy="10.5" rx="6.2" ry="5.6" fill="#FFFFFF" stroke="#09090B" stroke-width="1.3"/>
-  <text x="19" y="13.5" text-anchor="middle" fill="#09090B" font-family="Space Grotesk,system-ui,sans-serif" font-weight="800" font-size="9.5">₦</text>
+  <text x="19" y="13.5" text-anchor="middle" fill="#09090B" font-family="Bricolage Grotesque,system-ui,sans-serif" font-weight="800" font-size="9.5">₦</text>
   <circle cx="7.2" cy="10.5" r="1.4" fill="#09090B"/>
   <circle cx="30.8" cy="10.5" r="1.4" fill="#09090B"/>
 </svg>`;
@@ -193,7 +234,7 @@ const BILL_DARK_SVG = `<svg width="38" height="21" viewBox="0 0 38 21" fill="non
   <rect x="3.5" y="3.5" width="31" height="14" rx="2.2" stroke="#B8FF57" stroke-width="0.9" stroke-opacity="0.4"/>
   <path d="M22 1.8L29 1.8L24 19.2L17 19.2Z" fill="#B8FF57" fill-opacity="0.16"/>
   <ellipse cx="19" cy="10.5" rx="6.2" ry="5.6" fill="#09090B" stroke="#B8FF57" stroke-width="1.3"/>
-  <text x="19" y="13.5" text-anchor="middle" fill="#B8FF57" font-family="Space Grotesk,system-ui,sans-serif" font-weight="800" font-size="9.5">₦</text>
+  <text x="19" y="13.5" text-anchor="middle" fill="#B8FF57" font-family="Bricolage Grotesque,system-ui,sans-serif" font-weight="800" font-size="9.5">₦</text>
   <circle cx="7.2" cy="10.5" r="1.4" fill="#B8FF57"/>
   <circle cx="30.8" cy="10.5" r="1.4" fill="#B8FF57"/>
 </svg>`;
@@ -202,7 +243,7 @@ const BILL_WHITE_SVG = `<svg width="36" height="20" viewBox="0 0 38 21" fill="no
   <rect x="1" y="1" width="36" height="19" rx="4" fill="#FFFFFF" stroke="#09090B" stroke-width="1.8"/>
   <rect x="3.5" y="3.5" width="31" height="14" rx="2.2" stroke="#09090B" stroke-width="0.9" stroke-opacity="0.25"/>
   <ellipse cx="19" cy="10.5" rx="6.2" ry="5.6" fill="#B8FF57" stroke="#09090B" stroke-width="1.3"/>
-  <text x="19" y="13.5" text-anchor="middle" fill="#09090B" font-family="Space Grotesk,system-ui,sans-serif" font-weight="800" font-size="9.5">₦</text>
+  <text x="19" y="13.5" text-anchor="middle" fill="#09090B" font-family="Bricolage Grotesque,system-ui,sans-serif" font-weight="800" font-size="9.5">₦</text>
   <circle cx="7.2" cy="10.5" r="1.3" fill="#09090B"/>
   <circle cx="30.8" cy="10.5" r="1.3" fill="#09090B"/>
 </svg>`;
@@ -257,7 +298,7 @@ function mountSpreeTransferOverlay(initial: DetectedNigerianTransfer) {
   const host = document.createElement('div');
   host.id = 'spree-extension-host';
   host.style.cssText =
-    'position:fixed;bottom:22px;right:22px;z-index:2147483647;font-family:"Plus Jakarta Sans",Inter,system-ui,-apple-system,sans-serif;';
+    'position:fixed;bottom:22px;right:22px;z-index:2147483647;font-family:"Outfit",Inter,system-ui,-apple-system,sans-serif;';
   document.body.appendChild(host);
 
   const shadow = host.attachShadow({ mode: 'open' });
@@ -265,7 +306,7 @@ function mountSpreeTransferOverlay(initial: DetectedNigerianTransfer) {
   let active = initial;
 
   const styles = `
-    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700&family=Space+Grotesk:wght@600;700&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Outfit:wght@500;600;700&family=Syne:wght@700;800&display=swap');
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-font-smoothing: antialiased; }
 
     /* Floating Pill Wrapper + 3D Money Spray Stage (No Money Gun Icon — Pure 3D Bills) */
@@ -398,7 +439,7 @@ function mountSpreeTransferOverlay(initial: DetectedNigerianTransfer) {
       border: 2px solid #B8FF57;
       padding: 8px 9px 8px 10px; border-radius: 999px; cursor: pointer;
       box-shadow: 0 5px 0 #09090B, 0 18px 40px rgba(0,0,0,0.48), inset 0 1px 0 rgba(255,255,255,0.08);
-      font-family: "Plus Jakarta Sans", Inter, system-ui, sans-serif;
+      font-family: "Outfit", Inter, system-ui, sans-serif;
       text-align: left;
       transition: transform 0.16s ease, box-shadow 0.16s ease;
     }
@@ -416,19 +457,25 @@ function mountSpreeTransferOverlay(initial: DetectedNigerianTransfer) {
       display: flex; flex-direction: column; gap: 1px; padding-right: 4px;
     }
     .pill-eyebrow {
-      font-size: 9px; font-weight: 700; letter-spacing: 0.11em;
-      text-transform: uppercase; color: #A1A1AA; line-height: 1.1;
+      font-family: "Syne", "Outfit", sans-serif;
+      font-size: 9px; font-weight: 800; letter-spacing: 0.08em;
+      text-transform: uppercase; color: #A1A1AA; line-height: 1.15;
+    }
+    .pill-eyebrow-brand {
+      color: #B8FF57;
+      display: inline-block;
+      transform: skewX(-6deg);
     }
     .pill-amount-row {
       display: inline-flex; align-items: baseline; gap: 2px; line-height: 1;
-      font-family: "Space Grotesk", "Plus Jakarta Sans", system-ui, sans-serif;
+      font-family: "Bricolage Grotesque", "Outfit", system-ui, sans-serif;
     }
     .pill-curr {
-      font-size: 13px; font-weight: 700; color: #B8FF57;
+      font-size: 13px; font-weight: 800; color: #B8FF57;
       transform: translateY(-1px);
     }
     .pill-num {
-      font-size: 19px; font-weight: 700; letter-spacing: -0.04em;
+      font-size: 20px; font-weight: 800; letter-spacing: -0.04em;
       color: #FFFFFF; font-variant-numeric: tabular-nums;
     }
     .pill-arrow {
@@ -446,7 +493,7 @@ function mountSpreeTransferOverlay(initial: DetectedNigerianTransfer) {
     .drawer-wrap {
       position: relative;
       overflow: visible;
-      font-family: "Plus Jakarta Sans", Inter, system-ui, sans-serif;
+      font-family: "Outfit", Inter, system-ui, sans-serif;
     }
     .drawer {
       position: relative;
@@ -466,13 +513,18 @@ function mountSpreeTransferOverlay(initial: DetectedNigerianTransfer) {
       display: flex; justify-content: space-between; align-items: center;
     }
     .brand {
-      font-family: "Space Grotesk", "Plus Jakarta Sans", system-ui, sans-serif;
-      font-size: 16px; font-weight: 700; letter-spacing: -0.03em;
       display: flex; align-items: center; gap: 8px; color: #09090B;
     }
+    .brand-word {
+      font-family: "Syne", "Bricolage Grotesque", sans-serif;
+      font-size: 17px; font-weight: 800; letter-spacing: -0.04em;
+      text-transform: uppercase; line-height: 1;
+      display: inline-flex; align-items: center;
+      transform: skewX(-6deg);
+    }
     .tag {
-      font-family: "Plus Jakarta Sans", system-ui, sans-serif;
-      font-size: 9.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em;
+      font-family: "Outfit", system-ui, sans-serif;
+      font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
       color: #09090B; border: 1.5px solid #09090B; padding: 2px 7px; border-radius: 999px;
     }
     .close {
@@ -505,7 +557,7 @@ function mountSpreeTransferOverlay(initial: DetectedNigerianTransfer) {
       flex-shrink: 0;
     }
     .merchant-name {
-      font-size: 12px; font-weight: 600; color: #D4D4D8;
+      font-size: 12.5px; font-weight: 600; color: #D4D4D8;
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
       letter-spacing: -0.01em;
     }
@@ -518,19 +570,19 @@ function mountSpreeTransferOverlay(initial: DetectedNigerianTransfer) {
     }
     .hero-amount {
       display: inline-flex; align-items: baseline; gap: 3px;
-      font-family: "Space Grotesk", "Plus Jakarta Sans", system-ui, sans-serif;
-      line-height: 0.98;
+      font-family: "Bricolage Grotesque", "Outfit", system-ui, sans-serif;
+      line-height: 0.96;
     }
     .hero-curr {
-      font-size: 22px; font-weight: 700; color: #B8FF57;
+      font-size: 22px; font-weight: 800; color: #B8FF57;
       transform: translateY(-2px);
     }
     .hero-num {
-      font-size: 38px; font-weight: 700; letter-spacing: -0.045em;
+      font-size: 40px; font-weight: 800; letter-spacing: -0.045em;
       color: #FFFFFF; font-variant-numeric: tabular-nums;
     }
     .hero-dec {
-      font-size: 17px; font-weight: 600; letter-spacing: -0.02em;
+      font-size: 17px; font-weight: 700; letter-spacing: -0.02em;
       color: #52525B; font-variant-numeric: tabular-nums;
     }
 
@@ -541,12 +593,12 @@ function mountSpreeTransferOverlay(initial: DetectedNigerianTransfer) {
       border-radius: 14px; padding: 10px 14px;
     }
     .balance-label {
-      font-size: 11.5px; font-weight: 600; color: #A1A1AA;
+      font-size: 12px; font-weight: 500; color: #A1A1AA;
     }
     .balance-val {
       display: inline-flex; align-items: center; gap: 6px;
-      font-family: "Space Grotesk", "Plus Jakarta Sans", system-ui, sans-serif;
-      font-size: 15px; font-weight: 700; letter-spacing: -0.02em;
+      font-family: "Bricolage Grotesque", "Outfit", system-ui, sans-serif;
+      font-size: 16px; font-weight: 800; letter-spacing: -0.02em;
       font-variant-numeric: tabular-nums;
     }
     .balance-val.ok { color: #B8FF57; }
@@ -560,8 +612,8 @@ function mountSpreeTransferOverlay(initial: DetectedNigerianTransfer) {
     .muted { color: #A1A1AA; font-size: 12px; }
     .btn {
       width: 100%; border: 2px solid #09090B; border-radius: 15px; padding: 13px 16px;
-      font-family: "Space Grotesk", "Plus Jakarta Sans", system-ui, sans-serif;
-      font-size: 15px; font-weight: 700; letter-spacing: -0.02em; cursor: pointer;
+      font-family: "Bricolage Grotesque", "Outfit", system-ui, sans-serif;
+      font-size: 15px; font-weight: 800; letter-spacing: -0.02em; cursor: pointer;
       display: inline-flex; align-items: center; justify-content: center; gap: 7px;
       transition: background 0.15s ease, transform 0.1s ease;
     }
@@ -573,9 +625,24 @@ function mountSpreeTransferOverlay(initial: DetectedNigerianTransfer) {
     .status-ok { background: rgba(16,185,129,0.12); color: #A7F3D0; border: 1px solid rgba(16,185,129,0.28); }
     .status-err { background: rgba(239,68,68,0.12); color: #FECACA; border: 1px solid rgba(239,68,68,0.28); }
     .status-warn { background: rgba(184,255,87,0.1); color: #E4FFA8; border: 1px solid rgba(184,255,87,0.25); }
-    .attr { font-size: 10.5px; color: #71717A; text-align: center; padding-top: 2px; }
-    .attr a { color: #A1A1AA; text-decoration: none; font-weight: 600; }
-    .attr a:hover { color: #B8FF57; }
+    .attr {
+      display: flex; align-items: center; justify-content: center;
+      padding-top: 4px;
+    }
+    .attr-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 10px; border-radius: 999px;
+      background: #15151B; border: 1px solid rgba(141,198,63,0.42);
+      color: #E4E4E7; text-decoration: none;
+      font-size: 10.5px; font-weight: 500;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .attr-pill:hover { border-color: #B8FF57; background: #1C1C24; }
+    .attr-dot {
+      width: 6px; height: 6px; border-radius: 999px;
+      background: #8DC63F; box-shadow: 0 0 7px rgba(141,198,63,0.8);
+    }
+    .attr-pill strong { color: #B8FF57; font-weight: 700; }
   `;
 
   function triggerMoneyBurst() {
@@ -619,7 +686,7 @@ function mountSpreeTransferOverlay(initial: DetectedNigerianTransfer) {
         <button class="pill" id="open-spree">
           ${SPREE_SVG_MARK}
           <span class="pill-copy">
-            <span class="pill-eyebrow">Pay with Spree</span>
+            <span class="pill-eyebrow">PAY WITH <span class="pill-eyebrow-brand">SPREE</span></span>
             <span class="pill-amount-row">
               <span class="pill-curr">₦</span>
               <span class="pill-num">${parts.whole}${parts.dec}</span>
@@ -668,7 +735,7 @@ function mountSpreeTransferOverlay(initial: DetectedNigerianTransfer) {
         <div class="burst-stage" id="spree-burst-stage" aria-hidden="true"></div>
         <div class="drawer">
           <div class="header">
-            <div class="brand">${SPREE_BLACK_CIRCLE_MARK} spree <span class="tag">1-Tap</span></div>
+            <div class="brand">${SPREE_BLACK_CIRCLE_MARK}<span class="brand-word">SPREE<svg width="11" height="11" viewBox="0 0 16 16" fill="none" style="margin-left:2px;margin-top:-6px;"><path d="M8 1L9.9 6.1L15 8L9.9 9.9L8 15L6.1 9.9L1 8L6.1 6.1L8 1Z" fill="#09090B"/></svg></span><span class="tag">1-Tap</span></div>
             <button class="close" id="close-spree">&times;</button>
           </div>
           <div class="body" id="spree-body">
@@ -732,7 +799,7 @@ function mountSpreeTransferOverlay(initial: DetectedNigerianTransfer) {
           <div class="status status-warn">
             Open <strong>Spree</strong> in Chrome to sign up &amp; pay.
           </div>
-          <div class="attr">Data provided by <a href="https://www.coingecko.com/en/api" target="_blank">CoinGecko</a></div>
+          <div class="attr"><a class="attr-pill" href="https://www.coingecko.com/en/api" target="_blank"><span class="attr-dot"></span><span>Data provided by <strong>CoinGecko</strong> ↗</span></a></div>
         `;
         return;
       }
@@ -781,7 +848,7 @@ function mountSpreeTransferOverlay(initial: DetectedNigerianTransfer) {
                 : `<span>Pay ₦${parts.whole}${parts.dec}</span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>`
           }
         </button>
-        <div class="attr">Data provided by <a href="https://www.coingecko.com/en/api" target="_blank">CoinGecko</a></div>
+        <div class="attr"><a class="attr-pill" href="https://www.coingecko.com/en/api" target="_blank"><span class="attr-dot"></span><span>Data provided by <strong>CoinGecko</strong> ↗</span></a></div>
       `;
 
       shadow.getElementById('spree-send-transfer')?.addEventListener('click', async () => {

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import QRCode from 'qrcode';
 import {
   ArrowDownLeft,
   ArrowUpRight,
@@ -52,9 +53,83 @@ function SpreeMark({ size = 28 }: { size?: number }) {
   );
 }
 
-/**
- * Playful high-contrast editorial brand hero (Electric Lime + Obsidian Ink + White)
- */
+function SolanaQrCard({ address }: { address: string }) {
+  const [qrDataUrl, setQrDataUrl] = useState<string>('');
+
+  useEffect(() => {
+    let active = true;
+    void QRCode.toDataURL(address, {
+      width: 176,
+      margin: 1,
+      errorCorrectionLevel: 'H',
+      color: { dark: '#09090B', light: '#FFFFFF' },
+    })
+      .then((url) => {
+        if (active) setQrDataUrl(url);
+      })
+      .catch(() => null);
+    return () => {
+      active = false;
+    };
+  }, [address]);
+
+  return (
+    <div className="flex justify-center">
+      <div className="relative p-2.5 rounded-2xl bg-white border-2 border-[#B8FF57]/80 shadow-[0_8px_24px_rgba(184,255,87,0.12)]">
+        {qrDataUrl ? (
+          <img
+            src={qrDataUrl}
+            alt="Solana deposit QR code"
+            className="w-[152px] h-[152px] block rounded-lg"
+          />
+        ) : (
+          <div className="w-[152px] h-[152px] rounded-lg bg-zinc-100 animate-pulse" />
+        )}
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+          <div className="w-8 h-8 rounded-lg bg-[#09090B] border-2 border-white flex items-center justify-center shadow-md">
+            <svg width="16" height="16" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+              <path
+                d="M45 17H23c-3.3 0-6 2.7-6 6v5.5c0 3.3 2.7 6 6 6h18c1.1 0 2 .9 2 2v4c0 1.1-.9 2-2 2H19v7.5h22c3.3 0 6-2.7 6-6v-5.5c0-3.3-2.7-6-6-6H23c-1.1 0-2-.9-2-2v-4c0-1.1.9-2 2-2h22V17z"
+                fill="#B8FF57"
+              />
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SpreeWordmark({
+  dark = false,
+  size = 'md',
+}: {
+  dark?: boolean;
+  size?: 'sm' | 'md' | 'lg';
+}) {
+  const sizeClass =
+    size === 'sm' ? 'text-[12px]' : size === 'lg' ? 'text-[20px]' : 'text-[17px]';
+  return (
+    <span
+      className={`spree-wordmark ${sizeClass} ${dark ? 'text-[#09090B]' : 'text-white'}`}
+    >
+      SPREE
+      <svg
+        width={size === 'sm' ? 9 : 12}
+        height={size === 'sm' ? 9 : 12}
+        viewBox="0 0 16 16"
+        fill="none"
+        className="ml-0.5 -mt-1.5"
+        aria-hidden="true"
+      >
+        <path
+          d="M8 1L9.9 6.1L15 8L9.9 9.9L8 15L6.1 9.9L1 8L6.1 6.1L8 1Z"
+          fill={dark ? '#09090B' : '#B8FF57'}
+        />
+      </svg>
+    </span>
+  );
+}
 function SpreeSignupIllustration() {
   return (
     <div className="relative rounded-[24px] bg-[#B8FF57] border-2 border-[#09090B] overflow-hidden shadow-[0_6px_0_#1c260e]">
@@ -69,9 +144,7 @@ function SpreeSignupIllustration() {
               />
             </svg>
           </div>
-          <span className="font-display text-sm font-bold tracking-tight text-[#09090B]">
-            spree
-          </span>
+          <SpreeWordmark dark size="md" />
         </div>
         <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full border-[1.5px] border-[#09090B] text-[#09090B]">
           1-Tap Pay
@@ -219,10 +292,10 @@ function SpreeSignupIllustration() {
             x="64"
             y="165"
             fill="#09090B"
-            fontFamily="Space Grotesk, Plus Jakarta Sans, sans-serif"
-            fontWeight="700"
+            fontFamily="Bricolage Grotesque, Outfit, sans-serif"
+            fontWeight="800"
             fontSize="19.5"
-            letterSpacing="-0.5"
+            letterSpacing="-0.6"
           >
             Spend crypto like cash
           </text>
@@ -265,19 +338,19 @@ function formatStatus(status: TransferStatus): { label: string; style: string } 
 
 function FooterBar() {
   return (
-    <footer className="mt-auto pt-3 border-t border-white/[0.06] flex items-center justify-between text-[11px] text-zinc-500">
-      <span className="inline-flex items-center gap-1.5 font-display font-semibold text-zinc-400">
-        <span className="w-1.5 h-1.5 rounded-full bg-[#B8FF57]" />
-        spree
-      </span>
+    <footer className="mt-auto pt-3 border-t border-white/[0.08] flex items-center justify-between gap-2">
+      <SpreeWordmark size="sm" />
       <a
         href="https://www.coingecko.com/en/api"
         target="_blank"
         rel="noreferrer"
-        className="text-zinc-500 hover:text-[#B8FF57] transition inline-flex items-center gap-0.5"
+        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#15151B] border border-[#8DC63F]/40 hover:border-[#B8FF57] hover:bg-[#1B1B22] transition text-[10.5px] font-medium text-zinc-200"
       >
-        Data provided by CoinGecko
-        <ArrowUpRight className="w-3 h-3" />
+        <span className="w-2 h-2 rounded-full bg-[#8DC63F] shadow-[0_0_8px_rgba(141,198,63,0.8)] shrink-0" />
+        <span>
+          Data provided by <strong className="text-[#B8FF57] font-semibold">CoinGecko</strong>
+        </span>
+        <ArrowUpRight className="w-3 h-3 text-[#B8FF57]" />
       </a>
     </footer>
   );
@@ -596,7 +669,7 @@ export default function App() {
           <header className="flex items-center justify-between mb-3.5">
             <div className="flex items-center gap-2">
               <SpreeMark size={28} />
-              <span className="font-display text-[17px] font-bold tracking-tight">spree</span>
+              <SpreeWordmark size="lg" />
             </div>
             <div className="flex items-center gap-1.5">
               <button
@@ -741,14 +814,16 @@ export default function App() {
                     <div className="text-xs text-zinc-500">Open any store checkout</div>
                   </div>
                   <div className="flex flex-wrap justify-center gap-1.5">
-                    {['Paystack', 'Flutterwave', 'Korapay', 'Selar'].map((gw) => (
-                      <span
-                        key={gw}
-                        className="text-[10px] font-medium px-2.5 py-1 rounded-full bg-white/[0.04] border border-white/[0.07] text-zinc-400"
-                      >
-                        {gw}
-                      </span>
-                    ))}
+                    {['Paystack', 'Flutterwave', 'Korapay', 'Squad', 'Interswitch', '+20 more'].map(
+                      (gw) => (
+                        <span
+                          key={gw}
+                          className="text-[10px] font-medium px-2.5 py-1 rounded-full bg-white/[0.05] border border-white/[0.09] text-zinc-300"
+                        >
+                          {gw}
+                        </span>
+                      )
+                    )}
                   </div>
                   <button
                     type="button"
@@ -780,6 +855,8 @@ export default function App() {
                   Explorer <ExternalLink className="w-3 h-3" />
                 </a>
               </div>
+
+              <SolanaQrCard address={account.depositWalletAddress} />
 
               <button
                 type="button"
