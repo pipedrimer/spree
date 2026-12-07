@@ -201,20 +201,20 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
     () => {
       const mm = gsap.matchMedia();
       mm.add('(prefers-reduced-motion: no-preference)', () => {
-        // 1) Crisp Hero Entrance Choreography
+        // 1) Crisp, fast Hero Entrance Choreography (lands in < 0.7s for instant LCP)
         const heroTl = gsap.timeline({ defaults: { ease: 'power3.out' } });
         heroTl
-          .from('.js-hero-nav', { y: -18, opacity: 0, duration: 0.55 })
-          .from('.js-hero-stagger', { y: 26, opacity: 0, duration: 0.7, stagger: 0.08 }, '-=0.3')
+          .from('.js-hero-nav', { y: -12, opacity: 0, duration: 0.35 }, 0)
+          .from('.js-hero-stagger', { y: 18, opacity: 0, duration: 0.45, stagger: 0.05 }, 0.05)
           .from(
             '.js-hero-stage',
-            { y: 36, opacity: 0, scale: 0.96, duration: 0.85, ease: 'power4.out' },
-            '-=0.55'
+            { y: 22, opacity: 0, scale: 0.98, duration: 0.52, ease: 'power3.out' },
+            0.12
           )
           .from(
             '.js-hero-modal',
-            { y: 28, opacity: 0, scale: 0.92, duration: 0.7, ease: 'back.out(1.4)' },
-            '-=0.45'
+            { y: 18, opacity: 0, scale: 0.94, duration: 0.45, ease: 'back.out(1.4)' },
+            0.26
           );
 
         // 2) Scroll-triggered 3-Step Visual Cards
