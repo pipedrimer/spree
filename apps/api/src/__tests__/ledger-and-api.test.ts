@@ -1,0 +1,272 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { PublicKey } from '@solana/web3.js';
+import { calculateFundingFee } from '@spree/shared';
+import { loadConfig } from '../config.js';
+import { CoinGeckoService } from '../services/coingecko.js';
+import { LocalNombaSimulatorAdapter } from '../services/nomba.js';
+import { buildServer } from '../server.js';
+
+class StubCoinGeckoService extends CoinGeckoService {
+  override async getSimplePrices() {
+    return {
+      plan: 'pro' as const,
+      data: {
+        solana: {
+          usd: 200,
+          ngn: 320_000,
+          eur: 184,
+          gbp: 158,
+          cad: 278,
+          aud: 308,
+          jpy: 30_200,
+          php: 11_640,
+          myr: 890,
+          usd_24h_change: 4.2,
+        },
+        'usd-coin': {
+          usd: 1.0,
+          ngn: 1600,
+          eur: 0.92,
+          gbp: 0.79,
+          cad: 1.39,
+          aud: 1.54,
+          jpy: 151,
+          php: 58.2,
+          myr: 4.45,
+          usd_24h_change: 0.01,
+        },
+        tether: {
+          usd: 1.0,
+          ngn: 1600,
+          eur: 0.92,
+          gbp: 0.79,
+          cad: 1.39,
+          aud: 1.54,
+          jpy: 151,
+          php: 58.2,
+          myr: 4.45,
+          usd_24h_change: -0.01,
+        },
+      },
+    };
+  }
+}
+
+describe('Spree Nigeria — Generated Solana Wallet & Nomba Bank Transfer Engine', () => {
+  const closers: Array<() => Promise<void>> = [];
+
+  afterEach(async () => {
+    while (closers.length > 0) {
+      const fn = closers.pop()!;
+      await fn();
+    }
+  });
+
+  async function createTestApp() {
+    const config = {
+      ...loadConfig(),
+      sqlitePath: ':memory:',
+      solanaNetwork: 'devnet' as const,
+      platformFeeBps: 50,
+      platformMinFeeUsd: 0.1,
+    };
+    const coingecko = new StubCoinGeckoService(config);
+    const nomba = new LocalNombaSimulatorAdapter();
+    const ctx = await buildServer({ config, coingecko, nomba });
+    closers.push(async () => {
+      await ctx.app.close();
+    });
+    return ctx;
+  }
+
+  it('computes explicit funding fee split with 0.5% rate and minimum floor', () => {
+    const small = calculateFundingFee(10, 50, 0.1);
+    expect(small.platformFeeUsd).toBe(0.1);
+    expect(small.totalChargeUsd).toBe(10.1);
+
+    const standard = calculateFundingFee(100, 50, 0.1);
+    expect(standard.netFundingUsd).toBe(100);
+    expect(standard.platformFeeUsd).toBe(0.5);
+    expect(standard.totalChargeUsd).toBe(100.5);
+  });
+
+  it('signs up with Name+Email, generates valid Solana deposit wallet, credits idempotent deposit, and pays Paystack/shop via Nomba', async () => {
+    const { app } = await createTestApp();
+
+    // 1) Frictionless Name + Email signup (no wallet connect, no heavy KYC)
+    const signupRes = await app.inject({
+      method: 'POST',
+      url: '/api/auth/signup',
+      payload: { fullName: 'Chidi Okafor', email: 'chidi@spree.ng' },
+    });
+    expect(signupRes.statusCode).toBe(200);
+    const { account, isNewUser } = signupRes.json();
+    expect(isNewUser).toBe(true);
+    expect(account.fullName).toBe('Chidi Okafor');
+    // Confirm the generated deposit address is a real Base58 Solana public key
+    expect(() => new PublicKey(account.depositWalletAddress)).not.toThrow();
+
+    // 2) Live CoinGecko NGN -> USD quote (₦80,000 / ₦1,600 = $50.00)
+    const quoteRes = await app.inject({
+      method: 'GET',
+      url: '/api/market/quote?amount=80000&currency=NGN',
+    });
+    expect(quoteRes.statusCode).toBe(200);
+    expect(quoteRes.json().usdEquivalent).toBe(50);
+    expect(quoteRes.json().ngnPerUsdRate).toBe(1600);
+    expect(quoteRes.json().attribution.text).toBe('Data provided by CoinGecko');
+
+    // 3) Fund generated Solana deposit wallet ($100 spending credit + $1.50 treasury fee, idempotent)
+    const sig = 'devnet_demo_unique_deposit_001';
+    const dep1 = await app.inject({
+      method: 'POST',
+      url: '/api/funding/claim',
+      payload: {
+        userId: account.userId,
+        asset: 'USDC',
+        netFundingUsd: 100,
+        depositSignature: sig,
+        useDevnetDemo: true,
+      },
+    });
+    expect(dep1.statusCode).toBe(200);
+    expect(dep1.json().funding.netFundingUsd).toBe(100);
+    expect(dep1.json().funding.platformFeeUsd).toBe(0.5);
+    expect(dep1.json().account.availableBalanceUsd).toBe(100);
+
+    // Replay same deposit signature -> idempotent, never double credits
+    const depReplay = await app.inject({
+      method: 'POST',
+      url: '/api/funding/claim',
+      payload: {
+        userId: account.userId,
+        asset: 'USDC',
+        netFundingUsd: 100,
+        depositSignature: sig,
+        useDevnetDemo: true,
+      },
+    });
+    expect(depReplay.json().duplicate).toBe(true);
+    expect(depReplay.json().account.availableBalanceUsd).toBe(100);
+
+    // 4) Nomba bank list + NUBAN Account Name Lookup
+    const lookupRes = await app.inject({
+      method: 'POST',
+      url: '/api/transfers/lookup',
+      payload: { accountNumber: '0000000201', bankCode: '100039', merchantHint: 'Kanso Lagos' },
+    });
+    expect(lookupRes.statusCode).toBe(200);
+    expect(lookupRes.json().accountName).toContain('PAYSTACK');
+
+    // 5) Send exact ₦80,000 ($50 USD) NIP transfer via Nomba to Paystack checkout
+    const payRes = await app.inject({
+      method: 'POST',
+      url: '/api/transfers/send',
+      payload: {
+        userId: account.userId,
+        merchantName: 'Kanso Lagos',
+        channel: 'paystack',
+        bankCode: '100039',
+        accountNumber: '0000000201',
+        ngnAmount: 80_000,
+        idempotencyKey: 'paystack-order-001',
+      },
+    });
+    expect(payRes.statusCode).toBe(200);
+    const payData = payRes.json();
+    expect(payData.transfer.status).toBe('TRANSFER_SUCCESS');
+    expect(payData.transfer.senderName).toBe('Chidi Okafor');
+    expect(payData.account.availableBalanceUsd).toBe(50);
+    expect(payData.account.reservedBalanceUsd).toBe(0);
+
+    // 6) CoinGecko "Then vs Now" receipt insight works on settled transfer
+    const receiptRes = await app.inject({
+      method: 'GET',
+      url: `/api/market/receipt-then-vs-now/${payData.transfer.id}`,
+    });
+    expect(receiptRes.statusCode).toBe(200);
+    expect(receiptRes.json().solAtPurchase).toBe(0.25);
+  });
+
+  it('handles failed Nomba NIP transfers (0000000202) and async payout_refund webhooks without losing crypto', async () => {
+    const { app } = await createTestApp();
+
+    const signup = await app.inject({
+      method: 'POST',
+      url: '/api/auth/signup',
+      payload: { fullName: 'Adaeze Bello', email: 'adaeze@spree.ng' },
+    });
+    const userId = signup.json().account.userId as string;
+
+    await app.inject({
+      method: 'POST',
+      url: '/api/funding/claim',
+      payload: {
+        userId,
+        asset: 'SOL',
+        netFundingUsd: 100,
+        depositSignature: 'devnet_demo_refund_test_001',
+        useDevnetDemo: true,
+      },
+    });
+
+    // 1) Immediate failure on Nomba test account 0000000202 -> auto-restores full $100
+    const failedRes = await app.inject({
+      method: 'POST',
+      url: '/api/transfers/send',
+      payload: {
+        userId,
+        merchantName: 'Buka Bistro Lekki',
+        channel: 'restaurant',
+        bankCode: '50515',
+        accountNumber: '0000000202',
+        ngnAmount: 32_000,
+      },
+    });
+    expect(failedRes.statusCode).toBe(200);
+    expect(failedRes.json().transfer.status).toBe('FUNDS_RELEASED');
+    expect(failedRes.json().account.availableBalanceUsd).toBe(100);
+    expect(failedRes.json().account.reservedBalanceUsd).toBe(0);
+
+    // 2) Async PENDING_BILLING -> keeps $25 reserved -> Nomba payout_refund webhook restores $100
+    const pendingRes = await app.inject({
+      method: 'POST',
+      url: '/api/transfers/send',
+      payload: {
+        userId,
+        merchantName: 'Blenco Supermarket VI',
+        channel: 'supermarket',
+        bankCode: '058',
+        accountNumber: '0000000203',
+        ngnAmount: 40_000,
+        simulatePending: true,
+      },
+    });
+    expect(pendingRes.json().transfer.status).toBe('TRANSFER_PENDING');
+    expect(pendingRes.json().account.availableBalanceUsd).toBe(75);
+    expect(pendingRes.json().account.reservedBalanceUsd).toBe(25);
+
+    const txRef = pendingRes.json().transfer.nombaTxRef as string;
+    const webhookRes = await app.inject({
+      method: 'POST',
+      url: '/api/webhooks/nomba',
+      payload: {
+        event_type: 'payout_refund',
+        data: { transaction: { merchantTxRef: txRef } },
+      },
+    });
+    expect(webhookRes.statusCode).toBe(200);
+    expect(webhookRes.json().transfer.status).toBe('TRANSFER_REFUNDED');
+    expect(webhookRes.json().account.availableBalanceUsd).toBe(100);
+    expect(webhookRes.json().account.reservedBalanceUsd).toBe(0);
+
+    // Duplicate webhook delivery must be idempotent (never double credits to $125)
+    const dupWebhook = await app.inject({
+      method: 'POST',
+      url: '/api/webhooks/nomba',
+      payload: { eventType: 'payout_refund', nombaTxRef: txRef },
+    });
+    expect(dupWebhook.json().alreadyFinalized).toBe(true);
+    expect(dupWebhook.json().account.availableBalanceUsd).toBe(100);
+  });
+});

@@ -1,0 +1,168 @@
+import type {
+  AssetHealthSignal,
+  BankAccountLookupResult,
+  BankTransferRecord,
+  CheckoutQuoteResponse,
+  CoinGeckoAttribution,
+  FundingRecord,
+  NigerianBank,
+  PaymentChannel,
+  ReceiptThenVsNow,
+  SupportedAsset,
+  UserAccountSummary,
+} from '@spree/shared';
+
+export const DEFAULT_API_URL = 'http://localhost:4000';
+
+export async function getStoredSettings(): Promise<{
+  apiUrl: string;
+  userId: string;
+}> {
+  if (typeof chrome !== 'undefined' && chrome.storage?.local) {
+    const res = await chrome.storage.local.get(['apiUrl', 'userId']);
+    return {
+      apiUrl: (res.apiUrl as string) || DEFAULT_API_URL,
+      userId: (res.userId as string) || '',
+    };
+  }
+  return {
+    apiUrl: localStorage.getItem('spree_api_url') || DEFAULT_API_URL,
+    userId: localStorage.getItem('spree_user_id') || '',
+  };
+}
+
+export async function saveStoredSettings(partial: {
+  apiUrl?: string;
+  userId?: string;
+}): Promise<void> {
+  if (typeof chrome !== 'undefined' && chrome.storage?.local) {
+    await chrome.storage.local.set(partial);
+    return;
+  }
+  if (partial.apiUrl !== undefined) localStorage.setItem('spree_api_url', partial.apiUrl);
+  if (partial.userId !== undefined) localStorage.setItem('spree_user_id', partial.userId);
+}
+
+async function request<T>(apiUrl: string, path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(`${apiUrl}${path}`, {
+    ...init,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(init?.headers ?? {}),
+    },
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error((data as { error?: string }).error || `Request failed (${res.status})`);
+  }
+  return data as T;
+}
+
+export const spreeApi = {
+  signup(apiUrl: string, payload: { fullName: string; email: string }) {
+    return request<{ account: UserAccountSummary; isNewUser: boolean }>(
+      apiUrl,
+      '/api/auth/signup',
+      { method: 'POST', body: JSON.stringify(payload) }
+    );
+  },
+
+  getAccount(apiUrl: string, userId: string) {
+    return request<{
+      account: UserAccountSummary;
+      fundings: FundingRecord[];
+      transfers: BankTransferRecord[];
+    }>(apiUrl, `/api/account/${encodeURIComponent(userId)}`);
+  },
+
+  listBanks(apiUrl: string) {
+    return request<{ banks: NigerianBank[]; provider: string }>(apiUrl, '/api/banks');
+  },
+
+  lookupAccount(
+    apiUrl: string,
+    payload: { accountNumber: string; bankCode: string; merchantHint?: string }
+  ) {
+    return request<BankAccountLookupResult>(apiUrl, '/api/transfers/lookup', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  sendTransfer(
+    apiUrl: string,
+    payload: {
+      userId: string;
+      merchantName: string;
+      merchantUrl?: string;
+      channel: PaymentChannel;
+      bankCode: string;
+      accountNumber: string;
+      ngnAmount: number;
+      narration?: string;
+    }
+  ) {
+    return request<{
+      transfer: BankTransferRecord;
+      account: UserAccountSummary;
+      message: string;
+      quote: CheckoutQuoteResponse;
+    }>(apiUrl, '/api/transfers/send', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  getQuote(apiUrl: string, ngnAmount: number) {
+    return request<CheckoutQuoteResponse>(
+      apiUrl,
+      `/api/market/quote?amount=${encodeURIComponent(ngnAmount)}&currency=NGN`
+    );
+  },
+
+  getHealthGuard(apiUrl: string) {
+    return request<{
+      signals: AssetHealthSignal[];
+      recommendedAsset: SupportedAsset;
+      ngnPerUsdRate: number;
+      headline: string;
+      attribution: CoinGeckoAttribution;
+    }>(apiUrl, '/api/market/health-guard');
+  },
+
+  checkDepositWallet(apiUrl: string, userId: string) {
+    return request<{
+      depositWalletAddress: string;
+      explorerUrl: string;
+      balances: { SOL: number; USDC: number; USDT: number };
+      detectedUsd: number;
+      detectedNgn: number;
+    }>(apiUrl, `/api/funding/deposit-check/${encodeURIComponent(userId)}`);
+  },
+
+  claimDeposit(
+    apiUrl: string,
+    payload: {
+      userId: string;
+      asset: SupportedAsset;
+      netFundingUsd: number;
+      useDevnetDemo?: boolean;
+    }
+  ) {
+    return request<{
+      funding: FundingRecord;
+      account: UserAccountSummary;
+      isSimulatedDevnetDemo: boolean;
+    }>(apiUrl, '/api/funding/claim', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  getThenVsNow(apiUrl: string, transferId: string) {
+    return request<ReceiptThenVsNow>(
+      apiUrl,
+      `/api/market/receipt-then-vs-now/${encodeURIComponent(transferId)}`
+    );
+  },
+};

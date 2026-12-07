@@ -1,0 +1,63 @@
+const DEFAULT_API_URL = 'http://localhost:4000';
+
+interface ApiBridgeMessage {
+  type: 'SPREE_API_FETCH' | 'SPREE_GET_SETTINGS' | 'SPREE_TRANSFER_DETECTED';
+  path?: string;
+  method?: 'GET' | 'POST';
+  body?: unknown;
+}
+
+chrome.runtime.onMessage.addListener((message: ApiBridgeMessage, sender, sendResponse) => {
+  if (message.type === 'SPREE_TRANSFER_DETECTED') {
+    if (sender.tab?.id !== undefined) {
+      chrome.action.setBadgeText({ tabId: sender.tab.id, text: 'NGN' });
+      chrome.action.setBadgeBackgroundColor({ tabId: sender.tab.id, color: '#0F766E' });
+    }
+    sendResponse({ ok: true });
+    return false;
+  }
+
+  if (message.type === 'SPREE_GET_SETTINGS') {
+    chrome.storage.local.get(['apiUrl', 'userId']).then((res) => {
+      sendResponse({
+        ok: true,
+        data: {
+          apiUrl: (res.apiUrl as string) || DEFAULT_API_URL,
+          userId: (res.userId as string) || '',
+        },
+      });
+    });
+    return true;
+  }
+
+  if (message.type === 'SPREE_API_FETCH' && message.path) {
+    chrome.storage.local
+      .get(['apiUrl'])
+      .then(async (res) => {
+        const apiUrl = (res.apiUrl as string) || DEFAULT_API_URL;
+        const response = await fetch(`${apiUrl}${message.path}`, {
+          method: message.method ?? 'GET',
+          headers: { 'Content-Type': 'application/json' },
+          body: message.body ? JSON.stringify(message.body) : undefined,
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          sendResponse({
+            ok: false,
+            error: (data as { error?: string }).error || `HTTP ${response.status}`,
+          });
+          return;
+        }
+        sendResponse({ ok: true, data });
+      })
+      .catch((err) => {
+        sendResponse({
+          ok: false,
+          error: err instanceof Error ? err.message : 'Unable to reach Spree API',
+        });
+      });
+    return true;
+  }
+
+  return false;
+});

@@ -1,0 +1,23 @@
+{
+  "name": "spree-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Spree — Universal Solana crypto spending extension powered by CoinGecko API",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -n api,store -c cyan,magenta \"npm run dev -w @spree/api\" \"npm run dev -w @spree/storefront\"",
+    "dev:api": "npm run dev -w @spree/api",
+    "dev:storefront": "npm run dev -w @spree/storefront",
+    "dev:extension": "npm run dev -w @spree/extension",
+    "build": "npm run build -w @spree/shared && npm run build -w @spree/api && npm run build -w @spree/storefront && npm run build -w @spree/extension",
+    "build:extension": "npm run build -w @spree/shared && npm run build -w @spree/extension",
+    "test": "npm run test -w @spree/api"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "typescript": "^5.7.3"
+  }
+}
