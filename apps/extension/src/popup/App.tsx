@@ -10,10 +10,7 @@ import {
   LogOut,
   RefreshCw,
   ScanLine,
-  Send,
-  ShieldCheck,
-  Sparkles,
-  Zap,
+  ShoppingBag,
 } from 'lucide-react';
 import {
   AssetHealthSignal,
@@ -24,7 +21,6 @@ import {
   FundingRecord,
   MIN_TRANSFER_NGN,
   NigerianBank,
-  parseNigerianVendorText,
   ReceiptThenVsNow,
   SupportedAsset,
   TransferStatus,
@@ -32,12 +28,22 @@ import {
 } from '@spree/shared';
 import { DEFAULT_API_URL, getStoredSettings, saveStoredSettings, spreeApi } from '../lib/api';
 
-type TabKey = 'pay' | 'deposit' | 'activity';
+type TabKey = 'checkout' | 'add' | 'activity';
 
-function SpreeLogoMark({ size = 28 }: { size?: number }) {
+interface DetectedCheckout {
+  merchantName: string;
+  channel: 'paystack' | 'flutterwave' | 'korapay' | 'monnify' | 'squad' | 'bumpa' | 'selar';
+  bankName: string;
+  bankCode: string;
+  accountNumber: string;
+  ngnAmount: number;
+  merchantUrl?: string;
+}
+
+function SpreeMark({ size = 28 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" fill="none" aria-hidden="true">
-      <rect width="64" height="64" rx="18" fill="#141419" stroke="rgba(184,255,87,0.35)" strokeWidth="2.5" />
+      <rect width="64" height="64" rx="18" fill="#09090B" stroke="#B8FF57" strokeWidth="3" />
       <path
         d="M45 17H23c-3.3 0-6 2.7-6 6v5.5c0 3.3 2.7 6 6 6h18c1.1 0 2 .9 2 2v4c0 1.1-.9 2-2 2H19v7.5h22c3.3 0 6-2.7 6-6v-5.5c0-3.3-2.7-6-6-6H23c-1.1 0-2-.9-2-2v-4c0-1.1.9-2 2-2h22V17z"
         fill="#B8FF57"
@@ -46,11 +52,200 @@ function SpreeLogoMark({ size = 28 }: { size?: number }) {
   );
 }
 
-function formatStatusLabel(status: TransferStatus): { label: string; style: string } {
+/**
+ * Playful high-contrast editorial brand hero (Electric Lime + Obsidian Ink + White)
+ */
+function SpreeSignupIllustration() {
+  return (
+    <div className="relative rounded-[24px] bg-[#B8FF57] border-2 border-[#09090B] overflow-hidden shadow-[0_6px_0_#1c260e]">
+      {/* Mini brand header bar */}
+      <div className="px-4 pt-3.5 pb-1 flex items-center justify-between relative z-10">
+        <div className="flex items-center gap-2">
+          <div className="w-7 h-7 rounded-full bg-[#09090B] flex items-center justify-center">
+            <svg width="16" height="16" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+              <path
+                d="M45 17H23c-3.3 0-6 2.7-6 6v5.5c0 3.3 2.7 6 6 6h18c1.1 0 2 .9 2 2v4c0 1.1-.9 2-2 2H19v7.5h22c3.3 0 6-2.7 6-6v-5.5c0-3.3-2.7-6-6-6H23c-1.1 0-2-.9-2-2v-4c0-1.1.9-2 2-2h22V17z"
+                fill="#B8FF57"
+              />
+            </svg>
+          </div>
+          <span className="font-display text-sm font-bold tracking-tight text-[#09090B]">
+            spree
+          </span>
+        </div>
+        <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full border-[1.5px] border-[#09090B] text-[#09090B]">
+          1-Tap Pay
+        </span>
+      </div>
+
+      {/* Editorial Vector Scene */}
+      <svg
+        viewBox="0 0 360 198"
+        className="w-full h-[186px] block select-none"
+        fill="none"
+        aria-hidden="true"
+      >
+        {/* Layered lime organic accents */}
+        <circle cx="52" cy="48" r="54" fill="#A6F53C" />
+        <circle cx="318" cy="128" r="64" fill="#A6F53C" />
+        <path
+          d="M126 198C136 144 218 134 252 198H126Z"
+          fill="#9CEB31"
+        />
+
+        {/* Floating black location/tag icon top-left */}
+        <g transform="translate(26 24) rotate(-14)">
+          <path
+            d="M22 4C11.5 4 3 12.2 3 22.4C3 35.4 22 50 22 50C22 50 41 35.4 41 22.4C41 12.2 32.5 4 22 4Z"
+            fill="#09090B"
+          />
+          <circle cx="22" cy="21" r="7.5" fill="#B8FF57" />
+        </g>
+
+        {/* Floating black card tile top-right */}
+        <g transform="translate(268 12) rotate(14)">
+          <rect x="0" y="0" width="54" height="40" rx="11" fill="#09090B" />
+          <rect x="9" y="11" width="16" height="8" rx="3" fill="#B8FF57" />
+          <circle cx="40" cy="27" r="4" fill="#FFFFFF" />
+        </g>
+
+        {/* White 4-point sparkle left */}
+        <path
+          d="M66 98L70 86L74 98L86 102L74 106L70 118L66 106L54 102L66 98Z"
+          fill="#FFFFFF"
+          stroke="#09090B"
+          strokeWidth="2.5"
+          strokeLinejoin="round"
+        />
+
+        {/* Playful outline star right */}
+        <path
+          d="M302 68L308 82L323 84L312 94L315 109L302 101L289 109L292 94L281 84L296 82L302 68Z"
+          fill="#FFFFFF"
+          stroke="#09090B"
+          strokeWidth="2.5"
+          strokeLinejoin="round"
+        />
+
+        {/* Small dots & ticks */}
+        <circle cx="114" cy="40" r="4" fill="#09090B" />
+        <circle cx="332" cy="128" r="4.5" fill="#09090B" />
+        <rect x="24" y="130" width="10" height="4" rx="2" transform="rotate(-28 24 130)" fill="#FFFFFF" />
+
+        {/* Character raising arms holding up a Spree Checkout Card */}
+        <g className="spree-float">
+          {/* Raised Arms */}
+          <path
+            d="M126 138L142 66L160 69L149 138"
+            fill="#FFFFFF"
+            stroke="#09090B"
+            strokeWidth="3"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M234 138L218 66L200 69L211 138"
+            fill="#FFFFFF"
+            stroke="#09090B"
+            strokeWidth="3"
+            strokeLinejoin="round"
+          />
+
+          {/* Held-up Checkout Card Tile */}
+          <rect
+            x="144"
+            y="24"
+            width="72"
+            height="58"
+            rx="14"
+            fill="#FFFFFF"
+            stroke="#09090B"
+            strokeWidth="3"
+          />
+          {/* Card lower black wave + lime coin sun */}
+          <path
+            d="M145.5 64C157 52 167 54 176 62C186 52 201 49 214.5 64V68C214.5 74.8 209 80.5 202 80.5H158C151 80.5 145.5 74.8 145.5 68V64Z"
+            fill="#09090B"
+          />
+          <circle cx="166" cy="43" r="8" fill="#B8FF57" stroke="#09090B" strokeWidth="2.5" />
+          <path
+            d="M188 41H203M188 48H198"
+            stroke="#09090B"
+            strokeWidth="2.8"
+            strokeLinecap="round"
+          />
+
+          {/* Character Head & Hair */}
+          <path
+            d="M159 116C157 98 167 90 180 90C193 90 202 99 199 114C204 117 205 126 198 131H158C152 126 153 118 159 116Z"
+            fill="#09090B"
+          />
+          <circle
+            cx="182"
+            cy="115"
+            r="16.5"
+            fill="#FFFFFF"
+            stroke="#09090B"
+            strokeWidth="3"
+          />
+          {/* Hair swoop */}
+          <path
+            d="M166 112C171 101 186 98 196 107C189 107 180 105 174 111C170 115 166 115 166 112Z"
+            fill="#09090B"
+          />
+          {/* Eyes + Joyful Smile */}
+          <circle cx="177" cy="113" r="1.8" fill="#09090B" />
+          <circle cx="188" cy="113" r="1.8" fill="#09090B" />
+          <path
+            d="M178 120C180.5 123 185 123 187.5 120"
+            stroke="#09090B"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+          />
+        </g>
+
+        {/* Crisp White Pill Callout with Blinking Cursor (InputNinja signature motif) */}
+        <g>
+          <rect
+            x="48"
+            y="134"
+            width="264"
+            height="48"
+            rx="16"
+            fill="#FFFFFF"
+            stroke="#09090B"
+            strokeWidth="2.8"
+          />
+          <text
+            x="76"
+            y="165"
+            fill="#09090B"
+            fontFamily="Space Grotesk, Plus Jakarta Sans, sans-serif"
+            fontWeight="700"
+            fontSize="22"
+            letterSpacing="-0.5"
+          >
+            Checkout in 1 tap
+          </text>
+          <rect
+            x="274"
+            y="146"
+            width="3.5"
+            height="24"
+            rx="1.75"
+            fill="#7AD610"
+            className="spree-cursor-blink"
+          />
+        </g>
+      </svg>
+    </div>
+  );
+}
+
+function formatStatus(status: TransferStatus): { label: string; style: string } {
   switch (status) {
     case 'TRANSFER_SUCCESS':
       return {
-        label: 'Delivered',
+        label: 'Paid',
         style: 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/25',
       };
     case 'TRANSFER_PENDING':
@@ -68,18 +263,18 @@ function formatStatusLabel(status: TransferStatus): { label: string; style: stri
   }
 }
 
-function CoinGeckoFooter() {
+function FooterBar() {
   return (
-    <footer className="mt-auto pt-3.5 border-t border-white/[0.06] flex items-center justify-between text-[11px] text-zinc-500">
-      <span className="inline-flex items-center gap-1.5">
+    <footer className="mt-auto pt-3 border-t border-white/[0.06] flex items-center justify-between text-[11px] text-zinc-500">
+      <span className="inline-flex items-center gap-1.5 font-display font-semibold text-zinc-400">
         <span className="w-1.5 h-1.5 rounded-full bg-[#B8FF57]" />
-        Spree Instant Pay
+        spree
       </span>
       <a
         href="https://www.coingecko.com/en/api"
         target="_blank"
         rel="noreferrer"
-        className="text-zinc-400 hover:text-[#B8FF57] transition inline-flex items-center gap-0.5 font-medium"
+        className="text-zinc-500 hover:text-[#B8FF57] transition inline-flex items-center gap-0.5"
       >
         Data provided by CoinGecko
         <ArrowUpRight className="w-3 h-3" />
@@ -89,11 +284,11 @@ function CoinGeckoFooter() {
 }
 
 export default function App() {
-  const [tab, setTab] = useState<TabKey>('pay');
+  const [tab, setTab] = useState<TabKey>('checkout');
   const [apiUrl, setApiUrl] = useState(DEFAULT_API_URL);
   const [userId, setUserId] = useState('');
 
-  // Lightweight Name + Email signup
+  // Signup fields
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
 
@@ -103,16 +298,12 @@ export default function App() {
   const [banks, setBanks] = useState<NigerianBank[]>([]);
   const [healthSignals, setHealthSignals] = useState<AssetHealthSignal[]>([]);
   const [ngnPerUsdRate, setNgnPerUsdRate] = useState<number>(1360);
-  const [healthHeadline, setHealthHeadline] = useState('');
 
-  // Pay Bank + Smart Paste
-  const [smartPasteInput, setSmartPasteInput] = useState('');
-  const [bankCode, setBankCode] = useState('');
-  const [accountNumber, setAccountNumber] = useState('');
-  const [ngnAmount, setNgnAmount] = useState('');
-  const [narration, setNarration] = useState('');
-  const [lookupResult, setLookupResult] = useState<BankAccountLookupResult | null>(null);
+  // Detected merchant site checkout
+  const [detected, setDetected] = useState<DetectedCheckout | null>(null);
+  const [verifiedStore, setVerifiedStore] = useState<BankAccountLookupResult | null>(null);
   const [liveQuote, setLiveQuote] = useState<CheckoutQuoteResponse | null>(null);
+  const [scanning, setScanning] = useState(false);
 
   // Deposit tab
   const [fundUsdAmount, setFundUsdAmount] = useState('50');
@@ -146,14 +337,9 @@ export default function App() {
       setTransfers(accRes.transfers);
       setHealthSignals(guardRes.signals);
       setNgnPerUsdRate(guardRes.ngnPerUsdRate);
-      setHealthHeadline(guardRes.headline);
       setBanks(bankRes.banks);
-      if (bankRes.banks.length > 0 && !bankRes.banks.some((b) => b.code === bankCode)) {
-        const gtb = bankRes.banks.find((b) => /guaranty trust/i.test(b.name));
-        setBankCode(gtb?.code ?? bankRes.banks[0].code);
-      }
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Unable to connect to Spree';
+      const msg = err instanceof Error ? err.message : 'Unable to reach Spree';
       if (/not found/i.test(msg)) {
         setUserId('');
         setAccount(null);
@@ -184,37 +370,73 @@ export default function App() {
     return () => clearInterval(interval);
   }, [userId, apiUrl]);
 
+  // Auto-scan active merchant tab whenever popup opens signed-in
   useEffect(() => {
-    const amt = Number(ngnAmount);
-    if (!userId || !Number.isFinite(amt) || amt <= 0) {
+    if (!userId) return;
+    void scanActiveTab(true);
+  }, [userId, banks.length]);
+
+  // Verify merchant checkout account + quote whenever a checkout is detected
+  useEffect(() => {
+    if (!userId || !detected) {
+      setVerifiedStore(null);
       setLiveQuote(null);
       return;
     }
-    const timer = setTimeout(() => {
-      void spreeApi
-        .getQuote(apiUrl, amt)
-        .then(setLiveQuote)
-        .catch(() => null);
-    }, 250);
-    return () => clearTimeout(timer);
-  }, [ngnAmount, userId, apiUrl]);
-
-  useEffect(() => {
-    if (!userId || !bankCode || !/^\d{10}$/.test(accountNumber.trim())) {
-      setLookupResult(null);
-      return;
-    }
-    void spreeApi
-      .lookupAccount(apiUrl, { accountNumber: accountNumber.trim(), bankCode })
-      .then((res) => {
-        setLookupResult(res);
-        setError(null);
+    void Promise.all([
+      spreeApi.getQuote(apiUrl, detected.ngnAmount),
+      spreeApi.lookupAccount(apiUrl, {
+        accountNumber: detected.accountNumber,
+        bankCode: detected.bankCode,
+        merchantHint: detected.merchantName,
+      }),
+    ])
+      .then(([q, l]) => {
+        setLiveQuote(q);
+        setVerifiedStore(l);
       })
-      .catch((err) => {
-        setLookupResult(null);
-        setError(err instanceof Error ? err.message : 'Could not verify account number');
+      .catch(() => {
+        setVerifiedStore(null);
       });
-  }, [accountNumber, bankCode, userId, apiUrl]);
+  }, [detected, userId, apiUrl]);
+
+  async function scanActiveTab(silent = false) {
+    if (typeof chrome === 'undefined' || !chrome.tabs) return;
+    if (!silent) {
+      setError(null);
+      setNotice(null);
+    }
+    setScanning(true);
+    try {
+      const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
+      if (!activeTab?.id) {
+        setScanning(false);
+        return;
+      }
+      chrome.tabs.sendMessage(activeTab.id, { type: 'SPREE_SCAN_PAGE' }, (resp) => {
+        setScanning(false);
+        if (chrome.runtime.lastError || !resp?.ok || !resp?.detected) {
+          setDetected(null);
+          if (!silent) setError('No merchant checkout found on this tab.');
+          return;
+        }
+        const d = resp.detected as DetectedCheckout;
+        const matched = banks.find(
+          (b) =>
+            b.name.toLowerCase().includes(d.bankName.toLowerCase()) ||
+            d.bankName.toLowerCase().includes(b.name.toLowerCase())
+        );
+        setDetected({
+          ...d,
+          bankCode: matched?.code || d.bankCode,
+          merchantUrl: activeTab.url || d.merchantUrl,
+        });
+      });
+    } catch {
+      setScanning(false);
+      if (!silent) setError('Could not scan this tab.');
+    }
+  }
 
   async function handleSignup(e: React.FormEvent) {
     e.preventDefault();
@@ -225,52 +447,41 @@ export default function App() {
       setUserId(res.account.userId);
       setAccount(res.account);
       await saveStoredSettings({ userId: res.account.userId, apiUrl });
-      setTab('deposit');
-      setNotice('Your Spree wallet is live. Deposit USDC, USDT, or SOL anytime to start spending.');
+      setTab(res.account.availableBalanceUsd > 0 ? 'checkout' : 'add');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not create your Spree account');
+      setError(err instanceof Error ? err.message : 'Signup failed');
     } finally {
       setLoading(false);
     }
   }
 
-  async function handleSendBankTransfer(e: React.FormEvent) {
-    e.preventDefault();
-    if (!userId || !lookupResult) return;
-    const amt = Number(ngnAmount);
-    if (!Number.isFinite(amt) || amt <= 0) return;
+  async function handlePayCheckout() {
+    if (!userId || !detected || !verifiedStore) return;
     setLoading(true);
     setError(null);
     setNotice(null);
     try {
       const res = await spreeApi.sendTransfer(apiUrl, {
         userId,
-        merchantName: lookupResult.accountName,
-        channel: 'shop',
-        bankCode: lookupResult.bankCode,
-        accountNumber: lookupResult.accountNumber,
-        ngnAmount: amt,
-        narration: narration || `Spree payment to ${lookupResult.accountName}`,
+        merchantName: detected.merchantName || verifiedStore.accountName,
+        merchantUrl: detected.merchantUrl,
+        channel: detected.channel || 'paystack',
+        bankCode: verifiedStore.bankCode,
+        accountNumber: verifiedStore.accountNumber,
+        ngnAmount: detected.ngnAmount,
+        narration: `Spree · ${detected.merchantName || verifiedStore.accountName}`,
       });
       setAccount(res.account);
       if (res.transfer.status === 'TRANSFER_SUCCESS') {
-        setNotice(`₦${amt.toLocaleString()} delivered to ${lookupResult.accountName}.`);
-        setAccountNumber('');
-        setNgnAmount('');
-        setSmartPasteInput('');
-        setLookupResult(null);
+        setNotice(`Paid ₦${detected.ngnAmount.toLocaleString()}`);
       } else if (res.transfer.status === 'TRANSFER_PENDING') {
-        setNotice(`₦${amt.toLocaleString()} is on the way to ${lookupResult.accountName}.`);
-        setAccountNumber('');
-        setNgnAmount('');
-        setSmartPasteInput('');
-        setLookupResult(null);
+        setNotice(`Sending ₦${detected.ngnAmount.toLocaleString()}...`);
       } else {
         setError(res.transfer.failureReason || res.message);
       }
       await refreshAll();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Transfer could not be sent');
+      setError(err instanceof Error ? err.message : 'Payment failed');
     } finally {
       setLoading(false);
     }
@@ -290,7 +501,7 @@ export default function App() {
         useDevnetDemo: true,
       });
       setAccount(res.account);
-      setNotice(`Added $${res.funding.netFundingUsd.toFixed(2)} to your Spree balance.`);
+      setNotice(`Added ₦${Math.round(res.funding.netFundingUsd * ngnPerUsdRate).toLocaleString()}`);
       await refreshAll();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Deposit failed');
@@ -299,65 +510,13 @@ export default function App() {
     }
   }
 
-  async function handleScanActiveTab() {
-    if (typeof chrome === 'undefined' || !chrome.tabs) return;
-    setError(null);
-    setNotice(null);
-    try {
-      const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
-      if (!activeTab?.id) return;
-      chrome.tabs.sendMessage(activeTab.id, { type: 'SPREE_SCAN_PAGE' }, (resp) => {
-        if (chrome.runtime.lastError || !resp?.ok || !resp?.detected) {
-          setError('Open "Pay with Bank Transfer" on a checkout page first, or use Smart Paste.');
-          return;
-        }
-        const d = resp.detected as {
-          bankName: string;
-          accountNumber: string;
-          ngnAmount: number;
-          merchantName: string;
-        };
-        const matched = banks.find(
-          (b) =>
-            b.name.toLowerCase().includes(d.bankName.toLowerCase()) ||
-            d.bankName.toLowerCase().includes(b.name.toLowerCase())
-        );
-        if (matched) setBankCode(matched.code);
-        setAccountNumber(d.accountNumber);
-        setNgnAmount(String(d.ngnAmount));
-        setNarration(`Spree payment to ${d.merchantName}`);
-        setNotice(`Detected ₦${d.ngnAmount.toLocaleString()} · ${d.bankName}`);
-      });
-    } catch {
-      setError('Unable to scan this tab.');
-    }
-  }
-
-  function handleSmartPasteChange(raw: string) {
-    setSmartPasteInput(raw);
-    const parsed = parseNigerianVendorText(raw, banks);
-    if (parsed.bankCode) setBankCode(parsed.bankCode);
-    if (parsed.accountNumber) setAccountNumber(parsed.accountNumber);
-    if (parsed.ngnAmount) setNgnAmount(String(parsed.ngnAmount));
-    if (parsed.narration) setNarration(parsed.narration);
-    if (parsed.accountNumber || parsed.ngnAmount || parsed.bankName) {
-      setNotice(
-        `Detected ${[
-          parsed.bankName,
-          parsed.accountNumber,
-          parsed.ngnAmount ? `₦${parsed.ngnAmount.toLocaleString()}` : null,
-        ]
-          .filter(Boolean)
-          .join(' · ')}`
-      );
-    }
-  }
-
   async function handleSignOut() {
     setUserId('');
     setAccount(null);
     setFundings([]);
     setTransfers([]);
+    setDetected(null);
+    setVerifiedStore(null);
     setNotice(null);
     setError(null);
     await saveStoredSettings({ userId: '' });
@@ -367,171 +526,124 @@ export default function App() {
     if (!account) return;
     void navigator.clipboard.writeText(account.depositWalletAddress);
     setCopiedAddr(true);
-    setTimeout(() => setCopiedAddr(false), 1800);
+    setTimeout(() => setCopiedAddr(false), 1600);
   }
 
   const feePreview = calculateFundingFee(Number(fundUsdAmount) || 0, 50, 0.1);
   const availableNgn = Math.round((account?.availableBalanceUsd ?? 0) * ngnPerUsdRate);
-  const numericNgn = Number(ngnAmount || 0);
-  const isBelowMin = ngnAmount.trim() !== '' && numericNgn < MIN_TRANSFER_NGN;
-  const exceedsBalance =
+  const checkoutBelowMin = detected !== null && detected.ngnAmount < MIN_TRANSFER_NGN;
+  const checkoutExceedsBalance =
+    detected !== null &&
     account !== null &&
     ((liveQuote !== null && liveQuote.usdEquivalent > account.availableBalanceUsd) ||
-      (numericNgn > 0 && numericNgn > availableNgn));
-  const amountValidationError = isBelowMin
-    ? `Minimum transaction is ₦${MIN_TRANSFER_NGN.toLocaleString()}.`
-    : exceedsBalance
-      ? `Exceeds your Spree balance (₦${availableNgn.toLocaleString()} available).`
+      detected.ngnAmount > availableNgn);
+  const checkoutGuardError = checkoutBelowMin
+    ? `Min ₦${MIN_TRANSFER_NGN.toLocaleString()}`
+    : checkoutExceedsBalance
+      ? 'Balance too low'
       : null;
 
   return (
-    <div className="p-4 flex flex-col min-h-[600px] bg-[#09090B] text-white">
-      {/* Brand Header */}
-      <header className="flex items-center justify-between mb-4">
-        <div className="flex items-center gap-2.5">
-          <SpreeLogoMark size={32} />
-          <div>
-            <div className="flex items-center gap-1.5">
-              <span className="font-display text-[17px] font-bold tracking-tight text-white">
-                spree
-              </span>
-              <span className="text-[9px] font-bold uppercase tracking-widest px-1.5 py-0.5 rounded-md bg-[#B8FF57]/12 text-[#B8FF57] border border-[#B8FF57]/25">
-                NG
-              </span>
-            </div>
-            <p className="text-[11px] text-zinc-500 leading-none mt-0.5">
-              Spend crypto like cash
-            </p>
-          </div>
-        </div>
-
-        {userId && (
-          <div className="flex items-center gap-1.5">
-            <button
-              onClick={() => void refreshAll()}
-              className="p-2 rounded-xl bg-white/[0.04] border border-white/[0.08] hover:bg-white/[0.08] transition cursor-pointer"
-              title="Refresh balance"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 text-zinc-300 ${loading ? 'animate-spin' : ''}`} />
-            </button>
-            <button
-              onClick={() => void handleSignOut()}
-              className="p-2 rounded-xl bg-white/[0.04] border border-white/[0.08] hover:bg-red-500/15 hover:border-red-500/30 transition cursor-pointer"
-              title="Sign out"
-            >
-              <LogOut className="w-3.5 h-3.5 text-zinc-400" />
-            </button>
-          </div>
-        )}
-      </header>
-
-      {/* Alerts */}
-      {error && (
-        <div className="mb-3 rounded-2xl bg-red-500/10 border border-red-500/25 px-3.5 py-2.5 text-xs text-red-200 leading-relaxed">
-          {error}
-        </div>
-      )}
-      {notice && (
-        <div className="mb-3 rounded-2xl bg-[#B8FF57]/10 border border-[#B8FF57]/25 px-3.5 py-2.5 text-xs text-[#DCFCA8] leading-relaxed">
-          {notice}
-        </div>
-      )}
-
-      {/* ONBOARDING: Sleek Dark Fintech Welcome */}
+    <div className="p-4 flex flex-col min-h-[580px] bg-[#09090B] text-white">
       {!userId ? (
-        <div className="flex-1 flex flex-col justify-between gap-4">
-          <form
-            onSubmit={handleSignup}
-            className="spree-hero-glow rounded-3xl border border-white/[0.09] p-5 space-y-4"
-          >
-            <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#B8FF57] bg-[#B8FF57]/10 border border-[#B8FF57]/20 px-2.5 py-1 rounded-full">
-              <Zap className="w-3 h-3" /> Instant setup · No wallet connect
-            </div>
+        /* BRANDED SIGN-UP SCREEN */
+        <div className="flex-1 flex flex-col gap-4">
+          <SpreeSignupIllustration />
 
-            <div className="space-y-1.5">
-              <h1 className="font-display text-[22px] font-bold tracking-tight leading-[1.15]">
-                Pay any store or spot in Nigeria with Solana.
-              </h1>
-              <p className="text-xs text-zinc-400 leading-relaxed">
-                Get your personal Spree Solana deposit address in seconds. Fund from any exchange or
-                wallet, then pay online checkouts, restaurants &amp; shops in one tap.
-              </p>
+          {error && (
+            <div className="rounded-xl bg-red-500/12 border border-red-500/25 px-3 py-2 text-xs text-red-200">
+              {error}
             </div>
+          )}
 
-            <div className="space-y-2.5 pt-1">
-              <div>
-                <label className="block text-[11px] font-medium text-zinc-400 mb-1">
-                  Your Name
-                </label>
-                <input
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  placeholder="e.g. Tunde Adeyemi"
-                  required
-                  className="w-full rounded-xl bg-black/50 border border-white/[0.1] px-3.5 py-2.5 text-xs text-white placeholder:text-zinc-600 focus:outline-none focus:border-[#B8FF57]"
-                />
-              </div>
-              <div>
-                <label className="block text-[11px] font-medium text-zinc-400 mb-1">
-                  Email Address
-                </label>
-                <input
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  type="email"
-                  placeholder="you@email.com"
-                  required
-                  className="w-full rounded-xl bg-black/50 border border-white/[0.1] px-3.5 py-2.5 text-xs text-white placeholder:text-zinc-600 focus:outline-none focus:border-[#B8FF57]"
-                />
-              </div>
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full mt-1 rounded-xl bg-[#B8FF57] text-[#09090B] py-3 text-xs font-bold tracking-tight hover:bg-[#c7ff78] active:scale-[0.99] transition cursor-pointer disabled:opacity-50"
-              >
-                {loading ? 'Creating your Spree wallet...' : 'Get Started with Spree →'}
-              </button>
-            </div>
-
-            <div className="flex items-center justify-between text-[11px] text-zinc-500 pt-1">
-              <span className="inline-flex items-center gap-1">
-                <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" /> Auto-refund protected
-              </span>
-              <span>0.5% flat top-up fee</span>
-            </div>
+          <form onSubmit={handleSignup} className="space-y-2.5 flex-1 flex flex-col">
+            <input
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+              placeholder="Full name"
+              required
+              className="w-full rounded-2xl bg-[#141418] border border-white/[0.1] px-4 py-3 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-[#B8FF57]"
+            />
+            <input
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              type="email"
+              placeholder="Email"
+              required
+              className="w-full rounded-2xl bg-[#141418] border border-white/[0.1] px-4 py-3 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-[#B8FF57]"
+            />
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full rounded-2xl bg-[#B8FF57] text-[#09090B] border-2 border-[#09090B] py-3.5 text-sm font-display font-bold tracking-tight hover:bg-[#c8ff7a] active:scale-[0.99] transition cursor-pointer disabled:opacity-50"
+            >
+              {loading ? 'Creating...' : 'Get Started'}
+            </button>
           </form>
 
-          <CoinGeckoFooter />
+          <FooterBar />
         </div>
       ) : (
+        /* SIMPLIFIED INTERNAL APP */
         <>
-          {/* HERO BALANCE CARD */}
+          <header className="flex items-center justify-between mb-3.5">
+            <div className="flex items-center gap-2">
+              <SpreeMark size={28} />
+              <span className="font-display text-[17px] font-bold tracking-tight">spree</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <button
+                onClick={() => void refreshAll()}
+                className="p-2 rounded-xl bg-white/[0.04] border border-white/[0.08] hover:bg-white/[0.09] transition cursor-pointer"
+                title="Refresh"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 text-zinc-300 ${loading ? 'animate-spin' : ''}`} />
+              </button>
+              <button
+                onClick={() => void handleSignOut()}
+                className="p-2 rounded-xl bg-white/[0.04] border border-white/[0.08] hover:bg-red-500/15 hover:border-red-500/30 transition cursor-pointer"
+                title="Sign out"
+              >
+                <LogOut className="w-3.5 h-3.5 text-zinc-400" />
+              </button>
+            </div>
+          </header>
+
+          {error && (
+            <div className="mb-3 rounded-xl bg-red-500/12 border border-red-500/25 px-3 py-2 text-xs text-red-200">
+              {error}
+            </div>
+          )}
+          {notice && (
+            <div className="mb-3 rounded-xl bg-[#B8FF57]/12 border border-[#B8FF57]/25 px-3 py-2 text-xs text-[#E4FFA8]">
+              {notice}
+            </div>
+          )}
+
+          {/* NAIRA-ONLY BALANCE BAR */}
           <div className="spree-hero-glow rounded-3xl border border-white/[0.09] p-4 mb-3.5">
             <div className="flex items-center justify-between text-[11px] text-zinc-400">
-              <span className="font-medium truncate max-w-[190px]">{account?.fullName}</span>
-              <span className="font-mono-code text-[10px] px-2 py-0.5 rounded-full bg-white/[0.05] text-zinc-300 border border-white/[0.07]">
-                $1 = ₦{ngnPerUsdRate.toLocaleString()}
+              <span className="truncate max-w-[180px]">{account?.fullName}</span>
+              <span className="font-mono-code text-[10px] text-zinc-400">
+                ₦{ngnPerUsdRate.toLocaleString()}/$1
               </span>
             </div>
 
-            <div className="mt-2 flex items-baseline justify-between gap-2">
-              <div className="font-display text-[32px] font-bold tracking-tight tabular-nums leading-none">
-                ₦{availableNgn.toLocaleString()}
-              </div>
-              <span className="text-[11px] font-semibold text-[#B8FF57]">Available</span>
+            <div className="mt-1.5 font-display text-[34px] font-bold tracking-tight tabular-nums leading-none">
+              ₦{availableNgn.toLocaleString()}
             </div>
 
             {(account?.reservedBalanceUsd ?? 0) > 0 && (
               <div className="mt-1.5 text-[11px] text-amber-300 tabular-nums">
-                ₦{Math.round(account!.reservedBalanceUsd * ngnPerUsdRate).toLocaleString()} in transit
+                ₦{Math.round(account!.reservedBalanceUsd * ngnPerUsdRate).toLocaleString()} pending
               </div>
             )}
 
-            {/* Quick Action Pill Strip */}
-            <div className="mt-3.5 grid grid-cols-3 gap-1.5">
+            {/* 3 Minimal Tabs */}
+            <div className="mt-4 grid grid-cols-3 gap-1.5">
               {[
-                { key: 'pay', label: 'Pay', icon: Send },
-                { key: 'deposit', label: 'Add Crypto', icon: ArrowDownLeft },
+                { key: 'checkout', label: 'Checkout', icon: ShoppingBag },
+                { key: 'add', label: 'Add', icon: ArrowDownLeft },
                 { key: 'activity', label: 'Activity', icon: History },
               ].map(({ key, label, icon: Icon }) => {
                 const active = tab === key;
@@ -543,7 +655,7 @@ export default function App() {
                     className={`flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-semibold transition cursor-pointer ${
                       active
                         ? 'bg-[#B8FF57] text-[#09090B]'
-                        : 'bg-white/[0.05] text-zinc-300 hover:bg-white/[0.09] border border-white/[0.06]'
+                        : 'bg-white/[0.05] text-zinc-300 hover:bg-white/[0.09]'
                     }`}
                   >
                     <Icon className="w-3.5 h-3.5" />
@@ -554,232 +666,182 @@ export default function App() {
             </div>
           </div>
 
-          {/* TAB 1: PAY ANY STORE, RESTAURANT OR CHECKOUT */}
-          {tab === 'pay' && (
-            <form
-              onSubmit={handleSendBankTransfer}
-              className="rounded-3xl bg-[#121216] border border-white/[0.08] p-4 space-y-3 flex-1"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-display text-xs font-bold tracking-tight text-white">
-                  Instant Bank Pay
-                </span>
-                <button
-                  type="button"
-                  onClick={() => void handleScanActiveTab()}
-                  className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-white/[0.06] text-[#B8FF57] border border-[#B8FF57]/25 hover:bg-[#B8FF57]/15 transition cursor-pointer"
-                >
-                  <ScanLine className="w-3 h-3" />
-                  Scan Checkout
-                </button>
-              </div>
-
-              {/* Smart Paste Command Bar */}
-              <div className="rounded-2xl bg-black/40 border border-dashed border-white/[0.12] p-2.5 space-y-1.5">
-                <div className="text-[10px] font-semibold text-[#B8FF57] inline-flex items-center gap-1">
-                  <Sparkles className="w-3 h-3" /> Smart Paste · WhatsApp, IG or POS text
-                </div>
-                <input
-                  value={smartPasteInput}
-                  onChange={(e) => handleSmartPasteChange(e.target.value)}
-                  placeholder='Paste "18,500 to 0123456789 GTBank — Buka"'
-                  className="w-full rounded-lg bg-[#18181D] border border-white/[0.08] px-2.5 py-1.5 text-[11px] text-white placeholder:text-zinc-500 focus:outline-none focus:border-[#B8FF57]"
-                />
-              </div>
-
-              <div className="space-y-2.5">
-                <div>
-                  <label className="text-[11px] text-zinc-400">Bank</label>
-                  <select
-                    value={bankCode}
-                    onChange={(e) => setBankCode(e.target.value)}
-                    className="mt-1 w-full rounded-xl bg-[#1A1A20] border border-white/[0.09] px-3 py-2 text-xs text-white focus:outline-none focus:border-[#B8FF57]"
-                  >
-                    {banks.map((b) => (
-                      <option key={b.code} value={b.code} className="bg-[#121216] text-white">
-                        {b.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <label className="text-[11px] text-zinc-400">Account Number</label>
-                    <input
-                      value={accountNumber}
-                      onChange={(e) =>
-                        setAccountNumber(e.target.value.replace(/\D/g, '').slice(0, 10))
-                      }
-                      placeholder="0123456789"
-                      maxLength={10}
-                      required
-                      className="mt-1 w-full rounded-xl bg-[#1A1A20] border border-white/[0.09] px-3 py-2 text-xs font-mono-code text-white placeholder:text-zinc-600 focus:outline-none focus:border-[#B8FF57]"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-[11px] text-zinc-400">Amount (₦ · min 500)</label>
-                    <input
-                      type="number"
-                      min={MIN_TRANSFER_NGN}
-                      step="50"
-                      value={ngnAmount}
-                      onChange={(e) => setNgnAmount(e.target.value)}
-                      placeholder="500+"
-                      required
-                      className="mt-1 w-full rounded-xl bg-[#1A1A20] border border-white/[0.09] px-3 py-2 text-xs font-display font-bold tabular-nums text-white placeholder:text-zinc-600 focus:outline-none focus:border-[#B8FF57]"
-                    />
-                  </div>
-                </div>
-
-                {amountValidationError && (
-                  <div className="rounded-xl bg-red-500/10 border border-red-500/25 px-3 py-2 text-[11px] font-medium text-red-200">
-                    {amountValidationError}
-                  </div>
-                )}
-
-                {lookupResult && (
-                  <div className="rounded-xl bg-emerald-500/12 border border-emerald-500/25 px-3 py-2 text-[11px] font-semibold text-emerald-300 flex items-center gap-1.5">
-                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                    <span className="truncate">{lookupResult.accountName}</span>
-                  </div>
-                )}
-
-                {liveQuote && (
-                  <div className="flex items-center justify-between px-1 text-[11px] text-zinc-400 tabular-nums">
-                    <span>You spend ${liveQuote.usdEquivalent.toFixed(2)} USD</span>
-                    <span className="text-zinc-500">
-                      ~{liveQuote.assets.SOL.cryptoAmount.toFixed(4)} SOL
-                    </span>
-                  </div>
-                )}
-
-                <input
-                  value={narration}
-                  onChange={(e) => setNarration(e.target.value)}
-                  placeholder="Optional note (e.g. Lunch, Groceries)"
-                  className="w-full rounded-xl bg-[#1A1A20] border border-white/[0.09] px-3 py-2 text-xs text-white placeholder:text-zinc-600 focus:outline-none focus:border-[#B8FF57]"
-                />
-              </div>
-
-              <button
-                type="submit"
-                disabled={loading || !lookupResult || !ngnAmount || Boolean(amountValidationError)}
-                className="w-full rounded-xl bg-[#B8FF57] text-[#09090B] py-3 text-xs font-bold tracking-tight hover:bg-[#c7ff78] active:scale-[0.99] transition cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
-              >
-                {loading
-                  ? 'Sending via Spree...'
-                  : ngnAmount
-                    ? `Pay ₦${Number(ngnAmount).toLocaleString()} with Spree`
-                    : 'Pay with Spree'}
-              </button>
-            </form>
-          )}
-
-          {/* TAB 2: ADD CRYPTO TO GENERATED SOLANA ADDRESS */}
-          {tab === 'deposit' && account && (
-            <div className="space-y-3 flex-1">
-              <div className="rounded-3xl bg-[#121216] border border-white/[0.08] p-4 space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="font-display text-xs font-bold text-white">
-                    Your Solana Deposit Address
-                  </span>
-                  <a
-                    href={`https://explorer.solana.com/address/${account.depositWalletAddress}${
-                      account.solanaNetwork === 'devnet' ? '?cluster=devnet' : ''
-                    }`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-[11px] text-zinc-400 hover:text-[#B8FF57] inline-flex items-center gap-0.5"
-                  >
-                    Explorer <ExternalLink className="w-3 h-3" />
-                  </a>
-                </div>
-
-                <p className="text-[11px] text-zinc-400 leading-relaxed">
-                  Send <strong className="text-white">USDC, USDT, or SOL</strong> from Binance,
-                  Bybit, Phantom, or any Solana wallet. Your balance updates automatically.
-                </p>
-
-                <button
-                  type="button"
-                  onClick={copyDepositAddress}
-                  className="w-full text-left flex items-center gap-2.5 bg-black/55 border border-white/[0.1] hover:border-[#B8FF57]/50 rounded-2xl p-3 transition cursor-pointer"
-                >
-                  <code className="font-mono-code text-[11px] break-all flex-1 text-zinc-200 leading-relaxed">
-                    {account.depositWalletAddress}
-                  </code>
-                  <span className="w-8 h-8 rounded-xl bg-white/[0.07] flex items-center justify-center shrink-0">
-                    {copiedAddr ? (
-                      <Check className="w-4 h-4 text-[#B8FF57]" />
-                    ) : (
-                      <Copy className="w-3.5 h-3.5 text-zinc-300" />
-                    )}
-                  </span>
-                </button>
-
-                <div className="rounded-2xl bg-emerald-500/10 border border-emerald-500/20 px-3 py-2.5 text-[11px] text-emerald-200 flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-[#B8FF57] animate-pulse shrink-0" />
-                  <span>Auto-detecting deposits (~12s) · 0.5% flat fee</span>
-                </div>
-
-                {/* Live Asset Rates */}
-                <div className="grid grid-cols-3 gap-1.5">
-                  {(['USDC', 'USDT', 'SOL'] as SupportedAsset[]).map((asset) => {
-                    const sig = healthSignals.find((s) => s.asset === asset);
-                    return (
-                      <div
-                        key={asset}
-                        className="rounded-xl bg-white/[0.03] border border-white/[0.07] p-2 text-center"
+          {/* TAB 1: MERCHANT SITE CHECKOUT ONLY */}
+          {tab === 'checkout' && (
+            <div className="rounded-3xl bg-[#121216] border border-white/[0.08] p-4 flex-1 flex flex-col justify-between gap-4">
+              {detected ? (
+                <>
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-semibold text-[#B8FF57] uppercase tracking-wider">
+                        Merchant Checkout
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => void scanActiveTab(false)}
+                        className="text-[11px] text-zinc-400 hover:text-white inline-flex items-center gap-1 cursor-pointer"
                       >
-                        <div className="text-[11px] font-bold text-white">{asset}</div>
-                        <div className="text-[10px] text-zinc-400 tabular-nums mt-0.5">
-                          {sig ? `₦${sig.priceNgn.toLocaleString()}` : '...'}
-                        </div>
+                        <ScanLine className="w-3 h-3" /> Rescan
+                      </button>
+                    </div>
+
+                    <div className="rounded-2xl bg-black/45 border border-white/[0.08] p-3.5 space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-white truncate">
+                          {detected.merchantName}
+                        </span>
+                        {verifiedStore && (
+                          <CheckCircle2 className="w-4 h-4 text-[#B8FF57] shrink-0" />
+                        )}
                       </div>
-                    );
-                  })}
-                </div>
 
-                {account.solanaNetwork === 'devnet' && (
-                  <div className="pt-2 border-t border-white/[0.07] flex gap-1.5">
-                    <input
-                      type="number"
-                      min="1"
-                      value={fundUsdAmount}
-                      onChange={(e) => setFundUsdAmount(e.target.value)}
-                      className="w-20 rounded-xl bg-[#1A1A20] border border-white/[0.09] px-2.5 py-1.5 text-xs font-bold tabular-nums text-white"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => void handleDemoDeposit()}
-                      disabled={loading}
-                      className="flex-1 rounded-xl bg-[#B8FF57] text-[#09090B] py-1.5 text-[11px] font-bold cursor-pointer"
-                    >
-                      Test Top-Up (${feePreview.netFundingUsd.toFixed(0)})
-                    </button>
-                  </div>
-                )}
-              </div>
+                      <div className="font-display text-2xl font-bold tabular-nums">
+                        ₦{detected.ngnAmount.toLocaleString()}
+                      </div>
 
-              {healthHeadline && (
-                <div className="rounded-2xl bg-[#121216] border border-white/[0.07] px-3.5 py-2.5 space-y-1">
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-[#B8FF57] inline-flex items-center gap-1">
-                    <Sparkles className="w-3 h-3" /> Market Health
+                      {verifiedStore && (
+                        <div className="text-[11px] text-zinc-400 truncate">
+                          {verifiedStore.accountName}
+                        </div>
+                      )}
+                    </div>
+
+                    {checkoutGuardError && (
+                      <div className="rounded-xl bg-red-500/12 border border-red-500/25 px-3 py-2 text-xs text-red-200 font-medium">
+                        {checkoutGuardError}
+                      </div>
+                    )}
                   </div>
-                  <p className="text-[11px] text-zinc-400 leading-relaxed">{healthHeadline}</p>
+
+                  <button
+                    type="button"
+                    onClick={() => void handlePayCheckout()}
+                    disabled={loading || !verifiedStore || Boolean(checkoutGuardError)}
+                    className="w-full rounded-2xl bg-[#B8FF57] text-[#09090B] py-3.5 text-sm font-display font-bold hover:bg-[#c8ff7a] active:scale-[0.99] transition cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+                  >
+                    {loading ? 'Paying...' : `Pay ₦${detected.ngnAmount.toLocaleString()}`}
+                  </button>
+                </>
+              ) : (
+                <div className="flex-1 flex flex-col items-center justify-center text-center py-4 gap-4">
+                  <div className="w-12 h-12 rounded-2xl bg-[#B8FF57]/12 border border-[#B8FF57]/25 flex items-center justify-center text-[#B8FF57]">
+                    <ShoppingBag className="w-5 h-5" />
+                  </div>
+                  <div className="space-y-1">
+                    <div className="font-display text-sm font-bold text-white">
+                      No checkout open
+                    </div>
+                    <div className="text-xs text-zinc-500">Open any store checkout</div>
+                  </div>
+                  <div className="flex flex-wrap justify-center gap-1.5">
+                    {['Paystack', 'Flutterwave', 'Korapay', 'Selar'].map((gw) => (
+                      <span
+                        key={gw}
+                        className="text-[10px] font-medium px-2.5 py-1 rounded-full bg-white/[0.04] border border-white/[0.07] text-zinc-400"
+                      >
+                        {gw}
+                      </span>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void scanActiveTab(false)}
+                    disabled={scanning}
+                    className="w-full rounded-2xl bg-[#B8FF57] text-[#09090B] py-3 text-xs font-display font-bold hover:bg-[#c8ff7a] transition cursor-pointer inline-flex items-center justify-center gap-1.5"
+                  >
+                    <ScanLine className="w-3.5 h-3.5" />
+                    {scanning ? 'Scanning...' : 'Scan Tab'}
+                  </button>
                 </div>
               )}
             </div>
           )}
 
-          {/* TAB 3: RECEIPTS & ACTIVITY */}
+          {/* TAB 2: ADD CRYPTO */}
+          {tab === 'add' && account && (
+            <div className="rounded-3xl bg-[#121216] border border-white/[0.08] p-4 space-y-3.5 flex-1">
+              <div className="flex items-center justify-between">
+                <span className="font-display text-xs font-bold">Solana Address</span>
+                <a
+                  href={`https://explorer.solana.com/address/${account.depositWalletAddress}${
+                    account.solanaNetwork === 'devnet' ? '?cluster=devnet' : ''
+                  }`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-[11px] text-zinc-400 hover:text-[#B8FF57] inline-flex items-center gap-0.5"
+                >
+                  Explorer <ExternalLink className="w-3 h-3" />
+                </a>
+              </div>
+
+              <button
+                type="button"
+                onClick={copyDepositAddress}
+                className="w-full text-left flex items-center gap-2.5 bg-black/55 border border-white/[0.1] hover:border-[#B8FF57]/50 rounded-2xl p-3 transition cursor-pointer"
+              >
+                <code className="font-mono-code text-[11px] break-all flex-1 text-zinc-200 leading-relaxed">
+                  {account.depositWalletAddress}
+                </code>
+                <span className="w-8 h-8 rounded-xl bg-white/[0.07] flex items-center justify-center shrink-0">
+                  {copiedAddr ? (
+                    <Check className="w-4 h-4 text-[#B8FF57]" />
+                  ) : (
+                    <Copy className="w-3.5 h-3.5 text-zinc-300" />
+                  )}
+                </span>
+              </button>
+
+              <div className="grid grid-cols-3 gap-1.5">
+                {(['USDC', 'USDT', 'SOL'] as SupportedAsset[]).map((asset) => {
+                  const sig = healthSignals.find((s) => s.asset === asset);
+                  return (
+                    <div
+                      key={asset}
+                      className="rounded-xl bg-white/[0.03] border border-white/[0.07] py-2 px-1.5 text-center"
+                    >
+                      <div className="text-[11px] font-bold text-white">{asset}</div>
+                      <div className="text-[10px] text-zinc-400 tabular-nums mt-0.5">
+                        {sig ? `₦${sig.priceNgn.toLocaleString()}` : '...'}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/20 px-3 py-2 text-[11px] text-emerald-200 flex items-center gap-2">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#B8FF57] animate-pulse shrink-0" />
+                <span>Auto-credits · 0.5% fee</span>
+              </div>
+
+              {account.solanaNetwork === 'devnet' && (
+                <div className="pt-2 border-t border-white/[0.07] flex gap-1.5">
+                  <input
+                    type="number"
+                    min="1"
+                    value={fundUsdAmount}
+                    onChange={(e) => setFundUsdAmount(e.target.value)}
+                    className="w-20 rounded-xl bg-[#1A1A20] border border-white/[0.09] px-2.5 py-1.5 text-xs font-bold tabular-nums text-white"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => void handleDemoDeposit()}
+                    disabled={loading}
+                    className="flex-1 rounded-xl bg-[#B8FF57] text-[#09090B] py-1.5 text-[11px] font-bold cursor-pointer"
+                  >
+                    Test Top-Up (₦{Math.round(feePreview.netFundingUsd * ngnPerUsdRate).toLocaleString()})
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* TAB 3: ACTIVITY */}
           {tab === 'activity' && (
-            <div className="space-y-2 flex-1 overflow-y-auto max-h-[310px] pr-0.5">
+            <div className="space-y-2 flex-1 overflow-y-auto max-h-[300px] pr-0.5">
               {thenVsNow && (
                 <div className="rounded-2xl bg-[#B8FF57]/10 border border-[#B8FF57]/25 p-3 text-[11px] space-y-1">
                   <div className="flex justify-between font-bold text-[#B8FF57]">
-                    <span>Then vs Now · {thenVsNow.merchantName}</span>
+                    <span>SOL Then vs Now</span>
                     <button
                       onClick={() => setThenVsNow(null)}
                       className="text-zinc-300 underline cursor-pointer"
@@ -792,43 +854,37 @@ export default function App() {
               )}
 
               {transfers.length === 0 && fundings.length === 0 && (
-                <div className="rounded-3xl bg-[#121216] border border-white/[0.08] p-6 text-center space-y-1">
-                  <div className="text-xs font-semibold text-zinc-300">No activity yet</div>
-                  <div className="text-[11px] text-zinc-500">
-                    Add crypto and pay any Nigerian store or account.
-                  </div>
+                <div className="rounded-3xl bg-[#121216] border border-white/[0.08] p-8 text-center text-xs text-zinc-500">
+                  No activity yet
                 </div>
               )}
 
               {transfers.map((t) => {
-                const badge = formatStatusLabel(t.status);
+                const badge = formatStatus(t.status);
                 return (
                   <div
                     key={t.id}
                     className="rounded-2xl bg-[#121216] border border-white/[0.07] p-3 text-xs space-y-1.5"
                   >
                     <div className="flex justify-between items-center gap-2">
-                      <span className="font-semibold text-white truncate">{t.accountName}</span>
-                      <span className="font-display font-bold tabular-nums text-white shrink-0">
+                      <span className="font-semibold text-white truncate">{t.merchantName}</span>
+                      <span className="font-display font-bold tabular-nums shrink-0">
                         ₦{t.ngnAmount.toLocaleString()}
                       </span>
                     </div>
-                    <div className="flex justify-between items-center text-[11px] text-zinc-400">
-                      <span>
-                        {t.bankName} · ${t.usdAmount.toFixed(2)}
-                      </span>
+                    <div className="flex justify-between items-center text-[11px]">
+                      <button
+                        onClick={() =>
+                          void spreeApi.getThenVsNow(apiUrl, t.id).then(setThenVsNow).catch(() => null)
+                        }
+                        className="text-[#B8FF57] hover:underline cursor-pointer"
+                      >
+                        SOL value →
+                      </button>
                       <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${badge.style}`}>
                         {badge.label}
                       </span>
                     </div>
-                    <button
-                      onClick={() =>
-                        void spreeApi.getThenVsNow(apiUrl, t.id).then(setThenVsNow).catch(() => null)
-                      }
-                      className="text-[11px] text-[#B8FF57] font-medium hover:underline cursor-pointer"
-                    >
-                      Compare SOL value: Then vs Now →
-                    </button>
                   </div>
                 );
               })}
@@ -844,20 +900,20 @@ export default function App() {
                       href={f.explorerUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="text-[11px] text-zinc-400 hover:text-[#B8FF57] inline-flex items-center gap-0.5"
+                      className="text-[11px] text-zinc-500 hover:text-[#B8FF57] inline-flex items-center gap-0.5"
                     >
-                      View receipt <ExternalLink className="w-2.5 h-2.5" />
+                      Receipt <ExternalLink className="w-2.5 h-2.5" />
                     </a>
                   </div>
-                  <div className="text-right font-display font-bold text-[#B8FF57] tabular-nums">
-                    +${f.netFundingUsd.toFixed(2)}
+                  <div className="font-display font-bold text-[#B8FF57] tabular-nums">
+                    +₦{Math.round(f.netFundingUsd * ngnPerUsdRate).toLocaleString()}
                   </div>
                 </div>
               ))}
             </div>
           )}
 
-          <CoinGeckoFooter />
+          <FooterBar />
         </>
       )}
     </div>

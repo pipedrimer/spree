@@ -8,12 +8,9 @@ import {
   Copy,
   ExternalLink,
   History,
+  LogOut,
   RefreshCw,
-  Send,
-  ShieldAlert,
-  ShieldCheck,
-  Sparkles,
-  Zap,
+  ShoppingBag,
 } from 'lucide-react';
 import {
   AssetHealthSignal,
@@ -23,15 +20,13 @@ import {
   CheckoutQuoteResponse,
   FundingRecord,
   MIN_TRANSFER_NGN,
-  NigerianBank,
-  parseNigerianVendorText,
   PaymentChannel,
   ReceiptThenVsNow,
   SupportedAsset,
   TransferStatus,
   UserAccountSummary,
 } from '@spree/shared';
-import { client, HealthInfo, LedgerEntryItem } from '../lib/client';
+import { client, HealthInfo } from '../lib/client';
 
 export interface ActivePaymentTarget {
   merchantName: string;
@@ -53,17 +48,10 @@ interface SpreePanelProps {
   }) => void;
 }
 
-function SpreeLogoMark({ size = 32 }: { size?: number }) {
+function SpreeMark({ size = 28 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" fill="none" aria-hidden="true">
-      <rect
-        width="64"
-        height="64"
-        rx="18"
-        fill="#141419"
-        stroke="rgba(184,255,87,0.38)"
-        strokeWidth="2.5"
-      />
+      <rect width="64" height="64" rx="18" fill="#09090B" stroke="#B8FF57" strokeWidth="3" />
       <path
         d="M45 17H23c-3.3 0-6 2.7-6 6v5.5c0 3.3 2.7 6 6 6h18c1.1 0 2 .9 2 2v4c0 1.1-.9 2-2 2H19v7.5h22c3.3 0 6-2.7 6-6v-5.5c0-3.3-2.7-6-6-6H23c-1.1 0-2-.9-2-2v-4c0-1.1.9-2 2-2h22V17z"
         fill="#B8FF57"
@@ -72,11 +60,179 @@ function SpreeLogoMark({ size = 32 }: { size?: number }) {
   );
 }
 
+function SpreeSignupIllustration() {
+  return (
+    <div className="relative rounded-[24px] bg-[#B8FF57] border-2 border-[#09090B] overflow-hidden shadow-[0_6px_0_#1c260e]">
+      <div className="px-4 pt-3.5 pb-1 flex items-center justify-between relative z-10">
+        <div className="flex items-center gap-2">
+          <div className="w-7 h-7 rounded-full bg-[#09090B] flex items-center justify-center">
+            <svg width="16" height="16" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+              <path
+                d="M45 17H23c-3.3 0-6 2.7-6 6v5.5c0 3.3 2.7 6 6 6h18c1.1 0 2 .9 2 2v4c0 1.1-.9 2-2 2H19v7.5h22c3.3 0 6-2.7 6-6v-5.5c0-3.3-2.7-6-6-6H23c-1.1 0-2-.9-2-2v-4c0-1.1.9-2 2-2h22V17z"
+                fill="#B8FF57"
+              />
+            </svg>
+          </div>
+          <span className="font-display text-sm font-bold tracking-tight text-[#09090B]">
+            spree
+          </span>
+        </div>
+        <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full border-[1.5px] border-[#09090B] text-[#09090B]">
+          1-Tap Pay
+        </span>
+      </div>
+
+      <svg
+        viewBox="0 0 360 198"
+        className="w-full h-[186px] block select-none"
+        fill="none"
+        aria-hidden="true"
+      >
+        <circle cx="52" cy="48" r="54" fill="#A6F53C" />
+        <circle cx="318" cy="128" r="64" fill="#A6F53C" />
+        <path d="M126 198C136 144 218 134 252 198H126Z" fill="#9CEB31" />
+
+        <g transform="translate(26 24) rotate(-14)">
+          <path
+            d="M22 4C11.5 4 3 12.2 3 22.4C3 35.4 22 50 22 50C22 50 41 35.4 41 22.4C41 12.2 32.5 4 22 4Z"
+            fill="#09090B"
+          />
+          <circle cx="22" cy="21" r="7.5" fill="#B8FF57" />
+        </g>
+
+        <g transform="translate(268 12) rotate(14)">
+          <rect x="0" y="0" width="54" height="40" rx="11" fill="#09090B" />
+          <rect x="9" y="11" width="16" height="8" rx="3" fill="#B8FF57" />
+          <circle cx="40" cy="27" r="4" fill="#FFFFFF" />
+        </g>
+
+        <path
+          d="M66 98L70 86L74 98L86 102L74 106L70 118L66 106L54 102L66 98Z"
+          fill="#FFFFFF"
+          stroke="#09090B"
+          strokeWidth="2.5"
+          strokeLinejoin="round"
+        />
+
+        <path
+          d="M302 68L308 82L323 84L312 94L315 109L302 101L289 109L292 94L281 84L296 82L302 68Z"
+          fill="#FFFFFF"
+          stroke="#09090B"
+          strokeWidth="2.5"
+          strokeLinejoin="round"
+        />
+
+        <circle cx="114" cy="40" r="4" fill="#09090B" />
+        <circle cx="332" cy="128" r="4.5" fill="#09090B" />
+        <rect
+          x="24"
+          y="130"
+          width="10"
+          height="4"
+          rx="2"
+          transform="rotate(-28 24 130)"
+          fill="#FFFFFF"
+        />
+
+        <g className="spree-float">
+          <path
+            d="M126 138L142 66L160 69L149 138"
+            fill="#FFFFFF"
+            stroke="#09090B"
+            strokeWidth="3"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M234 138L218 66L200 69L211 138"
+            fill="#FFFFFF"
+            stroke="#09090B"
+            strokeWidth="3"
+            strokeLinejoin="round"
+          />
+
+          <rect
+            x="144"
+            y="24"
+            width="72"
+            height="58"
+            rx="14"
+            fill="#FFFFFF"
+            stroke="#09090B"
+            strokeWidth="3"
+          />
+          <path
+            d="M145.5 64C157 52 167 54 176 62C186 52 201 49 214.5 64V68C214.5 74.8 209 80.5 202 80.5H158C151 80.5 145.5 74.8 145.5 68V64Z"
+            fill="#09090B"
+          />
+          <circle cx="166" cy="43" r="8" fill="#B8FF57" stroke="#09090B" strokeWidth="2.5" />
+          <path
+            d="M188 41H203M188 48H198"
+            stroke="#09090B"
+            strokeWidth="2.8"
+            strokeLinecap="round"
+          />
+
+          <path
+            d="M159 116C157 98 167 90 180 90C193 90 202 99 199 114C204 117 205 126 198 131H158C152 126 153 118 159 116Z"
+            fill="#09090B"
+          />
+          <circle cx="182" cy="115" r="16.5" fill="#FFFFFF" stroke="#09090B" strokeWidth="3" />
+          <path
+            d="M166 112C171 101 186 98 196 107C189 107 180 105 174 111C170 115 166 115 166 112Z"
+            fill="#09090B"
+          />
+          <circle cx="177" cy="113" r="1.8" fill="#09090B" />
+          <circle cx="188" cy="113" r="1.8" fill="#09090B" />
+          <path
+            d="M178 120C180.5 123 185 123 187.5 120"
+            stroke="#09090B"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+          />
+        </g>
+
+        <g>
+          <rect
+            x="48"
+            y="134"
+            width="264"
+            height="48"
+            rx="16"
+            fill="#FFFFFF"
+            stroke="#09090B"
+            strokeWidth="2.8"
+          />
+          <text
+            x="76"
+            y="165"
+            fill="#09090B"
+            fontFamily="Space Grotesk, Plus Jakarta Sans, sans-serif"
+            fontWeight="700"
+            fontSize="22"
+            letterSpacing="-0.5"
+          >
+            Checkout in 1 tap
+          </text>
+          <rect
+            x="274"
+            y="146"
+            width="3.5"
+            height="24"
+            rx="1.75"
+            fill="#7AD610"
+            className="spree-cursor-blink"
+          />
+        </g>
+      </svg>
+    </div>
+  );
+}
+
 function formatStatus(status: TransferStatus): { label: string; style: string } {
   switch (status) {
     case 'TRANSFER_SUCCESS':
       return {
-        label: 'Delivered',
+        label: 'Paid',
         style: 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/25',
       };
     case 'TRANSFER_PENDING':
@@ -94,73 +250,28 @@ function formatStatus(status: TransferStatus): { label: string; style: string } 
   }
 }
 
-function MiniSparkline({ points }: { points: Array<{ ts: number; priceUsd: number }> }) {
-  if (points.length < 2) return null;
-  const prices = points.map((p) => p.priceUsd);
-  const min = Math.min(...prices);
-  const max = Math.max(...prices);
-  const span = max - min || 1;
-  const width = 104;
-  const height = 24;
-  const d = points
-    .map((p, idx) => {
-      const x = (idx / (points.length - 1)) * width;
-      const y = height - ((p.priceUsd - min) / span) * (height - 4) - 2;
-      return `${idx === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`;
-    })
-    .join(' ');
-  return (
-    <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} className="overflow-visible">
-      <path
-        d={d}
-        fill="none"
-        stroke="#B8FF57"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
 export function SpreePanel({ target, onTransferOutcome }: SpreePanelProps) {
-  const [tab, setTab] = useState<'pay' | 'deposit' | 'activity'>('pay');
-  const [payMode, setPayMode] = useState<'detected' | 'manual'>('detected');
+  const [tab, setTab] = useState<'checkout' | 'add' | 'activity'>('checkout');
 
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [account, setAccount] = useState<UserAccountSummary | null>(null);
   const [fundings, setFundings] = useState<FundingRecord[]>([]);
   const [transfers, setTransfers] = useState<BankTransferRecord[]>([]);
-  const [ledger, setLedger] = useState<LedgerEntryItem[]>([]);
 
   const [health, setHealth] = useState<HealthInfo | null>(null);
-  const [banks, setBanks] = useState<NigerianBank[]>([]);
   const [quote, setQuote] = useState<CheckoutQuoteResponse | null>(null);
   const [guard, setGuard] = useState<{
     signals: AssetHealthSignal[];
-    recommendedAsset: SupportedAsset;
     ngnPerUsdRate: number;
-    headline: string;
   } | null>(null);
-  const [sparkline, setSparkline] = useState<Array<{ ts: number; priceUsd: number }>>([]);
   const [detectedLookup, setDetectedLookup] = useState<BankAccountLookupResult | null>(null);
-
-  // Manual bank pay + Smart Paste
-  const [smartPasteInput, setSmartPasteInput] = useState('');
-  const [manualBankCode, setManualBankCode] = useState('');
-  const [manualAccNumber, setManualAccNumber] = useState('');
-  const [manualNgnAmount, setManualNgnAmount] = useState('');
-  const [manualNarration, setManualNarration] = useState('');
-  const [manualLookup, setManualLookup] = useState<BankAccountLookupResult | null>(null);
-  const [manualQuote, setManualQuote] = useState<CheckoutQuoteResponse | null>(null);
 
   const [fundUsdAmount, setFundUsdAmount] = useState('50');
   const [copiedAddr, setCopiedAddr] = useState(false);
 
   const [pendingTransfer, setPendingTransfer] = useState<BankTransferRecord | null>(null);
   const [thenVsNow, setThenVsNow] = useState<ReceiptThenVsNow | null>(null);
-  const [showLedger, setShowLedger] = useState(false);
 
   const [busy, setBusy] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
@@ -169,24 +280,11 @@ export function SpreePanel({ target, onTransferOutcome }: SpreePanelProps) {
   useEffect(() => {
     void (async () => {
       try {
-        const [h, g, b, sp] = await Promise.all([
-          client.getHealth(),
-          client.getHealthGuard(),
-          client.listBanks(),
-          client.getSolSparkline().catch(() => ({ points: [] })),
-        ]);
+        const [h, g] = await Promise.all([client.getHealth(), client.getHealthGuard()]);
         setHealth(h);
         setGuard(g);
-        setBanks(b.banks);
-        if (b.banks.length > 0 && !b.banks.some((item) => item.code === manualBankCode)) {
-          const gtb = b.banks.find((item) => /guaranty trust/i.test(item.name));
-          setManualBankCode(gtb?.code ?? b.banks[0].code);
-        }
-        setSparkline(sp.points);
       } catch (err) {
-        setErrorMsg(
-          err instanceof Error ? err.message : 'Start the Spree backend to load live rates.'
-        );
+        setErrorMsg(err instanceof Error ? err.message : 'Unable to reach Spree');
       }
     })();
   }, []);
@@ -210,34 +308,6 @@ export function SpreePanel({ target, onTransferOutcome }: SpreePanelProps) {
     })();
   }, [target.ngnAmount, target.accountNumber, target.bankCode, target.merchantName]);
 
-  useEffect(() => {
-    if (payMode !== 'manual' || !manualBankCode) return;
-    if (/^\d{10}$/.test(manualAccNumber)) {
-      void client
-        .lookupAccount({ accountNumber: manualAccNumber, bankCode: manualBankCode })
-        .then(setManualLookup)
-        .catch(() => setManualLookup(null));
-    } else {
-      setManualLookup(null);
-    }
-  }, [payMode, manualAccNumber, manualBankCode]);
-
-  useEffect(() => {
-    if (payMode !== 'manual') return;
-    const amt = Number(manualNgnAmount);
-    if (!Number.isFinite(amt) || amt <= 0) {
-      setManualQuote(null);
-      return;
-    }
-    const t = setTimeout(() => {
-      void client
-        .getQuote(amt)
-        .then(setManualQuote)
-        .catch(() => null);
-    }, 250);
-    return () => clearTimeout(t);
-  }, [payMode, manualNgnAmount]);
-
   async function refreshAccount(userId = account?.userId) {
     if (!userId) return;
     try {
@@ -248,10 +318,9 @@ export function SpreePanel({ target, onTransferOutcome }: SpreePanelProps) {
       setAccount(acc.account);
       setFundings(acc.fundings);
       setTransfers(acc.transfers);
-      setLedger(acc.ledger);
       if (freshQuote) setQuote(freshQuote);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Unable to refresh Spree account');
+      setErrorMsg(err instanceof Error ? err.message : 'Refresh failed');
     }
   }
 
@@ -264,7 +333,6 @@ export function SpreePanel({ target, onTransferOutcome }: SpreePanelProps) {
           setAccount(acc.account);
           setFundings(acc.fundings);
           setTransfers(acc.transfers);
-          setLedger(acc.ledger);
         })
         .catch(() => null);
     }, 8_000);
@@ -280,8 +348,7 @@ export function SpreePanel({ target, onTransferOutcome }: SpreePanelProps) {
       const res = await client.signup({ fullName, email });
       setAccount(res.account);
       await refreshAccount(res.account.userId);
-      setStatusMsg('Your Spree wallet is ready. Send USDC, USDT, or SOL to start spending.');
-      if (res.account.availableBalanceUsd === 0) setTab('deposit');
+      setTab(res.account.availableBalanceUsd > 0 ? 'checkout' : 'add');
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Signup failed');
     } finally {
@@ -304,13 +371,11 @@ export function SpreePanel({ target, onTransferOutcome }: SpreePanelProps) {
         useDevnetDemo: true,
       });
       setAccount(res.account);
-      setStatusMsg(
-        `Added ₦${Math.round(res.funding.netFundingUsd * ngnPerUsd).toLocaleString()} to your Spree balance.`
-      );
+      setStatusMsg(`Added ₦${Math.round(res.funding.netFundingUsd * ngnPerUsd).toLocaleString()}`);
       await refreshAccount(account.userId);
-      setTab('pay');
+      setTab('checkout');
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Unable to credit test deposit');
+      setErrorMsg(err instanceof Error ? err.message : 'Top-up failed');
     } finally {
       setBusy(false);
     }
@@ -344,58 +409,15 @@ export function SpreePanel({ target, onTransferOutcome }: SpreePanelProps) {
       });
 
       if (res.transfer.status === 'TRANSFER_SUCCESS') {
-        setStatusMsg(
-          `Paid ₦${res.transfer.ngnAmount.toLocaleString()} to ${res.transfer.accountName}!`
-        );
+        setStatusMsg(`Paid ₦${res.transfer.ngnAmount.toLocaleString()}`);
       } else if (res.transfer.status === 'TRANSFER_PENDING') {
         setPendingTransfer(res.transfer);
-        setStatusMsg(
-          `₦${res.transfer.ngnAmount.toLocaleString()} is on the way to ${res.transfer.accountName}.`
-        );
-      } else {
-        const cleanDetail = (res.transfer.failureReason || res.message).replace(/\.+$/, '');
-        setErrorMsg(`${cleanDetail}. Your Spree balance has been restored 100%.`);
-      }
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Payment could not be completed');
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function handlePayManualBank(e: React.FormEvent) {
-    e.preventDefault();
-    if (!account || !manualLookup) return;
-    const amt = Number(manualNgnAmount);
-    if (!Number.isFinite(amt) || amt < MIN_TRANSFER_NGN) return;
-
-    setBusy(true);
-    setErrorMsg(null);
-    setStatusMsg(null);
-    try {
-      const res = await client.sendTransfer({
-        userId: account.userId,
-        merchantName: manualLookup.accountName,
-        merchantUrl: 'in-person://nigeria',
-        channel: 'manual',
-        bankCode: manualLookup.bankCode,
-        accountNumber: manualLookup.accountNumber,
-        ngnAmount: amt,
-        narration: manualNarration || `Spree payment to ${manualLookup.accountName}`,
-      });
-      setAccount(res.account);
-      await refreshAccount(account.userId);
-      if (res.transfer.status === 'TRANSFER_SUCCESS') {
-        setStatusMsg(
-          `Delivered ₦${amt.toLocaleString()} to ${manualLookup.accountName} (${manualLookup.bankName}).`
-        );
-      } else if (res.transfer.status === 'TRANSFER_PENDING') {
-        setStatusMsg(`₦${amt.toLocaleString()} is on the way to ${manualLookup.accountName}.`);
+        setStatusMsg(`Sending ₦${res.transfer.ngnAmount.toLocaleString()}...`);
       } else {
         setErrorMsg(res.transfer.failureReason || res.message);
       }
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Bank transfer failed');
+      setErrorMsg(err instanceof Error ? err.message : 'Payment failed');
     } finally {
       setBusy(false);
     }
@@ -417,40 +439,13 @@ export function SpreePanel({ target, onTransferOutcome }: SpreePanelProps) {
         transferId: res.transfer.id,
         status: res.transfer.status,
         nombaTxRef: res.transfer.nombaTxRef,
-        message:
-          eventType === 'payout_success'
-            ? `₦${res.transfer.ngnAmount.toLocaleString()} delivered!`
-            : `Transfer refunded — your Spree balance was restored in full.`,
+        message: eventType === 'payout_success' ? 'Paid!' : 'Refunded.',
       });
-      setStatusMsg(
-        eventType === 'payout_success'
-          ? `Delivered ₦${res.transfer.ngnAmount.toLocaleString()} to ${res.transfer.accountName}!`
-          : `Transfer reversed — 100% of your Spree balance has been restored.`
-      );
+      setStatusMsg(eventType === 'payout_success' ? 'Paid!' : 'Refunded.');
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Could not update transfer status');
+      setErrorMsg(err instanceof Error ? err.message : 'Update failed');
     } finally {
       setBusy(false);
-    }
-  }
-
-  function handleSmartPaste(raw: string) {
-    setSmartPasteInput(raw);
-    const parsed = parseNigerianVendorText(raw, banks);
-    if (parsed.bankCode) setManualBankCode(parsed.bankCode);
-    if (parsed.accountNumber) setManualAccNumber(parsed.accountNumber);
-    if (parsed.ngnAmount) setManualNgnAmount(String(parsed.ngnAmount));
-    if (parsed.narration) setManualNarration(parsed.narration);
-    if (parsed.accountNumber || parsed.ngnAmount || parsed.bankName) {
-      setStatusMsg(
-        `Detected ${[
-          parsed.bankName,
-          parsed.accountNumber,
-          parsed.ngnAmount ? `₦${parsed.ngnAmount.toLocaleString()}` : null,
-        ]
-          .filter(Boolean)
-          .join(' · ')}`
-      );
     }
   }
 
@@ -458,7 +453,7 @@ export function SpreePanel({ target, onTransferOutcome }: SpreePanelProps) {
     if (!account) return;
     void navigator.clipboard.writeText(account.depositWalletAddress);
     setCopiedAddr(true);
-    setTimeout(() => setCopiedAddr(false), 1800);
+    setTimeout(() => setCopiedAddr(false), 1600);
   }
 
   const ngnPerUsd = quote?.ngnPerUsdRate ?? guard?.ngnPerUsdRate ?? 1360;
@@ -473,151 +468,119 @@ export function SpreePanel({ target, onTransferOutcome }: SpreePanelProps) {
   const hasEnoughForTarget =
     account !== null && quote !== null && account.availableBalanceUsd >= quote.usdEquivalent;
 
-  const manualNum = Number(manualNgnAmount || 0);
-  const manualBelowMin = manualNgnAmount.trim() !== '' && manualNum < MIN_TRANSFER_NGN;
-  const manualExceedsBalance =
-    account !== null &&
-    ((manualQuote !== null && manualQuote.usdEquivalent > account.availableBalanceUsd) ||
-      (manualNum > 0 && manualNum > availableNgn));
-  const manualValidationErr = manualBelowMin
-    ? `Minimum transaction is ₦${MIN_TRANSFER_NGN.toLocaleString()}.`
-    : manualExceedsBalance
-      ? `Exceeds your Spree balance (₦${availableNgn.toLocaleString()} available).`
-      : null;
-
   return (
-    <aside className="bg-[#09090B] text-white rounded-[28px] border border-white/[0.1] shadow-2xl shadow-black/25 overflow-hidden flex flex-col">
-      {/* Spree Header */}
-      <div className="spree-hero-glow px-5 py-4 border-b border-white/[0.08] flex items-center justify-between">
-        <div className="flex items-center gap-2.5">
-          <SpreeLogoMark size={34} />
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="font-display text-base font-bold tracking-tight">spree</span>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#B8FF57]/12 text-[#B8FF57] border border-[#B8FF57]/25">
-                Instant Pay
-              </span>
-            </div>
-            <div className="text-[11px] text-zinc-400">Spend crypto like Naira anywhere</div>
-          </div>
-        </div>
-        {account && (
-          <button
-            onClick={() => void refreshAccount()}
-            className="p-2 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] transition cursor-pointer"
-            title="Refresh live rates & balance"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 text-zinc-300 ${busy ? 'animate-spin' : ''}`} />
-          </button>
-        )}
-      </div>
+    <aside className="bg-[#09090B] text-white rounded-[28px] border border-white/[0.1] shadow-2xl shadow-black/25 overflow-hidden flex flex-col p-5 gap-4">
+      {!account ? (
+        /* BRANDED SIGN-UP */
+        <>
+          <SpreeSignupIllustration />
 
-      <div className="p-5 flex-1 flex flex-col gap-4">
-        {errorMsg && (
-          <div className="rounded-2xl bg-red-500/12 border border-red-500/25 px-3.5 py-2.5 text-xs text-red-200 leading-relaxed">
-            {errorMsg}
-          </div>
-        )}
-        {statusMsg && (
-          <div className="rounded-2xl bg-[#B8FF57]/10 border border-[#B8FF57]/25 px-3.5 py-2.5 text-xs text-[#E4FFA8] leading-relaxed">
-            {statusMsg}
-          </div>
-        )}
+          {errorMsg && (
+            <div className="rounded-xl bg-red-500/12 border border-red-500/25 px-3 py-2 text-xs text-red-200">
+              {errorMsg}
+            </div>
+          )}
 
-        {/* Detected Checkout Quote Card */}
-        {quote && (
-          <div className="rounded-2xl bg-[#141419] border border-white/[0.08] p-4 space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-xs text-zinc-400">Checkout Total</span>
-              <span className="font-display text-lg font-bold tabular-nums text-white">
-                ₦{quote.ngnAmount.toLocaleString(undefined, { maximumFractionDigits: 2 })}
-              </span>
-            </div>
-            <div className="flex items-center justify-between text-[11px] text-zinc-400 pt-1.5 border-t border-white/[0.07]">
-              <span>
-                $1 = ₦{quote.ngnPerUsdRate.toLocaleString()} · ~
-                {quote.assets.SOL.cryptoAmount.toFixed(4)} SOL
-              </span>
-              <span className="font-semibold text-[#B8FF57]">
-                0% checkout markup
-              </span>
-            </div>
-          </div>
-        )}
-
-        {!account ? (
-          <form onSubmit={handleSignup} className="space-y-3.5">
-            <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#B8FF57] bg-[#B8FF57]/10 border border-[#B8FF57]/20 px-2.5 py-1 rounded-full">
-              <Zap className="w-3 h-3" /> 10-second setup · No wallet connect
-            </div>
-            <p className="text-xs text-zinc-400 leading-relaxed">
-              Enter your <strong className="text-white">name and email</strong> to get your personal
-              Spree Solana deposit address. Fund from Binance, Bybit, or Phantom — then pay any
-              Nigerian store, restaurant, or checkout in one tap.
-            </p>
-            <div className="space-y-2.5">
-              <input
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                required
-                placeholder="Full name"
-                className="w-full rounded-xl bg-[#16161C] border border-white/[0.1] px-3.5 py-2.5 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-[#B8FF57]"
-              />
-              <input
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                type="email"
-                required
-                placeholder="Email address"
-                className="w-full rounded-xl bg-[#16161C] border border-white/[0.1] px-3.5 py-2.5 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-[#B8FF57]"
-              />
-            </div>
+          <form onSubmit={handleSignup} className="space-y-2.5">
+            <input
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+              required
+              placeholder="Full name"
+              className="w-full rounded-2xl bg-[#141418] border border-white/[0.1] px-4 py-3 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-[#B8FF57]"
+            />
+            <input
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              type="email"
+              required
+              placeholder="Email"
+              className="w-full rounded-2xl bg-[#141418] border border-white/[0.1] px-4 py-3 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-[#B8FF57]"
+            />
             <button
               type="submit"
               disabled={busy}
-              className="w-full rounded-xl bg-[#B8FF57] text-[#09090B] py-3 text-xs font-bold tracking-tight hover:bg-[#c8ff7a] transition cursor-pointer disabled:opacity-50"
+              className="w-full rounded-2xl bg-[#B8FF57] text-[#09090B] border-2 border-[#09090B] py-3.5 text-sm font-display font-bold tracking-tight hover:bg-[#c8ff7a] transition cursor-pointer disabled:opacity-50"
             >
-              {busy ? 'Creating Spree Wallet...' : 'Get Started with Spree →'}
+              {busy ? 'Creating...' : 'Get Started'}
             </button>
           </form>
-        ) : (
-          <>
-            {/* Naira-Only Balance Bar */}
-            <div className="spree-hero-glow rounded-2xl border border-white/[0.09] px-4 py-3.5 flex items-center justify-between">
-              <div>
-                <div className="text-[11px] text-zinc-400">{account.fullName} · Spree Balance</div>
-                <div className="font-display text-3xl font-bold tracking-tight tabular-nums leading-tight mt-0.5">
-                  ₦{availableNgn.toLocaleString()}
-                </div>
-                {account.reservedBalanceUsd > 0 && (
-                  <div className="text-[11px] text-amber-300 mt-0.5 tabular-nums">
-                    ₦{Math.round(account.reservedBalanceUsd * ngnPerUsd).toLocaleString()} in transit
-                  </div>
-                )}
-              </div>
+        </>
+      ) : (
+        /* SIMPLIFIED INTERNAL VIEW */
+        <>
+          <header className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <SpreeMark size={28} />
+              <span className="font-display text-[17px] font-bold tracking-tight">spree</span>
+            </div>
+            <div className="flex items-center gap-1.5">
               <button
-                type="button"
-                onClick={() => setTab('deposit')}
-                className="rounded-xl bg-white/[0.07] hover:bg-white/[0.12] border border-white/[0.1] px-3 py-2 text-[11px] font-semibold text-[#B8FF57] cursor-pointer"
+                onClick={() => void refreshAccount()}
+                className="p-2 rounded-xl bg-white/[0.04] border border-white/[0.08] hover:bg-white/[0.09] transition cursor-pointer"
+                title="Refresh"
               >
-                + Add Crypto
+                <RefreshCw className={`w-3.5 h-3.5 text-zinc-300 ${busy ? 'animate-spin' : ''}`} />
+              </button>
+              <button
+                onClick={() => {
+                  setAccount(null);
+                  setFundings([]);
+                  setTransfers([]);
+                  setStatusMsg(null);
+                  setErrorMsg(null);
+                }}
+                className="p-2 rounded-xl bg-white/[0.04] border border-white/[0.08] hover:bg-red-500/15 hover:border-red-500/30 transition cursor-pointer"
+                title="Sign out"
+              >
+                <LogOut className="w-3.5 h-3.5 text-zinc-400" />
               </button>
             </div>
+          </header>
 
-            {/* Segmented Tabs */}
-            <div className="grid grid-cols-3 gap-1.5 bg-[#141419] p-1 rounded-2xl border border-white/[0.07]">
+          {errorMsg && (
+            <div className="rounded-xl bg-red-500/12 border border-red-500/25 px-3 py-2 text-xs text-red-200">
+              {errorMsg}
+            </div>
+          )}
+          {statusMsg && (
+            <div className="rounded-xl bg-[#B8FF57]/12 border border-[#B8FF57]/25 px-3 py-2 text-xs text-[#E4FFA8]">
+              {statusMsg}
+            </div>
+          )}
+
+          {/* Naira-Only Balance Bar */}
+          <div className="spree-hero-glow rounded-3xl border border-white/[0.09] p-4">
+            <div className="flex items-center justify-between text-[11px] text-zinc-400">
+              <span className="truncate max-w-[180px]">{account.fullName}</span>
+              <span className="font-mono-code text-[10px]">
+                ₦{ngnPerUsd.toLocaleString()}/$1
+              </span>
+            </div>
+
+            <div className="mt-1.5 font-display text-[34px] font-bold tracking-tight tabular-nums leading-none">
+              ₦{availableNgn.toLocaleString()}
+            </div>
+
+            {account.reservedBalanceUsd > 0 && (
+              <div className="mt-1.5 text-[11px] text-amber-300 tabular-nums">
+                ₦{Math.round(account.reservedBalanceUsd * ngnPerUsd).toLocaleString()} pending
+              </div>
+            )}
+
+            <div className="mt-4 grid grid-cols-3 gap-1.5">
               {[
-                { id: 'pay', label: 'Pay', icon: Send },
-                { id: 'deposit', label: 'Add Crypto', icon: ArrowDownLeft },
+                { id: 'checkout', label: 'Checkout', icon: ShoppingBag },
+                { id: 'add', label: 'Add', icon: ArrowDownLeft },
                 { id: 'activity', label: 'Activity', icon: History },
               ].map(({ id, label, icon: Icon }) => (
                 <button
                   key={id}
-                  onClick={() => setTab(id as 'pay' | 'deposit' | 'activity')}
+                  onClick={() => setTab(id as 'checkout' | 'add' | 'activity')}
                   className={`py-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer ${
                     tab === id
                       ? 'bg-[#B8FF57] text-[#09090B]'
-                      : 'text-zinc-400 hover:text-white'
+                      : 'bg-white/[0.05] text-zinc-300 hover:bg-white/[0.09]'
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5" />
@@ -625,459 +588,255 @@ export function SpreePanel({ target, onTransferOutcome }: SpreePanelProps) {
                 </button>
               ))}
             </div>
+          </div>
 
-            {/* TAB 1: PAY */}
-            {tab === 'pay' && (
-              <div className="space-y-3">
-                <div className="grid grid-cols-2 gap-1.5 text-xs">
-                  <button
-                    type="button"
-                    onClick={() => setPayMode('detected')}
-                    className={`py-2 rounded-xl font-semibold border transition cursor-pointer ${
-                      payMode === 'detected'
-                        ? 'bg-white/[0.08] border-[#B8FF57]/40 text-white'
-                        : 'border-white/[0.08] text-zinc-400 hover:text-white'
-                    }`}
-                  >
-                    Active Checkout
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPayMode('manual')}
-                    className={`py-2 rounded-xl font-semibold border transition cursor-pointer ${
-                      payMode === 'manual'
-                        ? 'bg-white/[0.08] border-[#B8FF57]/40 text-white'
-                        : 'border-white/[0.08] text-zinc-400 hover:text-white'
-                    }`}
-                  >
-                    Any Shop / Bank
-                  </button>
-                </div>
-
-                {pendingTransfer && account.solanaNetwork === 'devnet' && (
-                  <div className="rounded-2xl border border-amber-400/30 bg-amber-400/10 p-3.5 space-y-2.5 text-xs">
-                    <div className="flex items-center gap-1.5 font-bold text-amber-200">
-                      <Clock className="w-4 h-4" />
-                      Transfer in Transit (Demo Controls)
-                    </div>
-                    <div className="grid grid-cols-2 gap-2">
-                      <button
-                        type="button"
-                        onClick={() => void handleSimulateSettlement('payout_success')}
-                        disabled={busy}
-                        className="rounded-xl bg-[#B8FF57] text-[#09090B] py-2 text-[11px] font-bold cursor-pointer"
-                      >
-                        Confirm Delivery
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => void handleSimulateSettlement('payout_refund')}
-                        disabled={busy}
-                        className="rounded-xl bg-white/[0.08] text-white py-2 text-[11px] font-semibold cursor-pointer"
-                      >
-                        Simulate Refund
-                      </button>
-                    </div>
+          {/* TAB 1: MERCHANT SITE CHECKOUT ONLY */}
+          {tab === 'checkout' && (
+            <div className="rounded-3xl bg-[#121216] border border-white/[0.08] p-4 space-y-3.5">
+              {pendingTransfer && account.solanaNetwork === 'devnet' && (
+                <div className="rounded-2xl border border-amber-400/30 bg-amber-400/10 p-3 space-y-2 text-xs">
+                  <div className="flex items-center gap-1.5 font-bold text-amber-200">
+                    <Clock className="w-3.5 h-3.5" />
+                    Pending
                   </div>
-                )}
-
-                {payMode === 'detected' ? (
-                  <div className="space-y-3">
-                    {detectedLookup && (
-                      <div className="rounded-2xl bg-[#141419] border border-white/[0.08] p-3.5 text-xs space-y-2">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-zinc-400">Verified Recipient</span>
-                          <span className="inline-flex items-center gap-1 font-bold text-emerald-300 text-right">
-                            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                            {detectedLookup.accountName}
-                          </span>
-                        </div>
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-zinc-400">Bank Account</span>
-                          <span className="font-medium text-white">
-                            {detectedLookup.bankName} ·{' '}
-                            <span className="font-mono-code text-zinc-300">
-                              {detectedLookup.accountNumber}
-                            </span>
-                          </span>
-                        </div>
-                      </div>
-                    )}
-
-                    {targetBelowMin ? (
-                      <div className="rounded-xl bg-red-500/12 border border-red-500/25 p-3 text-xs text-red-200">
-                        Minimum transaction amount is ₦{MIN_TRANSFER_NGN.toLocaleString()}.
-                      </div>
-                    ) : !hasEnoughForTarget ? (
-                      <div className="rounded-2xl bg-amber-400/10 border border-amber-400/25 p-3.5 text-xs text-amber-200 space-y-2.5">
-                        <div className="font-semibold">
-                          Your Spree balance (₦{availableNgn.toLocaleString()}) is below ₦
-                          {target.ngnAmount.toLocaleString()}.
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => setTab('deposit')}
-                          className="w-full rounded-xl bg-[#B8FF57] text-[#09090B] py-2 text-xs font-bold cursor-pointer"
-                        >
-                          Add Crypto to Top Up →
-                        </button>
-                      </div>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => void handlePayDetectedCheckout()}
-                        disabled={busy}
-                        className="w-full rounded-xl bg-[#B8FF57] text-[#09090B] py-3.5 text-sm font-bold tracking-tight hover:bg-[#c8ff7a] disabled:opacity-50 transition cursor-pointer"
-                      >
-                        {busy
-                          ? 'Paying with Spree...'
-                          : `Pay ₦${target.ngnAmount.toLocaleString()} with Spree`}
-                      </button>
-                    )}
-                  </div>
-                ) : (
-                  <form onSubmit={handlePayManualBank} className="space-y-2.5 text-xs">
-                    <div className="rounded-2xl bg-[#141419] border border-dashed border-white/[0.14] p-3 space-y-1.5">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-bold text-[#B8FF57] inline-flex items-center gap-1">
-                          <Sparkles className="w-3 h-3" /> Smart Paste
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handleSmartPaste('Send 18,500 to 0000000201 GTBank — Buka Bistro')
-                          }
-                          className="text-[10px] font-semibold text-zinc-400 hover:text-white underline cursor-pointer"
-                        >
-                          Try sample
-                        </button>
-                      </div>
-                      <input
-                        value={smartPasteInput}
-                        onChange={(e) => handleSmartPaste(e.target.value)}
-                        placeholder='Paste "24.5k to 0123456789 OPay — Amaka"'
-                        className="w-full rounded-lg bg-black/50 border border-white/[0.08] px-2.5 py-1.5 text-[11px] text-white placeholder:text-zinc-500 focus:outline-none focus:border-[#B8FF57]"
-                      />
-                    </div>
-
-                    <select
-                      value={manualBankCode}
-                      onChange={(e) => setManualBankCode(e.target.value)}
-                      className="w-full rounded-xl bg-[#16161C] border border-white/[0.1] px-3 py-2 text-white"
-                    >
-                      {banks.map((b) => (
-                        <option key={b.code} value={b.code} className="bg-[#121216]">
-                          {b.name}
-                        </option>
-                      ))}
-                    </select>
-
-                    <div className="grid grid-cols-2 gap-2">
-                      <input
-                        value={manualAccNumber}
-                        onChange={(e) =>
-                          setManualAccNumber(e.target.value.replace(/\D/g, '').slice(0, 10))
-                        }
-                        placeholder="10-digit account"
-                        maxLength={10}
-                        required
-                        className="rounded-xl bg-[#16161C] border border-white/[0.1] px-3 py-2 font-mono-code text-white placeholder:text-zinc-500"
-                      />
-                      <input
-                        type="number"
-                        min={MIN_TRANSFER_NGN}
-                        value={manualNgnAmount}
-                        onChange={(e) => setManualNgnAmount(e.target.value)}
-                        placeholder="₦500+ amount"
-                        required
-                        className="rounded-xl bg-[#16161C] border border-white/[0.1] px-3 py-2 font-display font-bold tabular-nums text-white placeholder:text-zinc-500"
-                      />
-                    </div>
-
-                    {manualLookup && (
-                      <div className="rounded-xl bg-emerald-500/12 border border-emerald-500/25 px-3 py-2 text-[11px] font-semibold text-emerald-300 flex items-center gap-1.5">
-                        <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                        {manualLookup.accountName}
-                      </div>
-                    )}
-
-                    {manualValidationErr && (
-                      <div className="rounded-xl bg-red-500/12 border border-red-500/25 px-3 py-2 text-[11px] text-red-200">
-                        {manualValidationErr}
-                      </div>
-                    )}
-
-                    <input
-                      value={manualNarration}
-                      onChange={(e) => setManualNarration(e.target.value)}
-                      placeholder="Optional note (e.g. Dinner)"
-                      className="w-full rounded-xl bg-[#16161C] border border-white/[0.1] px-3 py-2 text-white placeholder:text-zinc-500"
-                    />
-
+                  <div className="grid grid-cols-2 gap-2">
                     <button
-                      type="submit"
-                      disabled={busy || !manualLookup || !manualNgnAmount || Boolean(manualValidationErr)}
-                      className="w-full rounded-xl bg-[#B8FF57] text-[#09090B] py-3 font-bold hover:bg-[#c8ff7a] disabled:opacity-35 cursor-pointer"
+                      type="button"
+                      onClick={() => void handleSimulateSettlement('payout_success')}
+                      disabled={busy}
+                      className="rounded-xl bg-[#B8FF57] text-[#09090B] py-1.5 text-[11px] font-bold cursor-pointer"
                     >
-                      {busy
-                        ? 'Sending...'
-                        : manualNgnAmount
-                          ? `Pay ₦${Number(manualNgnAmount).toLocaleString()} with Spree`
-                          : 'Pay with Spree'}
+                      Confirm
                     </button>
-                  </form>
+                    <button
+                      type="button"
+                      onClick={() => void handleSimulateSettlement('payout_refund')}
+                      disabled={busy}
+                      className="rounded-xl bg-white/[0.08] text-white py-1.5 text-[11px] font-semibold cursor-pointer"
+                    >
+                      Refund
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              <div className="rounded-2xl bg-black/45 border border-white/[0.08] p-3.5 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-white truncate">
+                    {target.merchantName}
+                  </span>
+                  {detectedLookup && <CheckCircle2 className="w-4 h-4 text-[#B8FF57] shrink-0" />}
+                </div>
+                <div className="font-display text-2xl font-bold tabular-nums">
+                  ₦{target.ngnAmount.toLocaleString()}
+                </div>
+                {detectedLookup && (
+                  <div className="text-[11px] text-zinc-400 truncate">
+                    {detectedLookup.accountName}
+                  </div>
                 )}
               </div>
-            )}
 
-            {/* TAB 2: ADD CRYPTO */}
-            {tab === 'deposit' && (
-              <div className="space-y-3">
-                <div className="rounded-2xl bg-[#141419] border border-white/[0.08] p-4 space-y-3">
-                  <div className="flex items-center justify-between text-xs font-bold">
-                    <span>Your Solana Deposit Address</span>
+              {targetBelowMin ? (
+                <div className="rounded-xl bg-red-500/12 border border-red-500/25 px-3 py-2 text-xs text-red-200">
+                  Min ₦{MIN_TRANSFER_NGN.toLocaleString()}
+                </div>
+              ) : !hasEnoughForTarget ? (
+                <button
+                  type="button"
+                  onClick={() => setTab('add')}
+                  className="w-full rounded-2xl bg-amber-400/15 border border-amber-400/30 text-amber-200 py-3 text-xs font-bold cursor-pointer hover:bg-amber-400/20 transition"
+                >
+                  Balance too low · Add crypto →
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => void handlePayDetectedCheckout()}
+                  disabled={busy}
+                  className="w-full rounded-2xl bg-[#B8FF57] text-[#09090B] py-3.5 text-sm font-display font-bold hover:bg-[#c8ff7a] disabled:opacity-50 transition cursor-pointer"
+                >
+                  {busy ? 'Paying...' : `Pay ₦${target.ngnAmount.toLocaleString()}`}
+                </button>
+              )}
+            </div>
+          )}
+
+          {/* TAB 2: ADD CRYPTO */}
+          {tab === 'add' && (
+            <div className="rounded-3xl bg-[#121216] border border-white/[0.08] p-4 space-y-3.5">
+              <div className="flex items-center justify-between">
+                <span className="font-display text-xs font-bold">Solana Address</span>
+                <a
+                  href={`https://explorer.solana.com/address/${account.depositWalletAddress}${
+                    account.solanaNetwork === 'devnet' ? '?cluster=devnet' : ''
+                  }`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-[11px] text-zinc-400 hover:text-[#B8FF57] inline-flex items-center gap-0.5"
+                >
+                  Explorer <ExternalLink className="w-3 h-3" />
+                </a>
+              </div>
+
+              <button
+                type="button"
+                onClick={copyAddress}
+                className="w-full text-left flex items-center gap-2.5 bg-black/55 border border-white/[0.1] hover:border-[#B8FF57]/50 rounded-2xl p-3 transition cursor-pointer"
+              >
+                <code className="font-mono-code text-[11px] break-all flex-1 text-zinc-200">
+                  {account.depositWalletAddress}
+                </code>
+                <span className="w-8 h-8 rounded-xl bg-white/[0.07] flex items-center justify-center shrink-0">
+                  {copiedAddr ? (
+                    <Check className="w-4 h-4 text-[#B8FF57]" />
+                  ) : (
+                    <Copy className="w-3.5 h-3.5 text-zinc-300" />
+                  )}
+                </span>
+              </button>
+
+              <div className="grid grid-cols-3 gap-1.5">
+                {(['USDC', 'USDT', 'SOL'] as SupportedAsset[]).map((asset) => {
+                  const sig = guard?.signals.find((s) => s.asset === asset);
+                  return (
+                    <div
+                      key={asset}
+                      className="rounded-xl bg-white/[0.03] border border-white/[0.07] py-2 px-1.5 text-center"
+                    >
+                      <div className="text-[11px] font-bold text-white">{asset}</div>
+                      <div className="text-[10px] text-zinc-400 tabular-nums mt-0.5">
+                        {sig ? `₦${sig.priceNgn.toLocaleString()}` : '...'}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/20 px-3 py-2 text-[11px] text-emerald-200 flex items-center gap-2">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#B8FF57] animate-pulse shrink-0" />
+                <span>Auto-credits · 0.5% fee</span>
+              </div>
+
+              {account.solanaNetwork === 'devnet' && (
+                <div className="pt-2 border-t border-white/[0.07] flex gap-1.5">
+                  <input
+                    type="number"
+                    min="1"
+                    value={fundUsdAmount}
+                    onChange={(e) => setFundUsdAmount(e.target.value)}
+                    className="w-20 rounded-xl bg-black/50 border border-white/[0.1] px-2.5 py-1.5 text-xs font-bold tabular-nums text-white"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => void handleDevnetDemoDeposit()}
+                    disabled={busy}
+                    className="flex-1 rounded-xl bg-[#B8FF57] text-[#09090B] py-1.5 text-[11px] font-bold cursor-pointer"
+                  >
+                    Test Top-Up (₦{Math.round(feePreview.netFundingUsd * ngnPerUsd).toLocaleString()})
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* TAB 3: ACTIVITY */}
+          {tab === 'activity' && (
+            <div className="space-y-2 max-h-[300px] overflow-y-auto pr-0.5">
+              {thenVsNow && (
+                <div className="rounded-2xl bg-[#B8FF57]/10 border border-[#B8FF57]/25 p-3 text-[11px] space-y-1">
+                  <div className="flex justify-between font-bold text-[#B8FF57]">
+                    <span>SOL Then vs Now</span>
+                    <button
+                      type="button"
+                      onClick={() => setThenVsNow(null)}
+                      className="text-zinc-300 underline cursor-pointer"
+                    >
+                      Close
+                    </button>
+                  </div>
+                  <p className="text-zinc-200 leading-relaxed">{thenVsNow.plainEnglishSummary}</p>
+                </div>
+              )}
+
+              {transfers.length === 0 && fundings.length === 0 && (
+                <div className="rounded-3xl bg-[#121216] border border-white/[0.08] p-8 text-center text-xs text-zinc-500">
+                  No activity yet
+                </div>
+              )}
+
+              {transfers.map((t) => {
+                const badge = formatStatus(t.status);
+                return (
+                  <div
+                    key={t.id}
+                    className="rounded-2xl bg-[#121216] border border-white/[0.07] p-3 text-xs space-y-1.5"
+                  >
+                    <div className="flex justify-between items-center gap-2">
+                      <span className="font-semibold text-white truncate">{t.merchantName}</span>
+                      <span className="font-display font-bold tabular-nums shrink-0">
+                        ₦{t.ngnAmount.toLocaleString()}
+                      </span>
+                    </div>
+                    <div className="flex justify-between items-center text-[11px]">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void client.getThenVsNow(t.id).then(setThenVsNow).catch(() => null)
+                        }
+                        className="text-[#B8FF57] hover:underline cursor-pointer"
+                      >
+                        SOL value →
+                      </button>
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${badge.style}`}>
+                        {badge.label}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+
+              {fundings.map((f) => (
+                <div
+                  key={f.id}
+                  className="rounded-2xl bg-[#121216] border border-white/[0.07] p-3 text-xs flex justify-between items-center"
+                >
+                  <div>
+                    <div className="font-semibold text-white">Added {f.asset}</div>
                     <a
-                      href={`https://explorer.solana.com/address/${account.depositWalletAddress}${
-                        account.solanaNetwork === 'devnet' ? '?cluster=devnet' : ''
-                      }`}
+                      href={f.explorerUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="text-[11px] text-zinc-400 hover:text-[#B8FF57] inline-flex items-center gap-0.5 font-medium"
+                      className="text-[11px] text-zinc-500 hover:text-[#B8FF57] inline-flex items-center gap-0.5"
                     >
-                      Explorer <ExternalLink className="w-3 h-3" />
+                      Receipt <ExternalLink className="w-2.5 h-2.5" />
                     </a>
                   </div>
-                  <p className="text-[11px] text-zinc-400 leading-relaxed">
-                    Send <strong className="text-white">USDC, USDT, or SOL</strong> from Binance,
-                    Bybit, Phantom, or any wallet. Your Naira balance updates automatically.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={copyAddress}
-                    className="w-full text-left flex items-center gap-2.5 bg-black/60 border border-white/[0.1] hover:border-[#B8FF57]/50 rounded-xl p-3 transition cursor-pointer"
-                  >
-                    <code className="font-mono-code text-[11px] break-all flex-1 text-zinc-200">
-                      {account.depositWalletAddress}
-                    </code>
-                    <span className="w-8 h-8 rounded-lg bg-white/[0.07] flex items-center justify-center shrink-0">
-                      {copiedAddr ? (
-                        <Check className="w-4 h-4 text-[#B8FF57]" />
-                      ) : (
-                        <Copy className="w-3.5 h-3.5 text-zinc-300" />
-                      )}
-                    </span>
-                  </button>
-                  <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/20 px-3 py-2 text-[11px] text-emerald-200 flex items-center gap-2">
-                    <span className="w-2 h-2 rounded-full bg-[#B8FF57] animate-pulse shrink-0" />
-                    <span>Auto-watching for USDC, USDT &amp; SOL (~12s) · 0.5% flat fee</span>
+                  <div className="font-display font-bold text-[#B8FF57] tabular-nums">
+                    +₦{Math.round(f.netFundingUsd * ngnPerUsd).toLocaleString()}
                   </div>
                 </div>
+              ))}
+            </div>
+          )}
+        </>
+      )}
 
-                {guard && (
-                  <div className="rounded-2xl bg-[#141419] border border-white/[0.08] p-3.5 space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#B8FF57]">
-                        <Sparkles className="w-3.5 h-3.5" />
-                        Market Health
-                      </span>
-                      <MiniSparkline points={sparkline} />
-                    </div>
-                    <p className="text-[11px] text-zinc-400 leading-relaxed">{guard.headline}</p>
-                    <div className="grid grid-cols-3 gap-1.5 pt-1">
-                      {(['USDC', 'USDT', 'SOL'] as SupportedAsset[]).map((asset) => {
-                        const sig = guard.signals.find((s) => s.asset === asset);
-                        return (
-                          <div
-                            key={asset}
-                            className="rounded-xl bg-white/[0.03] border border-white/[0.07] p-2 text-center"
-                          >
-                            <div className="text-[11px] font-bold text-white">{asset}</div>
-                            <div className="text-[10px] text-zinc-400 tabular-nums">
-                              {sig ? `₦${sig.priceNgn.toLocaleString()}` : '...'}
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-
-                {account.solanaNetwork === 'devnet' && (
-                  <div className="rounded-2xl bg-[#141419] border border-white/[0.08] p-3 space-y-2">
-                    <div className="flex gap-2">
-                      <input
-                        type="number"
-                        min="1"
-                        value={fundUsdAmount}
-                        onChange={(e) => setFundUsdAmount(e.target.value)}
-                        className="w-24 rounded-xl bg-black/50 border border-white/[0.1] px-3 py-1.5 text-xs font-bold tabular-nums text-white"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => void handleDevnetDemoDeposit()}
-                        disabled={busy}
-                        className="flex-1 rounded-xl bg-[#B8FF57] text-[#09090B] py-2 text-xs font-bold cursor-pointer"
-                      >
-                        Test Top-Up (₦{Math.round(feePreview.netFundingUsd * ngnPerUsd).toLocaleString()})
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* TAB 3: ACTIVITY */}
-            {tab === 'activity' && (
-              <div className="space-y-2.5 max-h-[340px] overflow-y-auto pr-1">
-                {thenVsNow && (
-                  <div
-                    ref={(el) => el?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })}
-                    className="rounded-2xl bg-[#B8FF57]/10 border border-[#B8FF57]/25 p-3 text-xs space-y-1"
-                  >
-                    <div className="flex justify-between items-center font-bold text-[#B8FF57]">
-                      <span>Then vs Now Insight</span>
-                      <button
-                        type="button"
-                        onClick={() => setThenVsNow(null)}
-                        className="text-[11px] underline text-zinc-300 cursor-pointer"
-                      >
-                        Close
-                      </button>
-                    </div>
-                    <p className="text-[11px] text-zinc-200 leading-relaxed">
-                      {thenVsNow.plainEnglishSummary}
-                    </p>
-                  </div>
-                )}
-
-                <div className="flex justify-between items-center">
-                  <span className="text-xs font-bold text-zinc-300">Recent Activity</span>
-                  <button
-                    type="button"
-                    onClick={() => setShowLedger((v) => !v)}
-                    className="text-[11px] font-semibold text-[#B8FF57] hover:underline cursor-pointer"
-                  >
-                    {showLedger ? 'Receipts' : `Audit Log (${ledger.length})`}
-                  </button>
-                </div>
-
-                {showLedger ? (
-                  <div className="space-y-1.5">
-                    {ledger.map((entry) => (
-                      <div
-                        key={entry.id}
-                        className="rounded-xl bg-[#141419] border border-white/[0.07] p-2.5 text-[11px]"
-                      >
-                        <div className="flex justify-between font-semibold text-zinc-200">
-                          <span className="font-mono-code text-[10px] text-zinc-400">
-                            {entry.entryType}
-                          </span>
-                          <span className="tabular-nums text-[#B8FF57]">
-                            {entry.amountUsd >= 0 ? '+' : ''}${entry.amountUsd.toFixed(2)}
-                          </span>
-                        </div>
-                        <div className="text-zinc-500 mt-0.5">{entry.note}</div>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <>
-                    {transfers.length === 0 && fundings.length === 0 && (
-                      <div className="rounded-2xl bg-[#141419] border border-white/[0.07] p-5 text-center text-xs text-zinc-500">
-                        No transactions yet.
-                      </div>
-                    )}
-                    {transfers.map((t) => {
-                      const badge = formatStatus(t.status);
-                      return (
-                        <div
-                          key={t.id}
-                          className="rounded-2xl bg-[#141419] border border-white/[0.07] p-3 text-xs space-y-1.5"
-                        >
-                          <div className="flex justify-between items-center gap-2">
-                            <span className="font-semibold text-white truncate">
-                              {t.accountName}
-                            </span>
-                            <span className="font-display font-bold tabular-nums shrink-0">
-                              ₦{t.ngnAmount.toLocaleString()}
-                            </span>
-                          </div>
-                          <div className="flex justify-between items-center text-[11px] text-zinc-400">
-                            <span>{t.bankName}</span>
-                            <span
-                              className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${badge.style}`}
-                            >
-                              {badge.label}
-                            </span>
-                          </div>
-                          {t.failureReason && (
-                            <div className="text-[11px] text-sky-300 flex items-center gap-1">
-                              <ShieldAlert className="w-3 h-3 shrink-0" />
-                              {t.failureReason}
-                            </div>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() =>
-                              void client
-                                .getThenVsNow(t.id)
-                                .then(setThenVsNow)
-                                .catch(() => null)
-                            }
-                            className="text-[11px] font-medium text-[#B8FF57] hover:underline cursor-pointer"
-                          >
-                            Compare SOL value: Then vs Now →
-                          </button>
-                        </div>
-                      );
-                    })}
-                    {fundings.map((f) => (
-                      <div
-                        key={f.id}
-                        className="rounded-2xl bg-[#141419] border border-white/[0.07] p-3 text-xs flex justify-between items-center"
-                      >
-                        <div>
-                          <div className="font-semibold text-white flex items-center gap-1">
-                            <CheckCircle2 className="w-3.5 h-3.5 text-[#B8FF57]" />
-                            Added {f.asset}
-                          </div>
-                          <a
-                            href={f.explorerUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="text-[11px] text-zinc-400 hover:text-[#B8FF57] inline-flex items-center gap-0.5"
-                          >
-                            View onchain <ExternalLink className="w-2.5 h-2.5" />
-                          </a>
-                        </div>
-                        <div className="text-right font-display font-bold text-[#B8FF57] tabular-nums">
-                          +₦{Math.round(f.netFundingUsd * ngnPerUsd).toLocaleString()}
-                        </div>
-                      </div>
-                    ))}
-                  </>
-                )}
-              </div>
-            )}
-          </>
-        )}
-
-        <footer className="mt-auto pt-3 border-t border-white/[0.07] flex items-center justify-between text-[11px] text-zinc-500">
-          <span className="inline-flex items-center gap-1.5">
-            <ShieldCheck className="w-3.5 h-3.5 text-[#B8FF57]" />
-            Protected by Spree
-          </span>
-          <a
-            href="https://www.coingecko.com/en/api"
-            target="_blank"
-            rel="noreferrer"
-            className="text-zinc-400 hover:text-[#B8FF57] transition inline-flex items-center gap-0.5 font-medium"
-          >
-            Data provided by CoinGecko
-            <ArrowUpRight className="w-3 h-3" />
-          </a>
-        </footer>
-      </div>
+      <footer className="mt-auto pt-3 border-t border-white/[0.06] flex items-center justify-between text-[11px] text-zinc-500">
+        <span className="inline-flex items-center gap-1.5 font-display font-semibold text-zinc-400">
+          <span className="w-1.5 h-1.5 rounded-full bg-[#B8FF57]" />
+          spree
+        </span>
+        <a
+          href="https://www.coingecko.com/en/api"
+          target="_blank"
+          rel="noreferrer"
+          className="text-zinc-500 hover:text-[#B8FF57] transition inline-flex items-center gap-0.5"
+        >
+          Data provided by CoinGecko
+          <ArrowUpRight className="w-3 h-3" />
+        </a>
+      </footer>
     </aside>
   );
 }

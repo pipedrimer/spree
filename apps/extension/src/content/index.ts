@@ -337,13 +337,11 @@ function mountSpreeTransferOverlay(initial: DetectedNigerianTransfer) {
       if (!settings.userId) {
         body.innerHTML = `
           <div class="card">
-            <div class="row"><span class="muted">Verified Store</span><span class="strong">${lookup.accountName}</span></div>
-            <div class="row"><span class="muted">Bank Account</span><span class="strong mono">${lookup.bankName} · ${lookup.accountNumber}</span></div>
-            <div class="row"><span class="muted">Total Due</span><span class="strong">₦${active.ngnAmount.toLocaleString()}</span></div>
-            <div class="row"><span class="muted">Spree Cost</span><span class="lime">$${quote.usdEquivalent.toFixed(2)} USD</span></div>
+            <div class="row"><span class="muted">Merchant</span><span class="strong">${lookup.accountName}</span></div>
+            <div class="row"><span class="muted">Total</span><span class="strong">₦${active.ngnAmount.toLocaleString()}</span></div>
           </div>
           <div class="status status-warn">
-            Click the <strong>Spree</strong> icon in your Chrome toolbar to create your account in 10 seconds and pay this checkout in one tap.
+            Open <strong>Spree</strong> in Chrome to sign up &amp; pay.
           </div>
           <div class="attr">Data provided by <a href="https://www.coingecko.com/en/api" target="_blank">CoinGecko</a></div>
         `;
@@ -357,25 +355,20 @@ function mountSpreeTransferOverlay(initial: DetectedNigerianTransfer) {
         path: `/api/account/${encodeURIComponent(settings.userId)}`,
       });
 
+      const availableNgn = Math.round(accData.account.availableBalanceUsd * quote.ngnPerUsdRate);
       const isBelowMin = active.ngnAmount < 500;
       const hasBalance = accData.account.availableBalanceUsd >= quote.usdEquivalent;
 
       body.innerHTML = `
         <div class="card">
-          <div class="row"><span class="muted">Recipient</span><span class="strong">${lookup.accountName}</span></div>
-          <div class="row"><span class="muted">Destination</span><span class="strong mono">${lookup.bankName} · ${lookup.accountNumber}</span></div>
-          <div class="row"><span class="muted">Exact Naira</span><span class="strong">₦${active.ngnAmount.toLocaleString()}</span></div>
-          <div class="row"><span class="muted">You Spend</span><span class="lime">$${quote.usdEquivalent.toFixed(2)} USD</span></div>
-          <div class="row"><span class="muted">Live Rate</span><span class="muted">₦${quote.ngnPerUsdRate.toLocaleString()}/$1 · ~${quote.assets.SOL.cryptoAmount.toFixed(4)} SOL</span></div>
+          <div class="row"><span class="muted">Merchant</span><span class="strong">${lookup.accountName}</span></div>
+          <div class="row"><span class="muted">Total</span><span class="strong">₦${active.ngnAmount.toLocaleString()}</span></div>
+          <div class="row"><span class="muted">Balance</span><span class="lime">₦${availableNgn.toLocaleString()}</span></div>
         </div>
-        <div class="card">
-          <div class="row"><span class="muted">Spree Balance</span><span class="strong">$${accData.account.availableBalanceUsd.toFixed(2)}</span></div>
-          <div class="row"><span class="muted">Sender Name</span><span class="strong">${accData.account.fullName}</span></div>
-        </div>
-        ${isBelowMin ? '<div class="status status-err">Minimum transaction amount is ₦500.</div>' : !hasBalance ? '<div class="status status-err">Amount exceeds your available Spree balance.</div>' : ''}
+        ${isBelowMin ? '<div class="status status-err">Min transaction is ₦500.</div>' : !hasBalance ? '<div class="status status-err">Balance too low.</div>' : ''}
         <div id="spree-feedback"></div>
         <button class="btn btn-primary" id="spree-send-transfer" ${isBelowMin || !hasBalance ? 'disabled' : ''}>
-          ${isBelowMin ? 'Minimum Transaction is ₦500' : !hasBalance ? 'Insufficient Spree Balance' : `Pay ₦${active.ngnAmount.toLocaleString()} with Spree`}
+          ${isBelowMin ? 'Min ₦500' : !hasBalance ? 'Balance Too Low' : `Pay ₦${active.ngnAmount.toLocaleString()}`}
         </button>
         <div class="attr">Data provided by <a href="https://www.coingecko.com/en/api" target="_blank">CoinGecko</a></div>
       `;

@@ -5,8 +5,8 @@
 }
 
 body {
-  width: 396px;
-  min-height: 600px;
+  width: 388px;
+  min-height: 580px;
   margin: 0;
   font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   background: #09090b;
@@ -23,14 +23,38 @@ body {
 
 .spree-hero-glow {
   background:
-    radial-gradient(120% 90% at 88% 0%, rgba(184, 255, 87, 0.16) 0%, rgba(184, 255, 87, 0) 58%),
-    radial-gradient(90% 80% at 0% 100%, rgba(52, 211, 153, 0.1) 0%, rgba(52, 211, 153, 0) 60%),
-    linear-gradient(160deg, #16161b 0%, #0f0f12 100%);
+    radial-gradient(120% 90% at 90% 0%, rgba(184, 255, 87, 0.16) 0%, rgba(184, 255, 87, 0) 58%),
+    linear-gradient(160deg, #16161b 0%, #0e0e11 100%);
 }
 
-/* Custom sleek dark scrollbar */
+@keyframes spreeCursorBlink {
+  0%, 49% {
+    opacity: 1;
+  }
+  50%, 100% {
+    opacity: 0;
+  }
+}
+
+.spree-cursor-blink {
+  animation: spreeCursorBlink 1.05s infinite;
+}
+
+@keyframes spreeFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+.spree-float {
+  animation: spreeFloat 3.4s ease-in-out infinite;
+}
+
 ::-webkit-scrollbar {
-  width: 5px;
+  width: 4px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
