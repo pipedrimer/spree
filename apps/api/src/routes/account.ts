@@ -3,6 +3,7 @@ import { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { UserAccountSummary } from '@spree/shared';
 import { LedgerService } from '../services/ledger.js';
+import { HeliusWebhookService } from '../services/helius.js';
 import { NeonAuthService, VerifiedNeonUser } from '../services/neonAuth.js';
 
 interface PendingGoogleHandoff {
@@ -58,7 +59,7 @@ export async function requireAuthenticatedUser(
 
 export function registerAccountRoutes(
   app: FastifyInstance,
-  deps: { ledger: LedgerService; neonAuth: NeonAuthService }
+  deps: { ledger: LedgerService; neonAuth: NeonAuthService; helius?: HeliusWebhookService }
 ) {
   // Google OAuth Step 1 (Browser Tab/Popup): Launches Neon Better Auth Google Sign-In
   app.get('/api/auth/google/start', async (req, reply) => {
@@ -228,6 +229,9 @@ export function registerAccountRoutes(
         email: verified.email,
         authUserId: verified.authUserId,
       });
+      if (isNewUser && deps.helius?.enabled) {
+        void deps.helius.registerAddress(account.depositWalletAddress);
+      }
 
       googleHandoffs.set(parsed.data.state, {
         status: 'ready',
@@ -311,6 +315,9 @@ export function registerAccountRoutes(
         email: verified.email,
         authUserId: verified.authUserId,
       });
+      if (isNewUser && deps.helius?.enabled) {
+        void deps.helius.registerAddress(account.depositWalletAddress);
+      }
       return reply.send({
         account,
         isNewUser,

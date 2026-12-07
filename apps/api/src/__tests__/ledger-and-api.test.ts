@@ -473,4 +473,51 @@ describe('Spree Nigeria — Generated Solana Wallet & Nomba Bank Transfer Engine
     expect(okUser.statusCode).toBe(200);
     expect(okUser.json().account.email).toBe('alice@spree.ng');
   });
+
+  it('validates Helius webhook secret and matches user deposit addresses', async () => {
+    const config = {
+      ...loadConfig(),
+      databaseUrl: '',
+      neonAuthUrl: '',
+      neonAuthJwksUrl: '',
+      sqlitePath: ':memory:',
+      solanaNetwork: 'devnet' as const,
+      heliusWebhookSecret: 'test_helius_secret_xyz',
+      platformFeeBps: 100,
+      platformMinFeeUsd: 0.1,
+    };
+    const ctx = await buildServer({
+      config,
+      coingecko: new StubCoinGeckoService(config),
+      nomba: new LocalNombaSimulatorAdapter(),
+    });
+    closers.push(async () => {
+      await ctx.app.close();
+    });
+
+    const signup = await ctx.app.inject({
+      method: 'POST',
+      url: '/api/auth/signup',
+      payload: { fullName: 'Helius Tester', email: 'helius@spree.ng' },
+    });
+    const addr = signup.json().account.depositWalletAddress as string;
+
+    // 1) Missing/bad auth header -> 401
+    const bad = await ctx.app.inject({
+      method: 'POST',
+      url: '/api/webhooks/helius',
+      payload: [{ tokenTransfers: [{ toUserAccount: addr }] }],
+    });
+    expect(bad.statusCode).toBe(401);
+
+    // 2) Valid Bearer secret -> 200 and matches 1 wallet
+    const ok = await ctx.app.inject({
+      method: 'POST',
+      url: '/api/webhooks/helius',
+      headers: { authorization: 'Bearer test_helius_secret_xyz' },
+      payload: [{ tokenTransfers: [{ toUserAccount: addr }] }],
+    });
+    expect(ok.statusCode).toBe(200);
+    expect(ok.json().matchedWallets).toBe(1);
+  });
 });

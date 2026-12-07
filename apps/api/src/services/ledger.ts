@@ -204,6 +204,14 @@ export class LedgerService {
     return row ?? null;
   }
 
+  async getUserByDepositAddress(depositWalletAddress: string): Promise<UserRow | null> {
+    const row = await this.db.get<UserRow>(
+      'SELECT * FROM users WHERE deposit_wallet_address = ?',
+      [depositWalletAddress.trim()]
+    );
+    return row ?? null;
+  }
+
   async listAllUserRows(): Promise<UserRow[]> {
     return this.db.all<UserRow>('SELECT * FROM users ORDER BY created_at DESC LIMIT 200');
   }

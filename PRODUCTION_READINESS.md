@@ -54,8 +54,8 @@ These core pillars are **not mocks** — they are already wired to live producti
 
 1. **Chrome Web Store Publication**
    - Pay one-time `$5` Chrome Web Store developer registration, upload production zip (`npm run pack:cws`), attach store screenshots & hosted `/privacy.html` (checklist already ready in [CHROME_EXTENSION_LAUNCH.md](./CHROME_EXTENSION_LAUNCH.md)). Review takes **1–3 business days**.
-2. **Instant Deposit Webhooks (Helius / QuickNode)**
-   - Replace 12-second RPC polling with **Helius Enhanced Webhooks** for ~2-second deposit detection and zero RPC throttling at 1,000+ wallets.
+2. ~~**Instant Deposit Webhooks (Helius / QuickNode)**~~ — **DONE!**
+   - Wired **Helius Enhanced Webhooks** (`POST /api/webhooks/helius` with Bearer secret verification + auto-registering every new user's deposit address via Helius REST API) for ~2-second deposit detection, with a gentle 60s safety-net sweep.
 3. **Auto-Swap `SOL → USDC` via Jupiter**
    - Immediately convert deposited volatile `SOL` into `USDC` on sweep so SPREE holds zero directional crypto price risk against Naira obligations.
 4. **Daily Spend Limits & Velocity Controls**

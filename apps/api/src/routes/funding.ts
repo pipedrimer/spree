@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { calculateFundingFee, roundCrypto, roundUsd, SupportedAsset } from '@spree/shared';
 import { AppConfig } from '../config.js';
 import { CoinGeckoService } from '../services/coingecko.js';
+import { HeliusWebhookService } from '../services/helius.js';
 import { LedgerService } from '../services/ledger.js';
 import { NeonAuthService } from '../services/neonAuth.js';
 import { requireAuthenticatedUser } from './account.js';
@@ -22,8 +23,57 @@ export function registerFundingRoutes(
     coingecko: CoinGeckoService;
     ledger: LedgerService;
     neonAuth: NeonAuthService;
+    helius: HeliusWebhookService;
+    onWebhookDepositAddress?: (address: string) => Promise<boolean>;
   }
 ) {
+  // Helius Enhanced Webhook Receiver (instant ~2s deposit detection on Solana Mainnet)
+  app.post('/api/webhooks/helius', async (req, reply) => {
+    if (!deps.helius.verifyAuthHeader(req.headers.authorization)) {
+      return reply.code(401).send({ error: 'Invalid Helius webhook authorization header' });
+    }
+
+    const events = Array.isArray(req.body) ? req.body : req.body ? [req.body] : [];
+    const candidateAddresses = new Set<string>();
+
+    for (const ev of events as Array<{
+      nativeTransfers?: Array<{ toUserAccount?: string }>;
+      tokenTransfers?: Array<{ toUserAccount?: string }>;
+      accountData?: Array<{ account?: string }>;
+    }>) {
+      for (const nt of ev.nativeTransfers ?? []) {
+        if (nt.toUserAccount) candidateAddresses.add(nt.toUserAccount);
+      }
+      for (const tt of ev.tokenTransfers ?? []) {
+        if (tt.toUserAccount) candidateAddresses.add(tt.toUserAccount);
+      }
+      for (const ad of ev.accountData ?? []) {
+        if (ad.account) candidateAddresses.add(ad.account);
+      }
+    }
+
+    const matched: string[] = [];
+    for (const addr of candidateAddresses) {
+      const user = await deps.ledger.getUserByDepositAddress(addr);
+      if (user) {
+        matched.push(addr);
+        if (deps.onWebhookDepositAddress) {
+          void deps.onWebhookDepositAddress(addr).catch((err) => {
+            console.error(
+              `[spree-helius] instant sweep error for ${addr}:`,
+              err instanceof Error ? err.message : err
+            );
+          });
+        }
+      }
+    }
+
+    return reply.send({
+      received: true,
+      eventsCount: events.length,
+      matchedWallets: matched.length,
+    });
+  });
   // Inspect live onchain crypto sitting in the user's generated Solana deposit wallet
   app.get('/api/funding/deposit-check/:userId', async (req, reply) => {
     const params = z.object({ userId: z.string().min(4) }).safeParse(req.params);

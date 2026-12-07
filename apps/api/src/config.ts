@@ -35,6 +35,9 @@ export interface AppConfig {
   coingeckoPlan: 'pro' | 'demo';
   solanaRpcUrl: string;
   solanaNetwork: 'devnet' | 'mainnet-beta';
+  heliusApiKey: string;
+  heliusWebhookUrl: string;
+  heliusWebhookSecret: string;
   fundingVaultAddress: string;
   treasuryWalletAddress: string;
   usdcMint: string;
@@ -54,6 +57,18 @@ export interface AppConfig {
   nombaWebhookSecret: string;
 }
 
+function extractHeliusApiKey(rpcUrl: string): string {
+  try {
+    const u = new URL(rpcUrl);
+    if (u.hostname.includes('helius')) {
+      return u.searchParams.get('api-key')?.trim() ?? '';
+    }
+  } catch {
+    // ignore invalid URL
+  }
+  return '';
+}
+
 export function loadConfig(): AppConfig {
   const plan = process.env.COINGECKO_API_PLAN === 'demo' ? 'demo' : 'pro';
   const rawPayout = (process.env.PAYOUT_PROVIDER ?? 'auto').trim().toLowerCase();
@@ -61,6 +76,9 @@ export function loadConfig(): AppConfig {
     rawPayout === 'paj' || rawPayout === 'nomba' || rawPayout === 'simulator'
       ? rawPayout
       : 'auto';
+  const solanaRpcUrl = process.env.SOLANA_RPC_URL ?? 'https://api.devnet.solana.com';
+  const heliusApiKey =
+    process.env.HELIUS_API_KEY?.trim() || extractHeliusApiKey(solanaRpcUrl);
 
   return {
     port: Number(process.env.PORT ?? 4000),
@@ -78,8 +96,11 @@ export function loadConfig(): AppConfig {
       process.env.WALLET_ENCRYPTION_SECRET?.trim() || 'spree-dev-local-wallet-key-32bytes',
     coingeckoApiKey: process.env.COINGECKO_API_KEY?.trim() ?? '',
     coingeckoPlan: plan,
-    solanaRpcUrl: process.env.SOLANA_RPC_URL ?? 'https://api.devnet.solana.com',
+    solanaRpcUrl,
     solanaNetwork: process.env.SOLANA_NETWORK === 'mainnet-beta' ? 'mainnet-beta' : 'devnet',
+    heliusApiKey,
+    heliusWebhookUrl: process.env.HELIUS_WEBHOOK_URL?.trim() ?? '',
+    heliusWebhookSecret: process.env.HELIUS_WEBHOOK_SECRET?.trim() ?? '',
     fundingVaultAddress: resolveValidSolanaAddress(
       process.env.SPREE_FUNDING_VAULT_ADDRESS,
       'spree-devnet-funding-vault-v1'

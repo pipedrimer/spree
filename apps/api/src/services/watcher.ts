@@ -69,87 +69,109 @@ export class BackgroundWatcher {
     }
   }
 
-  private async scanUserDeposits(): Promise<void> {
-    const users = await this.ledger.listAllUserRows();
-    if (users.length === 0) return;
+  async scanDepositAddress(depositAddress: string): Promise<boolean> {
+    const user = await this.ledger.getUserByDepositAddress(depositAddress);
+    if (!user) return false;
+    const prices = await this.fetchLivePrices();
+    if (!prices) return false;
+    await this.scanSingleUser(user, prices);
+    return true;
+  }
 
-    let prices: { sol: number; usdc: number; usdt: number };
+  private async fetchLivePrices(): Promise<{ sol: number; usdc: number; usdt: number } | null> {
     try {
       const { data } = await this.coingecko.getSimplePrices();
-      prices = {
+      return {
         sol: Number(data.solana?.usd ?? 180),
         usdc: Number(data['usd-coin']?.usd ?? 1),
         usdt: Number(data.tether?.usd ?? 1),
       };
     } catch {
-      return;
+      return null;
     }
+  }
+
+  private async scanUserDeposits(): Promise<void> {
+    const users = await this.ledger.listAllUserRows();
+    if (users.length === 0) return;
+
+    const prices = await this.fetchLivePrices();
+    if (!prices) return;
 
     for (const user of users) {
-      if (this.activeSweeps.has(user.id)) continue;
-      this.activeSweeps.add(user.id);
-      try {
-        const balances = await fetchDevnetWalletBalances(
-          this.config,
-          user.deposit_wallet_address
+      await this.scanSingleUser(user, prices);
+    }
+  }
+
+  private async scanSingleUser(
+    user: {
+      id: string;
+      email: string;
+      deposit_wallet_address: string;
+      deposit_secret_encrypted: string;
+    },
+    prices: { sol: number; usdc: number; usdt: number }
+  ): Promise<void> {
+    if (this.activeSweeps.has(user.id)) return;
+    this.activeSweeps.add(user.id);
+    try {
+      const balances = await fetchDevnetWalletBalances(this.config, user.deposit_wallet_address);
+
+      const candidates: Array<{ asset: SupportedAsset; amount: number; priceUsd: number }> = [
+        { asset: 'USDC', amount: balances.usdc, priceUsd: prices.usdc },
+        { asset: 'USDT', amount: balances.usdt, priceUsd: prices.usdt },
+        { asset: 'SOL', amount: balances.sol, priceUsd: prices.sol },
+      ];
+
+      for (const item of candidates) {
+        if (item.amount <= 0) continue;
+        // If no hot wallet sponsors SOL gas, leave tiny 0.00002 SOL tx fee buffer
+        const sweepableAmount =
+          item.asset === 'SOL' && !this.config.hotWalletSecret
+            ? Math.max(0, item.amount - 0.00002)
+            : item.amount;
+
+        const grossUsd = roundUsd(sweepableAmount * item.priceUsd);
+        if (grossUsd < MIN_DEPOSIT_USD) continue;
+
+        const { netFundingUsd, platformFeeUsd } = this.computeNetFromGrossUsd(grossUsd);
+        if (netFundingUsd <= 0) continue;
+
+        const feeCrypto = roundCrypto(platformFeeUsd / item.priceUsd, 6);
+        const netCrypto = roundCrypto(Math.max(0, sweepableAmount - feeCrypto), 6);
+        if (netCrypto <= 0) continue;
+
+        console.log(
+          `[spree-watcher] detected ${item.amount} ${item.asset} ($${grossUsd}) in ${user.email}'s wallet — auto-sweeping...`
         );
 
-        const candidates: Array<{ asset: SupportedAsset; amount: number; priceUsd: number }> = [
-          { asset: 'USDC', amount: balances.usdc, priceUsd: prices.usdc },
-          { asset: 'USDT', amount: balances.usdt, priceUsd: prices.usdt },
-          { asset: 'SOL', amount: balances.sol, priceUsd: prices.sol },
-        ];
+        const swept = await sweepGeneratedWalletSplit(this.config, {
+          encryptedSecretKey: user.deposit_secret_encrypted,
+          asset: item.asset,
+          netCryptoAmount: netCrypto,
+          feeCryptoAmount: feeCrypto,
+        });
 
-        for (const item of candidates) {
-          if (item.amount <= 0) continue;
-          // If no hot wallet sponsors SOL gas, leave tiny 0.00001 SOL tx fee buffer
-          const sweepableAmount =
-            item.asset === 'SOL' && !this.config.hotWalletSecret
-              ? Math.max(0, item.amount - 0.00002)
-              : item.amount;
+        await this.ledger.recordConfirmedDeposit({
+          userId: user.id,
+          asset: item.asset,
+          netFundingUsd,
+          assetPriceUsd: item.priceUsd,
+          depositSignature: swept.signature,
+          explorerUrl: swept.explorerUrl,
+        });
 
-          const grossUsd = roundUsd(sweepableAmount * item.priceUsd);
-          if (grossUsd < MIN_DEPOSIT_USD) continue;
-
-          const { netFundingUsd, platformFeeUsd } = this.computeNetFromGrossUsd(grossUsd);
-          if (netFundingUsd <= 0) continue;
-
-          const feeCrypto = roundCrypto(platformFeeUsd / item.priceUsd, 6);
-          const netCrypto = roundCrypto(Math.max(0, sweepableAmount - feeCrypto), 6);
-          if (netCrypto <= 0) continue;
-
-          console.log(
-            `[spree-watcher] detected ${item.amount} ${item.asset} ($${grossUsd}) in ${user.email}'s wallet — auto-sweeping...`
-          );
-
-          const swept = await sweepGeneratedWalletSplit(this.config, {
-            encryptedSecretKey: user.deposit_secret_encrypted,
-            asset: item.asset,
-            netCryptoAmount: netCrypto,
-            feeCryptoAmount: feeCrypto,
-          });
-
-          await this.ledger.recordConfirmedDeposit({
-            userId: user.id,
-            asset: item.asset,
-            netFundingUsd,
-            assetPriceUsd: item.priceUsd,
-            depositSignature: swept.signature,
-            explorerUrl: swept.explorerUrl,
-          });
-
-          console.log(
-            `[spree-watcher] auto-credited $${netFundingUsd.toFixed(2)} (+$${platformFeeUsd.toFixed(2)} fee) to ${user.email} | tx=${swept.signature}`
-          );
-        }
-      } catch (err) {
-        console.error(
-          `[spree-watcher] sweep error for ${user.email}:`,
-          err instanceof Error ? err.message : err
+        console.log(
+          `[spree-watcher] auto-credited $${netFundingUsd.toFixed(2)} (+$${platformFeeUsd.toFixed(2)} fee) to ${user.email} | tx=${swept.signature}`
         );
-      } finally {
-        this.activeSweeps.delete(user.id);
       }
+    } catch (err) {
+      console.error(
+        `[spree-watcher] sweep error for ${user.email}:`,
+        err instanceof Error ? err.message : err
+      );
+    } finally {
+      this.activeSweeps.delete(user.id);
     }
   }
 

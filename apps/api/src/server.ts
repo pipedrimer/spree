@@ -3,10 +3,12 @@ import cors from '@fastify/cors';
 import { AppConfig, loadConfig } from './config.js';
 import { openDatabase } from './db.js';
 import { CoinGeckoService } from './services/coingecko.js';
+import { HeliusWebhookService } from './services/helius.js';
 import { createNombaAdapter, LocalNombaSimulatorAdapter, NombaTransferAdapter } from './services/nomba.js';
 import { PajCashAdapter } from './services/paj.js';
 import { LedgerService } from './services/ledger.js';
 import { NeonAuthService } from './services/neonAuth.js';
+import { BackgroundWatcher } from './services/watcher.js';
 import { registerMarketRoutes } from './routes/market.js';
 import { registerAccountRoutes } from './routes/account.js';
 import { registerFundingRoutes } from './routes/funding.js';
@@ -46,6 +48,8 @@ export async function buildServer(overrides: BuildServerOverrides = {}) {
 
   const ledger = new LedgerService(db, config, payoutAdapter);
   const neonAuth = overrides.neonAuth ?? new NeonAuthService(config);
+  const helius = new HeliusWebhookService(config);
+  const watcher = new BackgroundWatcher(config, coingecko, ledger, paj);
 
   const app = Fastify({ logger: false });
   await app.register(cors, {
@@ -62,6 +66,7 @@ export async function buildServer(overrides: BuildServerOverrides = {}) {
     authProvider: neonAuth.enabled ? 'neon-better-auth' : 'local-dev',
     market: 'Nigeria (NGN Bank Transfers via PAJ Cash / Nomba)',
     solanaNetwork: config.solanaNetwork,
+    heliusWebhook: helius.status,
     nombaProvider: payoutAdapter.providerName,
     pajOperator: paj ? await paj.getOperatorStatus() : null,
     coingeckoPlan: config.coingeckoApiKey ? config.coingeckoPlan : 'public-demo',
@@ -76,13 +81,21 @@ export async function buildServer(overrides: BuildServerOverrides = {}) {
   }));
 
   registerMarketRoutes(app, { coingecko, ledger, neonAuth });
-  registerAccountRoutes(app, { ledger, neonAuth });
-  registerFundingRoutes(app, { config, coingecko, ledger, neonAuth });
+  registerAccountRoutes(app, { ledger, neonAuth, helius });
+  registerFundingRoutes(app, {
+    config,
+    coingecko,
+    ledger,
+    neonAuth,
+    helius,
+    onWebhookDepositAddress: (addr) => watcher.scanDepositAddress(addr),
+  });
   registerTransferRoutes(app, { coingecko, ledger, nomba: payoutAdapter, paj, neonAuth });
 
   app.addHook('onClose', async () => {
+    watcher.stop();
     await db.close();
   });
 
-  return { app, db, ledger, coingecko, nomba: payoutAdapter, paj, neonAuth, config };
+  return { app, db, ledger, coingecko, nomba: payoutAdapter, paj, neonAuth, helius, watcher, config };
 }
