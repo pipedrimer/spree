@@ -426,8 +426,12 @@ export function SpreePanel({ target, onTransferOutcome }: SpreePanelProps) {
               {health
                 ? `${health.solanaNetwork} · ${
                     health.nombaProvider === 'local-nomba-simulator'
-                      ? 'Nomba Sandbox Simulator'
-                      : health.nombaProvider
+                      ? 'Sandbox Simulator'
+                      : health.nombaProvider === 'paj-staging'
+                        ? 'PAJ Cash (Staging)'
+                        : health.nombaProvider === 'paj-production'
+                          ? 'PAJ Cash (Live)'
+                          : health.nombaProvider
                   }`
                 : 'Connecting to Spree API...'}
             </div>

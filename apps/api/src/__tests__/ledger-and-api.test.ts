@@ -268,5 +268,33 @@ describe('Spree Nigeria — Generated Solana Wallet & Nomba Bank Transfer Engine
     });
     expect(dupWebhook.json().alreadyFinalized).toBe(true);
     expect(dupWebhook.json().account.availableBalanceUsd).toBe(100);
+
+    // 3) PAJ Cash webhook (`COMPLETED`) settles pending transfer via nomba_order_id
+    const pajPending = await app.inject({
+      method: 'POST',
+      url: '/api/transfers/send',
+      payload: {
+        userId,
+        merchantName: 'Kanso Lagos',
+        channel: 'paystack',
+        bankCode: '100039',
+        accountNumber: '0000000203',
+        ngnAmount: 16_000,
+        simulatePending: true,
+      },
+    });
+    const orderId = pajPending.json().transfer.nombaOrderId as string;
+    expect(pajPending.json().account.availableBalanceUsd).toBe(90);
+    expect(pajPending.json().account.reservedBalanceUsd).toBe(10);
+
+    const pajComplete = await app.inject({
+      method: 'POST',
+      url: '/api/webhooks/paj',
+      payload: { id: orderId, status: 'COMPLETED', transactionType: 'OFF_RAMP' },
+    });
+    expect(pajComplete.statusCode).toBe(200);
+    expect(pajComplete.json().transfer.status).toBe('TRANSFER_SUCCESS');
+    expect(pajComplete.json().account.availableBalanceUsd).toBe(90);
+    expect(pajComplete.json().account.reservedBalanceUsd).toBe(0);
   });
 });

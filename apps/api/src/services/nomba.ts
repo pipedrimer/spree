@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { BankAccountLookupResult, NigerianBank } from '@spree/shared';
+import { BankAccountLookupResult, NigerianBank, PayoutProviderName } from '@spree/shared';
 import { AppConfig } from '../config.js';
 
 export const NIGERIAN_FALLBACK_BANKS: NigerianBank[] = [
@@ -38,12 +38,12 @@ export interface NombaPayoutRequest {
 export interface NombaPayoutResult {
   status: 'TRANSFER_SUCCESS' | 'TRANSFER_PENDING' | 'TRANSFER_FAILED' | 'TRANSFER_REFUNDED';
   nombaOrderId: string | null;
-  provider: 'nomba-live' | 'nomba-sandbox' | 'local-nomba-simulator';
+  provider: PayoutProviderName;
   message: string;
 }
 
 export interface NombaTransferAdapter {
-  readonly providerName: 'nomba-live' | 'nomba-sandbox' | 'local-nomba-simulator';
+  readonly providerName: PayoutProviderName;
   listBanks(): Promise<NigerianBank[]>;
   resolveBankCode(bankNameOrCode: string): Promise<NigerianBank>;
   lookupBankAccount(input: {

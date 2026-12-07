@@ -4,6 +4,7 @@ import { PaymentChannel } from '@spree/shared';
 import { CoinGeckoService } from '../services/coingecko.js';
 import { LedgerService } from '../services/ledger.js';
 import { NombaTransferAdapter } from '../services/nomba.js';
+import { PajCashAdapter } from '../services/paj.js';
 
 const channelEnum = z.enum([
   'paystack',
@@ -22,8 +23,95 @@ export function registerTransferRoutes(
     coingecko: CoinGeckoService;
     ledger: LedgerService;
     nomba: NombaTransferAdapter;
+    paj: PajCashAdapter | null;
   }
 ) {
+  // PAJ Cash Operator Session Setup (verify 1 email OTP once so shoppers see 0 OTPs)
+  app.get('/api/paj/status', async (_req, reply) => {
+    if (!deps.paj) {
+      return reply.send({ configured: false, activeProvider: deps.nomba.providerName });
+    }
+    return reply.send({
+      ...deps.paj.getOperatorStatus(),
+      activeProvider: deps.nomba.providerName,
+    });
+  });
+
+  app.post('/api/paj/initiate-otp', async (req, reply) => {
+    if (!deps.paj) {
+      return reply.code(400).send({ error: 'PAJ_API_KEY is not configured in .env' });
+    }
+    const body = (req.body ?? {}) as { email?: string };
+    try {
+      const result = await deps.paj.initiateOperatorOtp(body.email);
+      return reply.send(result);
+    } catch (err) {
+      return reply.code(400).send({
+        error: err instanceof Error ? err.message : 'Unable to send PAJ operator OTP',
+      });
+    }
+  });
+
+  app.post('/api/paj/verify-otp', async (req, reply) => {
+    if (!deps.paj) {
+      return reply.code(400).send({ error: 'PAJ_API_KEY is not configured in .env' });
+    }
+    const schema = z.object({
+      otp: z.string().min(4).max(12),
+      email: z.string().email().optional(),
+    });
+    const parsed = schema.safeParse(req.body);
+    if (!parsed.success) {
+      return reply.code(400).send({ error: parsed.error.issues[0]?.message ?? 'Invalid OTP' });
+    }
+    try {
+      const status = await deps.paj.verifyOperatorOtp(parsed.data.otp, parsed.data.email);
+      return reply.send({ ok: true, status });
+    } catch (err) {
+      return reply.code(400).send({
+        error: err instanceof Error ? err.message : 'PAJ OTP verification failed',
+      });
+    }
+  });
+
+  // PAJ Cash Offramp Webhook (`INIT` | `PAID` | `COMPLETED` | `FAILED`)
+  app.post('/api/webhooks/paj', async (req, reply) => {
+    const body = (req.body ?? {}) as {
+      id?: string;
+      status?: string;
+      transactionType?: string;
+      error_message?: string;
+    };
+    const status = (body.status || '').toUpperCase();
+    if (!body.id) {
+      return reply.code(400).send({ error: 'Missing PAJ order id in webhook payload' });
+    }
+    if (body.transactionType && body.transactionType !== 'OFF_RAMP') {
+      return reply.send({ ignored: true });
+    }
+    if (status === 'INIT' || status === 'PAID' || status === 'PROCESSING') {
+      return reply.send({ received: true, status, pending: true });
+    }
+    if (status !== 'COMPLETED' && status !== 'FAILED' && status !== 'ERROR') {
+      return reply.code(400).send({ error: `Unsupported PAJ webhook status: ${body.status}` });
+    }
+
+    try {
+      const result = deps.ledger.reconcileNombaWebhook({
+        nombaTxRef: body.id,
+        eventType: status === 'COMPLETED' ? 'payout_success' : 'payout_refund',
+        reason:
+          status === 'COMPLETED'
+            ? undefined
+            : body.error_message || 'PAJ Cash offramp failed — USD balance restored automatically',
+      });
+      return reply.send({ received: true, ...result });
+    } catch (err) {
+      return reply.code(404).send({
+        error: err instanceof Error ? err.message : 'PAJ webhook reconciliation failed',
+      });
+    }
+  });
   // List all supported Nigerian banks from Nomba
   app.get('/api/banks', async (_req, reply) => {
     const banks = await deps.nomba.listBanks();

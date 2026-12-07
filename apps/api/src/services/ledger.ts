@@ -6,6 +6,7 @@ import {
   FundingRecord,
   FundingStatus,
   PaymentChannel,
+  PayoutProviderName,
   roundCrypto,
   roundUsd,
   SupportedAsset,
@@ -65,7 +66,7 @@ interface TransferRow {
   status: TransferStatus;
   nomba_tx_ref: string;
   nomba_order_id: string | null;
-  nomba_provider: 'nomba-live' | 'nomba-sandbox' | 'local-nomba-simulator';
+  nomba_provider: PayoutProviderName;
   sender_name: string;
   narration: string;
   failure_reason: string | null;
@@ -537,11 +538,11 @@ export class LedgerService {
     reason?: string;
   }): { transfer: BankTransferRecord; account: UserAccountSummary; alreadyFinalized: boolean } {
     const row = this.db
-      .prepare('SELECT * FROM bank_transfers WHERE nomba_tx_ref = ?')
-      .get(input.nombaTxRef) as unknown as TransferRow | undefined;
+      .prepare('SELECT * FROM bank_transfers WHERE nomba_tx_ref = ? OR nomba_order_id = ?')
+      .get(input.nombaTxRef, input.nombaTxRef) as unknown as TransferRow | undefined;
 
     if (!row) {
-      throw new Error(`No Spree transfer found for Nomba reference ${input.nombaTxRef}.`);
+      throw new Error(`No Spree transfer found for payout reference ${input.nombaTxRef}.`);
     }
 
     if (row.status === 'TRANSFER_SUCCESS' && input.eventType === 'payout_success') {

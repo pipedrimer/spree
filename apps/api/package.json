@@ -13,8 +13,10 @@
     "@solana/spl-token": "^0.4.12",
     "@solana/web3.js": "^1.98.0",
     "@spree/shared": "*",
+    "bs58": "^4.0.1",
     "dotenv": "^16.4.7",
     "fastify": "^5.2.1",
+    "paj_ramp": "^1.5.4",
     "zod": "^3.24.2"
   },
   "devDependencies": {

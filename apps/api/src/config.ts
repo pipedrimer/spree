@@ -38,6 +38,12 @@ export interface AppConfig {
   usdtMint: string;
   platformFeeBps: number;
   platformMinFeeUsd: number;
+  payoutProvider: 'auto' | 'paj' | 'nomba' | 'simulator';
+  pajEnv: 'staging' | 'production';
+  pajApiKey: string;
+  pajOperatorEmail: string;
+  pajWebhookUrl: string;
+  hotWalletSecret: string;
   nombaEnv: 'sandbox' | 'live';
   nombaClientId: string;
   nombaClientSecret: string;
@@ -47,6 +53,12 @@ export interface AppConfig {
 
 export function loadConfig(): AppConfig {
   const plan = process.env.COINGECKO_API_PLAN === 'demo' ? 'demo' : 'pro';
+  const rawPayout = (process.env.PAYOUT_PROVIDER ?? 'auto').trim().toLowerCase();
+  const payoutProvider: AppConfig['payoutProvider'] =
+    rawPayout === 'paj' || rawPayout === 'nomba' || rawPayout === 'simulator'
+      ? rawPayout
+      : 'auto';
+
   return {
     port: Number(process.env.PORT ?? 4000),
     host: process.env.HOST ?? '0.0.0.0',
@@ -72,6 +84,13 @@ export function loadConfig(): AppConfig {
       process.env.SOLANA_USDT_MINT ?? 'EJwZgeZrdC8TXTQbQBoL6bfuAnFUUy1PVCMB4DYPzVaS',
     platformFeeBps: Number(process.env.PLATFORM_FEE_BPS ?? 50),
     platformMinFeeUsd: Number(process.env.PLATFORM_MIN_FEE_USD ?? 0.1),
+    payoutProvider,
+    pajEnv: process.env.PAJ_ENV === 'production' ? 'production' : 'staging',
+    pajApiKey: process.env.PAJ_API_KEY?.trim() ?? '',
+    pajOperatorEmail: process.env.PAJ_OPERATOR_EMAIL?.trim() ?? '',
+    pajWebhookUrl:
+      process.env.PAJ_WEBHOOK_URL?.trim() || 'http://localhost:4000/api/webhooks/paj',
+    hotWalletSecret: process.env.SPREE_HOT_WALLET_SECRET?.trim() ?? '',
     nombaEnv: process.env.NOMBA_ENV === 'live' ? 'live' : 'sandbox',
     nombaClientId: process.env.NOMBA_CLIENT_ID?.trim() ?? '',
     nombaClientSecret: process.env.NOMBA_CLIENT_SECRET?.trim() ?? '',

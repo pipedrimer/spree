@@ -42,7 +42,15 @@ All market data runs server-side in `apps/api/src/services/coingecko.ts` (API ke
 
 ---
 
-## Nomba Bank Transfer Integration (`apps/api/src/services/nomba.ts`)
+## Payout Rail Integrations (`PAJ Cash` + `Nomba` + Local Simulator)
+
+Spree supports pluggable Nigerian NGN payout adapters (`PAYOUT_PROVIDER=auto | paj | nomba | simulator`):
+
+### 1. PAJ Cash (`apps/api/src/services/paj.ts` — Solana-native, No CAC Required)
+- Uses `paj_ramp` with a **Single Operator Email OTP Session** stored in SQLite (`POST /api/paj/initiate-otp` → `POST /api/paj/verify-otp`) so shoppers never see an OTP.
+- Live Nigerian bank list (`getBanks`), live NUBAN verification (`resolveBankAccount`), exact NGN `createOfframpOrder({ fiatAmount, currency: NGN, chain: SOLANA })`, automatic hot-wallet USDC fulfillment (`SPREE_HOT_WALLET_SECRET`), and webhook reconciliation (`POST /api/webhooks/paj`).
+
+### 2. Nomba Bank Transfer API (`apps/api/src/services/nomba.ts`)
 
 Implements Nomba's official 3-step transfer & webhook architecture (`https://developer.nomba.com`):
 1. **OAuth 2.0 Token Issue:** `POST /v1/auth/token/issue` (`client_credentials` + `accountId` header)

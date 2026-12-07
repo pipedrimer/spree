@@ -82,6 +82,16 @@ export function openDatabase(sqlitePath: string): DatabaseSync {
       created_at TEXT NOT NULL,
       FOREIGN KEY (user_id) REFERENCES users(id)
     );
+
+    CREATE TABLE IF NOT EXISTS paj_operator_sessions (
+      id TEXT PRIMARY KEY,
+      email TEXT NOT NULL,
+      env TEXT NOT NULL,
+      session_token TEXT NOT NULL,
+      expires_at TEXT NOT NULL,
+      is_active INTEGER NOT NULL DEFAULT 1,
+      created_at TEXT NOT NULL
+    );
   `);
 
   return db;

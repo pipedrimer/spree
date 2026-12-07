@@ -7,6 +7,7 @@ import type {
   FundingRecord,
   NigerianBank,
   PaymentChannel,
+  PayoutProviderName,
   ReceiptThenVsNow,
   SupportedAsset,
   UserAccountSummary,
@@ -30,7 +31,7 @@ export interface HealthInfo {
   status: string;
   market: string;
   solanaNetwork: string;
-  nombaProvider: 'nomba-live' | 'nomba-sandbox' | 'local-nomba-simulator';
+  nombaProvider: PayoutProviderName;
   coingeckoPlan: string;
   platformFeeBps: number;
   platformMinFeeUsd: number;

@@ -68,13 +68,20 @@ export interface NigerianBank {
   aliases?: string[];
 }
 
+export type PayoutProviderName =
+  | 'paj-production'
+  | 'paj-staging'
+  | 'nomba-live'
+  | 'nomba-sandbox'
+  | 'local-nomba-simulator';
+
 export interface BankAccountLookupResult {
   accountNumber: string;
   bankCode: string;
   bankName: string;
   accountName: string;
   verified: boolean;
-  provider: 'nomba-live' | 'nomba-sandbox' | 'local-nomba-simulator';
+  provider: PayoutProviderName;
 }
 
 export interface FeeBreakdown {
@@ -192,7 +199,7 @@ export interface UserAccountSummary {
   reservedBalanceUsd: number;
   totalFundedUsd: number;
   totalPlatformFeesPaidUsd: number;
-  nombaProvider: 'nomba-live' | 'nomba-sandbox' | 'local-nomba-simulator';
+  nombaProvider: PayoutProviderName;
   createdAt: string;
 }
 
@@ -214,7 +221,7 @@ export interface BankTransferRecord {
   status: TransferStatus;
   nombaTxRef: string;
   nombaOrderId: string | null;
-  nombaProvider: 'nomba-live' | 'nomba-sandbox' | 'local-nomba-simulator';
+  nombaProvider: PayoutProviderName;
   senderName: string;
   narration: string;
   failureReason: string | null;

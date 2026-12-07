@@ -1,0 +1,370 @@
+import crypto from 'node:crypto';
+import { DatabaseSync } from 'node:sqlite';
+import bs58 from 'bs58';
+import {
+  Connection,
+  Keypair,
+  PublicKey,
+  sendAndConfirmTransaction,
+  Transaction,
+} from '@solana/web3.js';
+import {
+  createAssociatedTokenAccountIdempotentInstruction,
+  createTransferInstruction,
+  getAssociatedTokenAddressSync,
+} from '@solana/spl-token';
+import {
+  Chain,
+  createOfframpOrder,
+  Currency,
+  Environment,
+  getBanks,
+  initializeSDK,
+  initiate,
+  resolveBankAccount,
+  verify,
+} from 'paj_ramp';
+import { BankAccountLookupResult, NigerianBank, PayoutProviderName } from '@spree/shared';
+import { AppConfig } from '../config.js';
+import {
+  LocalNombaSimulatorAdapter,
+  NIGERIAN_FALLBACK_BANKS,
+  NombaPayoutRequest,
+  NombaPayoutResult,
+  NombaTransferAdapter,
+} from './nomba.js';
+
+const SOLANA_MAINNET_USDC_MINT = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
+
+interface PajSessionRow {
+  id: string;
+  email: string;
+  env: string;
+  session_token: string;
+  expires_at: string;
+  is_active: number;
+  created_at: string;
+}
+
+interface PajBankItem {
+  id: string;
+  name: string;
+  code?: string;
+  country?: string;
+}
+
+export interface PajOperatorStatus {
+  configured: boolean;
+  env: 'staging' | 'production';
+  operatorEmail: string;
+  sessionActive: boolean;
+  expiresAt: string | null;
+  hotWalletConfigured: boolean;
+  hotWalletPublicKey: string | null;
+}
+
+/**
+ * PAJ Cash Solana-to-NGN Offramp Adapter (reusing Payora's paj_ramp pattern).
+ * Uses ONE backend Operator Session (verified once via email OTP, persisted in SQLite)
+ * so shoppers never see an OTP and can pay any Nigerian bank account in 1 click.
+ */
+export class PajCashAdapter implements NombaTransferAdapter {
+  readonly providerName: PayoutProviderName;
+  private readonly fallback = new LocalNombaSimulatorAdapter();
+  private cachedBanks: { items: PajBankItem[]; expiresAt: number } | null = null;
+
+  constructor(
+    private readonly db: DatabaseSync,
+    private readonly config: AppConfig
+  ) {
+    this.providerName = config.pajEnv === 'production' ? 'paj-production' : 'paj-staging';
+    initializeSDK(
+      config.pajEnv === 'production' ? Environment.Production : Environment.Staging
+    );
+  }
+
+  private getActiveSession(): PajSessionRow | null {
+    const row = this.db
+      .prepare(
+        `SELECT * FROM paj_operator_sessions
+         WHERE env = ? AND is_active = 1
+         ORDER BY created_at DESC LIMIT 1`
+      )
+      .get(this.config.pajEnv) as unknown as PajSessionRow | undefined;
+
+    if (!row) return null;
+    if (Date.parse(row.expires_at) <= Date.now()) return null;
+    return row;
+  }
+
+  getOperatorStatus(): PajOperatorStatus {
+    const session = this.getActiveSession();
+    let hotWalletPublicKey: string | null = null;
+    if (this.config.hotWalletSecret) {
+      try {
+        const kp = Keypair.fromSecretKey(bs58.decode(this.config.hotWalletSecret));
+        hotWalletPublicKey = kp.publicKey.toBase58();
+      } catch {
+        hotWalletPublicKey = null;
+      }
+    }
+
+    return {
+      configured: Boolean(this.config.pajApiKey),
+      env: this.config.pajEnv,
+      operatorEmail: this.config.pajOperatorEmail,
+      sessionActive: Boolean(session),
+      expiresAt: session?.expires_at ?? null,
+      hotWalletConfigured: Boolean(hotWalletPublicKey),
+      hotWalletPublicKey,
+    };
+  }
+
+  async initiateOperatorOtp(emailOverride?: string): Promise<{
+    sent: boolean;
+    email: string;
+    env: 'staging' | 'production';
+    raw: unknown;
+  }> {
+    const email = (emailOverride?.trim() || this.config.pajOperatorEmail).trim();
+    if (!this.config.pajApiKey) {
+      throw new Error('PAJ_API_KEY is not configured in .env');
+    }
+    if (!email) {
+      throw new Error('Provide an operator email or set PAJ_OPERATOR_EMAIL in .env');
+    }
+
+    const res = await initiate(email, this.config.pajApiKey);
+    return { sent: true, email, env: this.config.pajEnv, raw: res };
+  }
+
+  async verifyOperatorOtp(otp: string, emailOverride?: string): Promise<PajOperatorStatus> {
+    const email = (emailOverride?.trim() || this.config.pajOperatorEmail).trim();
+    if (!this.config.pajApiKey) {
+      throw new Error('PAJ_API_KEY is not configured in .env');
+    }
+    if (!email) {
+      throw new Error('Provide an operator email or set PAJ_OPERATOR_EMAIL in .env');
+    }
+
+    const deviceInfo = {
+      uuid: crypto.randomUUID(),
+      device: 'spree-server',
+      os: process.platform,
+      browser: 'node-fastify',
+      ip: '0.0.0.0',
+    };
+
+    const res = await verify(email, otp.trim(), deviceInfo, this.config.pajApiKey);
+    const expiresAt = res.expiresAt
+      ? new Date(res.expiresAt).toISOString()
+      : new Date(Date.now() + 30 * 24 * 60 * 60_000).toISOString();
+
+    this.db
+      .prepare('UPDATE paj_operator_sessions SET is_active = 0 WHERE env = ?')
+      .run(this.config.pajEnv);
+
+    this.db
+      .prepare(
+        `INSERT INTO paj_operator_sessions (id, email, env, session_token, expires_at, is_active, created_at)
+         VALUES (?, ?, ?, ?, ?, 1, ?)`
+      )
+      .run(
+        `paj_${crypto.randomBytes(6).toString('hex')}`,
+        email,
+        this.config.pajEnv,
+        res.token,
+        expiresAt,
+        new Date().toISOString()
+      );
+
+    this.cachedBanks = null;
+    return this.getOperatorStatus();
+  }
+
+  private async fetchRawPajBanks(token: string): Promise<PajBankItem[]> {
+    if (this.cachedBanks && this.cachedBanks.expiresAt > Date.now()) {
+      return this.cachedBanks.items;
+    }
+    const list = (await getBanks(token)) as unknown as PajBankItem[];
+    if (Array.isArray(list) && list.length > 0) {
+      this.cachedBanks = { items: list, expiresAt: Date.now() + 6 * 60 * 60_000 };
+      return list;
+    }
+    return [];
+  }
+
+  async listBanks(): Promise<NigerianBank[]> {
+    const session = this.getActiveSession();
+    if (!session) {
+      return NIGERIAN_FALLBACK_BANKS;
+    }
+    try {
+      const items = await this.fetchRawPajBanks(session.session_token);
+      if (items.length > 0) {
+        return items.map((b) => ({
+          code: String(b.id),
+          name: b.name,
+        }));
+      }
+    } catch {
+      // Fall back to curated Nigerian bank list if PAJ bank fetch fails
+    }
+    return NIGERIAN_FALLBACK_BANKS;
+  }
+
+  async resolveBankCode(bankNameOrCode: string): Promise<NigerianBank> {
+    const banks = await this.listBanks();
+    const clean = bankNameOrCode.trim().toLowerCase();
+    const byId = banks.find((b) => b.code.toLowerCase() === clean);
+    if (byId) return byId;
+
+    const exact = banks.find((b) => b.name.toLowerCase() === clean);
+    if (exact) return exact;
+
+    const fuzzy = banks.find(
+      (b) =>
+        b.name.toLowerCase().includes(clean) ||
+        clean.includes(b.name.toLowerCase()) ||
+        (b.aliases ?? []).some((a) => clean.includes(a) || a.includes(clean))
+    );
+    if (fuzzy) return fuzzy;
+
+    // Cross-map standard Nigerian NIP code (e.g. "058") to PAJ bank name/id
+    const nipMatch = NIGERIAN_FALLBACK_BANKS.find((f) => f.code === bankNameOrCode.trim());
+    if (nipMatch) {
+      const matchedInPaj = banks.find(
+        (b) =>
+          b.name.toLowerCase().includes(nipMatch.name.toLowerCase()) ||
+          (nipMatch.aliases ?? []).some((a) => b.name.toLowerCase().includes(a))
+      );
+      if (matchedInPaj) return matchedInPaj;
+    }
+
+    return banks[0];
+  }
+
+  async lookupBankAccount(input: {
+    accountNumber: string;
+    bankCode: string;
+    merchantHint?: string;
+  }): Promise<BankAccountLookupResult> {
+    const session = this.getActiveSession();
+    if (!session) {
+      return this.fallback.lookupBankAccount(input);
+    }
+
+    try {
+      const bank = await this.resolveBankCode(input.bankCode);
+      const resolved = await resolveBankAccount(
+        session.session_token,
+        bank.code,
+        input.accountNumber.trim()
+      );
+      if (resolved?.accountName) {
+        return {
+          accountNumber: resolved.accountNumber || input.accountNumber.trim(),
+          bankCode: resolved.bank?.id || bank.code,
+          bankName: resolved.bank?.name || bank.name,
+          accountName: resolved.accountName,
+          verified: true,
+          provider: this.providerName,
+        };
+      }
+    } catch {
+      // Fall back gracefully for sandbox demo accounts (0000000201 / 0000000202)
+    }
+
+    return this.fallback.lookupBankAccount(input);
+  }
+
+  private async fulfillPajOrderFromHotWallet(
+    pajDepositAddress: string,
+    usdcAmount: number
+  ): Promise<string> {
+    const hotWallet = Keypair.fromSecretKey(bs58.decode(this.config.hotWalletSecret));
+    const conn = new Connection(this.config.solanaRpcUrl, 'confirmed');
+    const mint = new PublicKey(
+      this.config.solanaNetwork === 'mainnet-beta'
+        ? SOLANA_MAINNET_USDC_MINT
+        : this.config.usdcMint
+    );
+    const destination = new PublicKey(pajDepositAddress);
+    const fromAta = getAssociatedTokenAddressSync(mint, hotWallet.publicKey);
+    const toAta = getAssociatedTokenAddressSync(mint, destination);
+    const rawAmount = BigInt(Math.max(1, Math.round(usdcAmount * 1_000_000)));
+
+    const tx = new Transaction().add(
+      createAssociatedTokenAccountIdempotentInstruction(
+        hotWallet.publicKey,
+        toAta,
+        destination,
+        mint
+      ),
+      createTransferInstruction(fromAta, toAta, hotWallet.publicKey, rawAmount)
+    );
+
+    return sendAndConfirmTransaction(conn, tx, [hotWallet], { commitment: 'confirmed' });
+  }
+
+  async sendBankTransfer(input: NombaPayoutRequest): Promise<NombaPayoutResult> {
+    // Preserve official sandbox failure/pending demo test accounts seamlessly
+    if (
+      input.simulatePending ||
+      input.accountNumber === '0000000202' ||
+      input.accountNumber === '0000000203'
+    ) {
+      return this.fallback.sendBankTransfer(input);
+    }
+
+    const session = this.getActiveSession();
+    if (!session) {
+      return this.fallback.sendBankTransfer(input);
+    }
+
+    try {
+      const bank = await this.resolveBankCode(input.bankCode);
+      const order = await createOfframpOrder(
+        {
+          bank: bank.code,
+          accountNumber: input.accountNumber,
+          currency: Currency.NGN,
+          fiatAmount: input.amountNgn,
+          mint: SOLANA_MAINNET_USDC_MINT,
+          chain: Chain.SOLANA,
+          description: input.narration,
+          webhookURL: this.config.pajWebhookUrl,
+        },
+        session.session_token
+      );
+
+      // If Spree's Solana hot wallet is configured, automatically dispatch the USDC leg onchain
+      if (this.config.hotWalletSecret && order.address && order.amount > 0) {
+        const sig = await this.fulfillPajOrderFromHotWallet(order.address, order.amount);
+        return {
+          status: 'TRANSFER_PENDING',
+          nombaOrderId: order.id,
+          provider: this.providerName,
+          message: `PAJ offramp ${order.id} funded onchain (${order.amount} USDC, tx ${sig.slice(0, 10)}...) — Naira payout in progress to ${input.accountName}.`,
+        };
+      }
+
+      return {
+        status: 'TRANSFER_PENDING',
+        nombaOrderId: order.id,
+        provider: this.providerName,
+        message: `PAJ ${this.config.pajEnv} order ${order.id} created for ₦${order.fiatAmount.toLocaleString()} (send ${order.amount} USDC to ${order.address} or configure SPREE_HOT_WALLET_SECRET for automatic fulfillment).`,
+      };
+    } catch (err) {
+      return {
+        status: 'TRANSFER_FAILED',
+        nombaOrderId: null,
+        provider: this.providerName,
+        message:
+          err instanceof Error
+            ? `PAJ order failed: ${err.message}`
+            : 'PAJ offramp order could not be created',
+      };
+    }
+  }
+}

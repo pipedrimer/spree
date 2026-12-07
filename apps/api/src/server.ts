@@ -3,7 +3,8 @@ import cors from '@fastify/cors';
 import { AppConfig, loadConfig } from './config.js';
 import { openDatabase } from './db.js';
 import { CoinGeckoService } from './services/coingecko.js';
-import { createNombaAdapter, NombaTransferAdapter } from './services/nomba.js';
+import { createNombaAdapter, LocalNombaSimulatorAdapter, NombaTransferAdapter } from './services/nomba.js';
+import { PajCashAdapter } from './services/paj.js';
 import { LedgerService } from './services/ledger.js';
 import { registerMarketRoutes } from './routes/market.js';
 import { registerAccountRoutes } from './routes/account.js';
@@ -20,8 +21,25 @@ export async function buildServer(overrides: BuildServerOverrides = {}) {
   const config = overrides.config ?? loadConfig();
   const db = openDatabase(config.sqlitePath);
   const coingecko = overrides.coingecko ?? new CoinGeckoService(config);
-  const nomba = overrides.nomba ?? createNombaAdapter(config);
-  const ledger = new LedgerService(db, config, nomba);
+
+  const paj: PajCashAdapter | null = config.pajApiKey ? new PajCashAdapter(db, config) : null;
+
+  let payoutAdapter: NombaTransferAdapter;
+  if (overrides.nomba) {
+    payoutAdapter = overrides.nomba;
+  } else if (config.payoutProvider === 'simulator') {
+    payoutAdapter = new LocalNombaSimulatorAdapter();
+  } else if (config.payoutProvider === 'paj' && paj) {
+    payoutAdapter = paj;
+  } else if (config.payoutProvider === 'nomba') {
+    payoutAdapter = createNombaAdapter(config);
+  } else if (paj) {
+    payoutAdapter = paj;
+  } else {
+    payoutAdapter = createNombaAdapter(config);
+  }
+
+  const ledger = new LedgerService(db, config, payoutAdapter);
 
   const app = Fastify({ logger: false });
   await app.register(cors, {
@@ -32,9 +50,10 @@ export async function buildServer(overrides: BuildServerOverrides = {}) {
   app.get('/api/health', async () => ({
     status: 'ok',
     service: 'spree-api',
-    market: 'Nigeria (NGN Bank Transfers via Nomba)',
+    market: 'Nigeria (NGN Bank Transfers via PAJ Cash / Nomba)',
     solanaNetwork: config.solanaNetwork,
-    nombaProvider: nomba.providerName,
+    nombaProvider: payoutAdapter.providerName,
+    pajOperator: paj ? paj.getOperatorStatus() : null,
     coingeckoPlan: config.coingeckoApiKey ? config.coingeckoPlan : 'public-demo',
     platformFeeBps: config.platformFeeBps,
     platformMinFeeUsd: config.platformMinFeeUsd,
@@ -49,11 +68,11 @@ export async function buildServer(overrides: BuildServerOverrides = {}) {
   registerMarketRoutes(app, { coingecko, ledger });
   registerAccountRoutes(app, { ledger });
   registerFundingRoutes(app, { config, coingecko, ledger });
-  registerTransferRoutes(app, { coingecko, ledger, nomba });
+  registerTransferRoutes(app, { coingecko, ledger, nomba: payoutAdapter, paj });
 
   app.addHook('onClose', async () => {
     db.close();
   });
 
-  return { app, db, ledger, coingecko, nomba, config };
+  return { app, db, ledger, coingecko, nomba: payoutAdapter, paj, config };
 }
