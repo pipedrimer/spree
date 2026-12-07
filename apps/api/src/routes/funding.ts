@@ -23,7 +23,7 @@ export function registerFundingRoutes(
     if (!params.success) {
       return reply.code(400).send({ error: 'Invalid userId' });
     }
-    const user = deps.ledger.getUserRow(params.data.userId);
+    const user = await deps.ledger.getUserRow(params.data.userId);
     if (!user) {
       return reply.code(404).send({ error: 'Account not found' });
     }
@@ -76,7 +76,7 @@ export function registerFundingRoutes(
     }
 
     const { userId, asset, netFundingUsd, useDevnetDemo } = parsed.data;
-    const user = deps.ledger.getUserRow(userId);
+    const user = await deps.ledger.getUserRow(userId);
     if (!user) {
       return reply.code(404).send({ error: 'Account not found' });
     }
@@ -124,7 +124,7 @@ export function registerFundingRoutes(
       explorerUrl = swept.explorerUrl;
     }
 
-    const result = deps.ledger.recordConfirmedDeposit({
+    const result = await deps.ledger.recordConfirmedDeposit({
       userId,
       asset: asset as SupportedAsset,
       netFundingUsd,

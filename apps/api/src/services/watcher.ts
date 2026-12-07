@@ -70,7 +70,7 @@ export class BackgroundWatcher {
   }
 
   private async scanUserDeposits(): Promise<void> {
-    const users = this.ledger.listAllUserRows();
+    const users = await this.ledger.listAllUserRows();
     if (users.length === 0) return;
 
     let prices: { sol: number; usdc: number; usdt: number };
@@ -129,7 +129,7 @@ export class BackgroundWatcher {
             feeCryptoAmount: feeCrypto,
           });
 
-          this.ledger.recordConfirmedDeposit({
+          await this.ledger.recordConfirmedDeposit({
             userId: user.id,
             asset: item.asset,
             netFundingUsd,
@@ -155,22 +155,22 @@ export class BackgroundWatcher {
 
   private async syncPendingPajOrders(): Promise<void> {
     if (!this.paj) return;
-    const status = this.paj.getOperatorStatus();
+    const status = await this.paj.getOperatorStatus();
     if (!status.sessionActive) return;
 
-    const pending = this.ledger.listPendingTransfers();
+    const pending = await this.ledger.listPendingTransfers();
     for (const transfer of pending) {
       if (!transfer.nombaOrderId || transfer.nombaOrderId.startsWith('nmb_sim_')) continue;
       try {
         const { status: pajStatus } = await this.paj.fetchOrderStatus(transfer.nombaOrderId);
         if (pajStatus === 'COMPLETED') {
-          this.ledger.reconcileNombaWebhook({
+          await this.ledger.reconcileNombaWebhook({
             nombaTxRef: transfer.nombaOrderId,
             eventType: 'payout_success',
           });
           console.log(`[spree-watcher] PAJ order ${transfer.nombaOrderId} COMPLETED — settled!`);
         } else if (pajStatus === 'FAILED' || pajStatus === 'ERROR') {
-          this.ledger.reconcileNombaWebhook({
+          await this.ledger.reconcileNombaWebhook({
             nombaTxRef: transfer.nombaOrderId,
             eventType: 'payout_refund',
             reason: 'PAJ payout failed — USD balance restored automatically',

@@ -19,7 +19,10 @@ export interface BuildServerOverrides {
 
 export async function buildServer(overrides: BuildServerOverrides = {}) {
   const config = overrides.config ?? loadConfig();
-  const db = openDatabase(config.sqlitePath);
+  const db = await openDatabase({
+    databaseUrl: config.databaseUrl,
+    sqlitePath: config.sqlitePath,
+  });
   const coingecko = overrides.coingecko ?? new CoinGeckoService(config);
 
   const paj: PajCashAdapter | null = config.pajApiKey ? new PajCashAdapter(db, config) : null;
@@ -50,10 +53,11 @@ export async function buildServer(overrides: BuildServerOverrides = {}) {
   app.get('/api/health', async () => ({
     status: 'ok',
     service: 'spree-api',
+    databaseEngine: db.dialect,
     market: 'Nigeria (NGN Bank Transfers via PAJ Cash / Nomba)',
     solanaNetwork: config.solanaNetwork,
     nombaProvider: payoutAdapter.providerName,
-    pajOperator: paj ? paj.getOperatorStatus() : null,
+    pajOperator: paj ? await paj.getOperatorStatus() : null,
     coingeckoPlan: config.coingeckoApiKey ? config.coingeckoPlan : 'public-demo',
     platformFeeBps: config.platformFeeBps,
     platformMinFeeUsd: config.platformMinFeeUsd,
@@ -71,7 +75,7 @@ export async function buildServer(overrides: BuildServerOverrides = {}) {
   registerTransferRoutes(app, { coingecko, ledger, nomba: payoutAdapter, paj });
 
   app.addHook('onClose', async () => {
-    db.close();
+    await db.close();
   });
 
   return { app, db, ledger, coingecko, nomba: payoutAdapter, paj, config };

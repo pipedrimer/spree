@@ -51,7 +51,7 @@ export function registerMarketRoutes(
     if (!params.success) {
       return reply.code(400).send({ error: 'Invalid transferId' });
     }
-    const transfer = deps.ledger.getTransferById(params.data.transferId);
+    const transfer = await deps.ledger.getTransferById(params.data.transferId);
     if (!transfer) {
       return reply.code(404).send({ error: 'Transfer receipt not found' });
     }

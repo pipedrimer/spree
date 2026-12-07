@@ -1,5 +1,4 @@
 import crypto from 'node:crypto';
-import { DatabaseSync } from 'node:sqlite';
 import {
   BankTransferRecord,
   calculateFundingFee,
@@ -15,6 +14,7 @@ import {
   UserAccountSummary,
 } from '@spree/shared';
 import { AppConfig } from '../config.js';
+import { SpreeDb, SpreeDbTx } from '../db.js';
 import { NombaTransferAdapter } from './nomba.js';
 import { generateUserSolanaDepositWallet } from './solana.js';
 
@@ -24,11 +24,11 @@ interface UserRow {
   email: string;
   deposit_wallet_address: string;
   deposit_secret_encrypted: string;
-  available_balance_usd: number;
-  reserved_balance_usd: number;
-  total_funded_usd: number;
-  total_fees_paid_usd: number;
-  created_at: string;
+  available_balance_usd: number | string;
+  reserved_balance_usd: number | string;
+  total_funded_usd: number | string;
+  total_fees_paid_usd: number | string;
+  created_at: string | Date;
 }
 
 interface FundingRow {
@@ -36,17 +36,17 @@ interface FundingRow {
   user_id: string;
   deposit_wallet_address: string;
   asset: SupportedAsset;
-  crypto_amount: number;
-  net_funding_usd: number;
-  platform_fee_usd: number;
-  total_usd: number;
-  asset_price_usd: number;
+  crypto_amount: number | string;
+  net_funding_usd: number | string;
+  platform_fee_usd: number | string;
+  total_usd: number | string;
+  asset_price_usd: number | string;
   deposit_signature: string;
   explorer_url: string;
   funding_vault_address: string;
   treasury_wallet_address: string;
   status: FundingStatus;
-  created_at: string;
+  created_at: string | Date;
 }
 
 interface TransferRow {
@@ -59,11 +59,11 @@ interface TransferRow {
   bank_name: string;
   account_number: string;
   account_name: string;
-  ngn_amount: number;
-  usd_amount: number;
-  ngn_per_usd_rate: number;
-  sol_price_at_checkout: number;
-  sol_equivalent_at_checkout: number;
+  ngn_amount: number | string;
+  usd_amount: number | string;
+  ngn_per_usd_rate: number | string;
+  sol_price_at_checkout: number | string;
+  sol_equivalent_at_checkout: number | string;
   status: TransferStatus;
   nomba_tx_ref: string;
   nomba_order_id: string | null;
@@ -72,8 +72,8 @@ interface TransferRow {
   narration: string;
   failure_reason: string | null;
   idempotency_key: string | null;
-  created_at: string;
-  updated_at: string;
+  created_at: string | Date;
+  updated_at: string | Date;
 }
 
 export interface LedgerEntryRecord {
@@ -87,39 +87,32 @@ export interface LedgerEntryRecord {
   createdAt: string;
 }
 
+function toIso(val: string | Date): string {
+  return val instanceof Date ? val.toISOString() : String(val);
+}
+
 export class LedgerService {
   constructor(
-    private readonly db: DatabaseSync,
+    private readonly db: SpreeDb,
     private readonly config: AppConfig,
     private readonly nomba: NombaTransferAdapter
   ) {}
 
-  private runInTransaction<T>(fn: () => T): T {
-    this.db.exec('BEGIN IMMEDIATE');
-    try {
-      const result = fn();
-      this.db.exec('COMMIT');
-      return result;
-    } catch (err) {
-      this.db.exec('ROLLBACK');
-      throw err;
+  private async addLedgerEntry(
+    tx: SpreeDbTx,
+    params: {
+      userId: string;
+      entryType: string;
+      amountUsd: number;
+      balanceBucket: 'AVAILABLE' | 'RESERVED' | 'PLATFORM_TREASURY' | 'NOMBA_SETTLEMENT';
+      refId: string;
+      note: string;
     }
-  }
-
-  private addLedgerEntry(params: {
-    userId: string;
-    entryType: string;
-    amountUsd: number;
-    balanceBucket: 'AVAILABLE' | 'RESERVED' | 'PLATFORM_TREASURY' | 'NOMBA_SETTLEMENT';
-    refId: string;
-    note: string;
-  }): void {
-    this.db
-      .prepare(
-        `INSERT INTO ledger_entries (id, user_id, entry_type, amount_usd, balance_bucket, ref_id, note, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
-      )
-      .run(
+  ): Promise<void> {
+    await tx.run(
+      `INSERT INTO ledger_entries (id, user_id, entry_type, amount_usd, balance_bucket, ref_id, note, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
         `le_${crypto.randomBytes(6).toString('hex')}`,
         params.userId,
         params.entryType,
@@ -127,33 +120,32 @@ export class LedgerService {
         params.balanceBucket,
         params.refId,
         params.note,
-        new Date().toISOString()
-      );
+        new Date().toISOString(),
+      ]
+    );
   }
 
   /**
    * Frictionless Signup: Full Name + Email ONLY (no heavy KYC, no Phantom wallet connect).
    * Automatically generates a dedicated Solana deposit wallet for the user.
    */
-  signupOrGetUser(input: { fullName: string; email: string }): {
+  async signupOrGetUser(input: { fullName: string; email: string }): Promise<{
     account: UserAccountSummary;
     isNewUser: boolean;
-  } {
+  }> {
     const normalizedEmail = input.email.trim().toLowerCase();
     const cleanName = input.fullName.trim();
 
-    const existing = this.db
-      .prepare('SELECT * FROM users WHERE email = ?')
-      .get(normalizedEmail) as unknown as UserRow | undefined;
+    const existing = await this.db.get<UserRow>('SELECT * FROM users WHERE email = ?', [
+      normalizedEmail,
+    ]);
 
     if (existing) {
       if (cleanName && cleanName !== existing.full_name) {
-        this.db
-          .prepare('UPDATE users SET full_name = ? WHERE id = ?')
-          .run(cleanName, existing.id);
+        await this.db.run('UPDATE users SET full_name = ? WHERE id = ?', [cleanName, existing.id]);
       }
       return {
-        account: this.getAccountSummary(existing.id)!,
+        account: (await this.getAccountSummary(existing.id))!,
         isNewUser: false,
       };
     }
@@ -162,53 +154,46 @@ export class LedgerService {
     const generatedWallet = generateUserSolanaDepositWallet(this.config.walletEncryptionSecret);
     const now = new Date().toISOString();
 
-    this.db
-      .prepare(
-        `INSERT INTO users (
-          id, full_name, email, deposit_wallet_address, deposit_secret_encrypted, created_at
-        ) VALUES (?, ?, ?, ?, ?, ?)`
-      )
-      .run(
+    await this.db.run(
+      `INSERT INTO users (
+        id, full_name, email, deposit_wallet_address, deposit_secret_encrypted, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?)`,
+      [
         userId,
         cleanName,
         normalizedEmail,
         generatedWallet.publicKey,
         generatedWallet.encryptedSecretKey,
-        now
-      );
+        now,
+      ]
+    );
 
     return {
-      account: this.getAccountSummary(userId)!,
+      account: (await this.getAccountSummary(userId))!,
       isNewUser: true,
     };
   }
 
-  getUserRow(userId: string): UserRow | null {
-    const row = this.db
-      .prepare('SELECT * FROM users WHERE id = ?')
-      .get(userId) as unknown as UserRow | undefined;
+  async getUserRow(userId: string): Promise<UserRow | null> {
+    const row = await this.db.get<UserRow>('SELECT * FROM users WHERE id = ?', [userId]);
     return row ?? null;
   }
 
-  listAllUserRows(): UserRow[] {
-    return this.db
-      .prepare('SELECT * FROM users ORDER BY created_at DESC LIMIT 200')
-      .all() as unknown as UserRow[];
+  async listAllUserRows(): Promise<UserRow[]> {
+    return this.db.all<UserRow>('SELECT * FROM users ORDER BY created_at DESC LIMIT 200');
   }
 
-  listPendingTransfers(): BankTransferRecord[] {
-    const rows = this.db
-      .prepare(
-        `SELECT * FROM bank_transfers
-         WHERE status = 'TRANSFER_PENDING' AND nomba_order_id IS NOT NULL
-         ORDER BY created_at DESC LIMIT 50`
-      )
-      .all() as unknown as TransferRow[];
+  async listPendingTransfers(): Promise<BankTransferRecord[]> {
+    const rows = await this.db.all<TransferRow>(
+      `SELECT * FROM bank_transfers
+       WHERE status = 'TRANSFER_PENDING' AND nomba_order_id IS NOT NULL
+       ORDER BY created_at DESC LIMIT 50`
+    );
     return rows.map((r) => this.mapTransferRow(r));
   }
 
-  getAccountSummary(userId: string): UserAccountSummary | null {
-    const row = this.getUserRow(userId);
+  async getAccountSummary(userId: string): Promise<UserAccountSummary | null> {
+    const row = await this.getUserRow(userId);
     if (!row) return null;
 
     return {
@@ -217,12 +202,12 @@ export class LedgerService {
       email: row.email,
       depositWalletAddress: row.deposit_wallet_address,
       solanaNetwork: this.config.solanaNetwork,
-      availableBalanceUsd: roundUsd(row.available_balance_usd),
-      reservedBalanceUsd: roundUsd(row.reserved_balance_usd),
-      totalFundedUsd: roundUsd(row.total_funded_usd),
-      totalPlatformFeesPaidUsd: roundUsd(row.total_fees_paid_usd),
+      availableBalanceUsd: roundUsd(Number(row.available_balance_usd)),
+      reservedBalanceUsd: roundUsd(Number(row.reserved_balance_usd)),
+      totalFundedUsd: roundUsd(Number(row.total_funded_usd)),
+      totalPlatformFeesPaidUsd: roundUsd(Number(row.total_fees_paid_usd)),
       nombaProvider: this.nomba.providerName,
-      createdAt: row.created_at,
+      createdAt: toIso(row.created_at),
     };
   }
 
@@ -231,25 +216,26 @@ export class LedgerService {
    * Splits netFundingUsd -> user spending balance and platformFeeUsd -> Spree treasury wallet.
    * Idempotent on depositSignature.
    */
-  recordConfirmedDeposit(input: {
+  async recordConfirmedDeposit(input: {
     userId: string;
     asset: SupportedAsset;
     netFundingUsd: number;
     assetPriceUsd: number;
     depositSignature: string;
     explorerUrl: string;
-  }): { funding: FundingRecord; account: UserAccountSummary; duplicate: boolean } {
-    const user = this.getUserRow(input.userId);
+  }): Promise<{ funding: FundingRecord; account: UserAccountSummary; duplicate: boolean }> {
+    const user = await this.getUserRow(input.userId);
     if (!user) throw new Error('User account not found. Sign up with your name and email first.');
 
-    const existing = this.db
-      .prepare('SELECT * FROM funding_transactions WHERE deposit_signature = ?')
-      .get(input.depositSignature) as unknown as FundingRow | undefined;
+    const existing = await this.db.get<FundingRow>(
+      'SELECT * FROM funding_transactions WHERE deposit_signature = ?',
+      [input.depositSignature]
+    );
 
     if (existing) {
       return {
         funding: this.mapFundingRow(existing),
-        account: this.getAccountSummary(input.userId)!,
+        account: (await this.getAccountSummary(input.userId))!,
         duplicate: true,
       };
     }
@@ -263,16 +249,14 @@ export class LedgerService {
     const id = `fund_${crypto.randomBytes(6).toString('hex')}`;
     const now = new Date().toISOString();
 
-    this.runInTransaction(() => {
-      this.db
-        .prepare(
-          `INSERT INTO funding_transactions (
-            id, user_id, deposit_wallet_address, asset, crypto_amount, net_funding_usd,
-            platform_fee_usd, total_usd, asset_price_usd, deposit_signature, explorer_url,
-            funding_vault_address, treasury_wallet_address, status, created_at
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'FUNDED', ?)`
-        )
-        .run(
+    await this.db.transaction(async (tx) => {
+      await tx.run(
+        `INSERT INTO funding_transactions (
+          id, user_id, deposit_wallet_address, asset, crypto_amount, net_funding_usd,
+          platform_fee_usd, total_usd, asset_price_usd, deposit_signature, explorer_url,
+          funding_vault_address, treasury_wallet_address, status, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'FUNDED', ?)`,
+        [
           id,
           user.id,
           user.deposit_wallet_address,
@@ -286,20 +270,20 @@ export class LedgerService {
           input.explorerUrl,
           this.config.fundingVaultAddress,
           this.config.treasuryWalletAddress,
-          now
-        );
+          now,
+        ]
+      );
 
-      this.db
-        .prepare(
-          `UPDATE users
-           SET available_balance_usd = ROUND(available_balance_usd + ?, 2),
-               total_funded_usd = ROUND(total_funded_usd + ?, 2),
-               total_fees_paid_usd = ROUND(total_fees_paid_usd + ?, 2)
-           WHERE id = ?`
-        )
-        .run(fees.netFundingUsd, fees.netFundingUsd, fees.platformFeeUsd, user.id);
+      await tx.run(
+        `UPDATE users
+         SET available_balance_usd = ROUND(available_balance_usd + ?, 2),
+             total_funded_usd = ROUND(total_funded_usd + ?, 2),
+             total_fees_paid_usd = ROUND(total_fees_paid_usd + ?, 2)
+         WHERE id = ?`,
+        [fees.netFundingUsd, fees.netFundingUsd, fees.platformFeeUsd, user.id]
+      );
 
-      this.addLedgerEntry({
+      await this.addLedgerEntry(tx, {
         userId: user.id,
         entryType: 'CRYPTO_DEPOSIT_CREDITED',
         amountUsd: fees.netFundingUsd,
@@ -308,30 +292,34 @@ export class LedgerService {
         note: `Credited $${fees.netFundingUsd.toFixed(2)} from ${cryptoAmount} ${input.asset} sent to generated Solana wallet`,
       });
 
-      this.addLedgerEntry({
+      await this.addLedgerEntry(tx, {
         userId: user.id,
-        entryType: 'PLATFORM_FEE_REVENUE',
+        entryType: 'PLATFORM_FEE_COLLECTED',
         amountUsd: fees.platformFeeUsd,
         balanceBucket: 'PLATFORM_TREASURY',
         refId: id,
-        note: `Platform funding fee (${(fees.feeBps / 100).toFixed(2)}%) routed to Spree treasury wallet`,
+        note: `Spree platform fee ($${fees.platformFeeUsd.toFixed(2)}) routed to treasury wallet`,
       });
     });
 
-    const row = this.db
-      .prepare('SELECT * FROM funding_transactions WHERE id = ?')
-      .get(id) as unknown as FundingRow;
+    const row = (await this.db.get<FundingRow>(
+      'SELECT * FROM funding_transactions WHERE id = ?',
+      [id]
+    ))!;
 
     return {
       funding: this.mapFundingRow(row),
-      account: this.getAccountSummary(user.id)!,
+      account: (await this.getAccountSummary(user.id))!,
       duplicate: false,
     };
   }
 
   /**
-   * Pays ANY Nigerian shop, restaurant, supermarket, Paystack, Flutterwave, Korapay,
-   * or Monnify bank account via Nomba NIP Bank Transfer.
+   * Executes a Nigerian NGN Bank Transfer:
+   * 1. Verifies destination NUBAN account name.
+   * 2. Atomically reserves USD balance (`AVAILABLE -> RESERVED`) with row lock on Postgres.
+   * 3. Sends exact Naira amount to the merchant's virtual account.
+   * 4. On failure, automatically releases 100% back to `AVAILABLE` so user never loses funds.
    */
   async executeBankTransfer(input: {
     userId: string;
@@ -349,19 +337,20 @@ export class LedgerService {
     simulatePending?: boolean;
   }): Promise<{ transfer: BankTransferRecord; account: UserAccountSummary; message: string }> {
     if (input.idempotencyKey) {
-      const existing = this.db
-        .prepare('SELECT * FROM bank_transfers WHERE idempotency_key = ?')
-        .get(input.idempotencyKey) as unknown as TransferRow | undefined;
+      const existing = await this.db.get<TransferRow>(
+        'SELECT * FROM bank_transfers WHERE idempotency_key = ?',
+        [input.idempotencyKey]
+      );
       if (existing) {
         return {
           transfer: this.mapTransferRow(existing),
-          account: this.getAccountSummary(existing.user_id)!,
+          account: (await this.getAccountSummary(existing.user_id))!,
           message: 'Idempotent transfer returned.',
         };
       }
     }
 
-    const account = this.getAccountSummary(input.userId);
+    const account = await this.getAccountSummary(input.userId);
     if (!account) {
       throw new Error('User account not found. Sign up with your name and email first.');
     }
@@ -381,7 +370,7 @@ export class LedgerService {
       );
     }
 
-    // Step 1: Verify Nigerian NUBAN account name via Nomba BEFORE debiting/reserving
+    // Step 1: Verify Nigerian NUBAN account name BEFORE debiting/reserving
     const lookup = await this.nomba.lookupBankAccount({
       accountNumber: input.accountNumber,
       bankCode: input.bankNameOrCode,
@@ -392,40 +381,38 @@ export class LedgerService {
     const nombaTxRef = `SPREE_${Date.now()}_${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
     const now = new Date().toISOString();
     const solEquivalent = roundCrypto(cleanUsd / input.solPriceAtCheckout, 6);
-    const narration =
-      input.narration?.trim() || `Spree payment to ${input.merchantName}`;
+    const narration = input.narration?.trim() || `Spree payment to ${input.merchantName}`;
 
     // Step 2: Atomic USD balance reservation
-    this.runInTransaction(() => {
-      const fresh = this.db
-        .prepare('SELECT available_balance_usd FROM users WHERE id = ?')
-        .get(account.userId) as unknown as { available_balance_usd: number };
-      if (fresh.available_balance_usd < cleanUsd) {
+    await this.db.transaction(async (tx) => {
+      const lockSuffix = tx.dialect === 'postgres' ? ' FOR UPDATE' : '';
+      const fresh = await tx.get<{ available_balance_usd: number | string }>(
+        `SELECT available_balance_usd FROM users WHERE id = ?${lockSuffix}`,
+        [account.userId]
+      );
+      if (!fresh || Number(fresh.available_balance_usd) < cleanUsd) {
         throw new Error('Insufficient available balance during reservation.');
       }
 
-      this.db
-        .prepare(
-          `UPDATE users
-           SET available_balance_usd = ROUND(available_balance_usd - ?, 2),
-               reserved_balance_usd = ROUND(reserved_balance_usd + ?, 2)
-           WHERE id = ?`
-        )
-        .run(cleanUsd, cleanUsd, account.userId);
+      await tx.run(
+        `UPDATE users
+         SET available_balance_usd = ROUND(available_balance_usd - ?, 2),
+             reserved_balance_usd = ROUND(reserved_balance_usd + ?, 2)
+         WHERE id = ?`,
+        [cleanUsd, cleanUsd, account.userId]
+      );
 
-      this.db
-        .prepare(
-          `INSERT INTO bank_transfers (
-            id, user_id, merchant_name, merchant_url, channel,
-            bank_code, bank_name, account_number, account_name,
-            ngn_amount, usd_amount, ngn_per_usd_rate,
-            sol_price_at_checkout, sol_equivalent_at_checkout,
-            status, nomba_tx_ref, nomba_order_id, nomba_provider,
-            sender_name, narration, failure_reason, idempotency_key,
-            created_at, updated_at
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ACCOUNT_VERIFIED', ?, NULL, ?, ?, ?, NULL, ?, ?, ?)`
-        )
-        .run(
+      await tx.run(
+        `INSERT INTO bank_transfers (
+          id, user_id, merchant_name, merchant_url, channel,
+          bank_code, bank_name, account_number, account_name,
+          ngn_amount, usd_amount, ngn_per_usd_rate,
+          sol_price_at_checkout, sol_equivalent_at_checkout,
+          status, nomba_tx_ref, nomba_order_id, nomba_provider,
+          sender_name, narration, failure_reason, idempotency_key,
+          created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ACCOUNT_VERIFIED', ?, NULL, ?, ?, ?, NULL, ?, ?, ?)`,
+        [
           id,
           account.userId,
           input.merchantName,
@@ -446,10 +433,11 @@ export class LedgerService {
           narration,
           input.idempotencyKey ?? null,
           now,
-          now
-        );
+          now,
+        ]
+      );
 
-      this.addLedgerEntry({
+      await this.addLedgerEntry(tx, {
         userId: account.userId,
         entryType: 'TRANSFER_RESERVE',
         amountUsd: -cleanUsd,
@@ -459,7 +447,7 @@ export class LedgerService {
       });
     });
 
-    // Step 3: Dispatch exact NGN transfer via Nomba API
+    // Step 3: Dispatch exact NGN transfer
     const payout = await this.nomba.sendBankTransfer({
       amountNgn: cleanNgn,
       accountNumber: lookup.accountNumber,
@@ -474,24 +462,24 @@ export class LedgerService {
     const settledAt = new Date().toISOString();
 
     if (payout.status === 'TRANSFER_SUCCESS') {
-      this.runInTransaction(() => {
-        this.db
-          .prepare(
-            `UPDATE users
-             SET reserved_balance_usd = ROUND(MAX(0, reserved_balance_usd - ?), 2)
-             WHERE id = ?`
-          )
-          .run(cleanUsd, account.userId);
+      await this.db.transaction(async (tx) => {
+        await tx.run(
+          `UPDATE users
+           SET reserved_balance_usd = ROUND(
+             CASE WHEN reserved_balance_usd > ? THEN reserved_balance_usd - ? ELSE 0 END, 2
+           )
+           WHERE id = ?`,
+          [cleanUsd, cleanUsd, account.userId]
+        );
 
-        this.db
-          .prepare(
-            `UPDATE bank_transfers
-             SET status = 'TRANSFER_SUCCESS', nomba_order_id = ?, updated_at = ?
-             WHERE id = ?`
-          )
-          .run(payout.nombaOrderId, settledAt, id);
+        await tx.run(
+          `UPDATE bank_transfers
+           SET status = 'TRANSFER_SUCCESS', nomba_order_id = ?, updated_at = ?
+           WHERE id = ?`,
+          [payout.nombaOrderId, settledAt, id]
+        );
 
-        this.addLedgerEntry({
+        await this.addLedgerEntry(tx, {
           userId: account.userId,
           entryType: 'NOMBA_NIP_SETTLED',
           amountUsd: -cleanUsd,
@@ -501,66 +489,69 @@ export class LedgerService {
         });
       });
     } else if (payout.status === 'TRANSFER_PENDING') {
-      this.db
-        .prepare(
-          `UPDATE bank_transfers
-           SET status = 'TRANSFER_PENDING', nomba_order_id = ?, updated_at = ?
-           WHERE id = ?`
-        )
-        .run(payout.nombaOrderId, settledAt, id);
+      await this.db.run(
+        `UPDATE bank_transfers
+         SET status = 'TRANSFER_PENDING', nomba_order_id = ?, updated_at = ?
+         WHERE id = ?`,
+        [payout.nombaOrderId, settledAt, id]
+      );
     } else {
-      // Failed or refunded immediately -> restore 100% of reserved USD balance
-      this.runInTransaction(() => {
-        this.db
-          .prepare(
-            `UPDATE users
-             SET reserved_balance_usd = ROUND(MAX(0, reserved_balance_usd - ?), 2),
-                 available_balance_usd = ROUND(available_balance_usd + ?, 2)
-             WHERE id = ?`
-          )
-          .run(cleanUsd, cleanUsd, account.userId);
+      await this.db.transaction(async (tx) => {
+        await tx.run(
+          `UPDATE users
+           SET reserved_balance_usd = ROUND(
+                 CASE WHEN reserved_balance_usd > ? THEN reserved_balance_usd - ? ELSE 0 END, 2
+               ),
+               available_balance_usd = ROUND(available_balance_usd + ?, 2)
+           WHERE id = ?`,
+          [cleanUsd, cleanUsd, cleanUsd, account.userId]
+        );
 
-        this.db
-          .prepare(
-            `UPDATE bank_transfers
-             SET status = 'FUNDS_RELEASED', nomba_order_id = ?, failure_reason = ?, updated_at = ?
-             WHERE id = ?`
-          )
-          .run(payout.nombaOrderId, payout.message, settledAt, id);
+        await tx.run(
+          `UPDATE bank_transfers
+           SET status = 'FUNDS_RELEASED', nomba_order_id = ?, failure_reason = ?, updated_at = ?
+           WHERE id = ?`,
+          [payout.nombaOrderId, payout.message, settledAt, id]
+        );
 
-        this.addLedgerEntry({
+        await this.addLedgerEntry(tx, {
           userId: account.userId,
           entryType: 'NOMBA_FAILED_FUNDS_RELEASED',
           amountUsd: cleanUsd,
           balanceBucket: 'AVAILABLE',
           refId: id,
-          note: `Auto-restored $${cleanUsd.toFixed(2)} after Nomba transfer failure/refund`,
+          note: `Auto-restored $${cleanUsd.toFixed(2)} after transfer failure/refund`,
         });
       });
     }
 
-    const updated = this.db
-      .prepare('SELECT * FROM bank_transfers WHERE id = ?')
-      .get(id) as unknown as TransferRow;
+    const updated = (await this.db.get<TransferRow>('SELECT * FROM bank_transfers WHERE id = ?', [
+      id,
+    ]))!;
 
     return {
       transfer: this.mapTransferRow(updated),
-      account: this.getAccountSummary(account.userId)!,
+      account: (await this.getAccountSummary(account.userId))!,
       message: payout.message,
     };
   }
 
   /**
-   * Reconciles asynchronous Nomba payout webhooks (`payout_success`, `payout_failed`, `payout_refund`).
+   * Reconciles asynchronous payout webhooks (`payout_success`, `payout_failed`, `payout_refund`).
    */
-  reconcileNombaWebhook(input: {
+  async reconcileNombaWebhook(input: {
     nombaTxRef: string;
     eventType: 'payout_success' | 'payout_failed' | 'payout_refund';
     reason?: string;
-  }): { transfer: BankTransferRecord; account: UserAccountSummary; alreadyFinalized: boolean } {
-    const row = this.db
-      .prepare('SELECT * FROM bank_transfers WHERE nomba_tx_ref = ? OR nomba_order_id = ?')
-      .get(input.nombaTxRef, input.nombaTxRef) as unknown as TransferRow | undefined;
+  }): Promise<{
+    transfer: BankTransferRecord;
+    account: UserAccountSummary;
+    alreadyFinalized: boolean;
+  }> {
+    const row = await this.db.get<TransferRow>(
+      'SELECT * FROM bank_transfers WHERE nomba_tx_ref = ? OR nomba_order_id = ?',
+      [input.nombaTxRef, input.nombaTxRef]
+    );
 
     if (!row) {
       throw new Error(`No Spree transfer found for payout reference ${input.nombaTxRef}.`);
@@ -569,45 +560,47 @@ export class LedgerService {
     if (row.status === 'TRANSFER_SUCCESS' && input.eventType === 'payout_success') {
       return {
         transfer: this.mapTransferRow(row),
-        account: this.getAccountSummary(row.user_id)!,
+        account: (await this.getAccountSummary(row.user_id))!,
         alreadyFinalized: true,
       };
     }
     if (row.status === 'FUNDS_RELEASED' || row.status === 'TRANSFER_REFUNDED') {
       return {
         transfer: this.mapTransferRow(row),
-        account: this.getAccountSummary(row.user_id)!,
+        account: (await this.getAccountSummary(row.user_id))!,
         alreadyFinalized: true,
       };
     }
 
     const now = new Date().toISOString();
+    const rowUsd = roundUsd(Number(row.usd_amount));
+    const rowNgn = roundUsd(Number(row.ngn_amount));
 
     if (input.eventType === 'payout_success') {
-      this.runInTransaction(() => {
-        this.db
-          .prepare(
-            `UPDATE users
-             SET reserved_balance_usd = ROUND(MAX(0, reserved_balance_usd - ?), 2)
-             WHERE id = ?`
-          )
-          .run(row.usd_amount, row.user_id);
+      await this.db.transaction(async (tx) => {
+        await tx.run(
+          `UPDATE users
+           SET reserved_balance_usd = ROUND(
+             CASE WHEN reserved_balance_usd > ? THEN reserved_balance_usd - ? ELSE 0 END, 2
+           )
+           WHERE id = ?`,
+          [rowUsd, rowUsd, row.user_id]
+        );
 
-        this.db
-          .prepare(
-            `UPDATE bank_transfers
-             SET status = 'TRANSFER_SUCCESS', updated_at = ?
-             WHERE id = ?`
-          )
-          .run(now, row.id);
+        await tx.run(
+          `UPDATE bank_transfers
+           SET status = 'TRANSFER_SUCCESS', updated_at = ?
+           WHERE id = ?`,
+          [now, row.id]
+        );
 
-        this.addLedgerEntry({
+        await this.addLedgerEntry(tx, {
           userId: row.user_id,
           entryType: 'NOMBA_WEBHOOK_PAYOUT_SUCCESS',
-          amountUsd: -row.usd_amount,
+          amountUsd: -rowUsd,
           balanceBucket: 'RESERVED',
           refId: row.id,
-          note: `Nomba webhook confirmed ₦${row.ngn_amount.toLocaleString()} settled to ${row.account_name}`,
+          note: `Webhook confirmed ₦${rowNgn.toLocaleString()} settled to ${row.account_name}`,
         });
       });
     } else {
@@ -619,109 +612,104 @@ export class LedgerService {
 
       const wasReserved = row.status === 'TRANSFER_PENDING' || row.status === 'ACCOUNT_VERIFIED';
 
-      this.runInTransaction(() => {
+      await this.db.transaction(async (tx) => {
         if (wasReserved) {
-          this.db
-            .prepare(
-              `UPDATE users
-               SET reserved_balance_usd = ROUND(MAX(0, reserved_balance_usd - ?), 2),
-                   available_balance_usd = ROUND(available_balance_usd + ?, 2)
-               WHERE id = ?`
-            )
-            .run(row.usd_amount, row.usd_amount, row.user_id);
+          await tx.run(
+            `UPDATE users
+             SET reserved_balance_usd = ROUND(
+                   CASE WHEN reserved_balance_usd > ? THEN reserved_balance_usd - ? ELSE 0 END, 2
+                 ),
+                 available_balance_usd = ROUND(available_balance_usd + ?, 2)
+             WHERE id = ?`,
+            [rowUsd, rowUsd, rowUsd, row.user_id]
+          );
         } else {
-          this.db
-            .prepare(
-              `UPDATE users
-               SET available_balance_usd = ROUND(available_balance_usd + ?, 2)
-               WHERE id = ?`
-            )
-            .run(row.usd_amount, row.user_id);
+          await tx.run(
+            `UPDATE users
+             SET available_balance_usd = ROUND(available_balance_usd + ?, 2)
+             WHERE id = ?`,
+            [rowUsd, row.user_id]
+          );
         }
 
         const nextStatus: TransferStatus =
           input.eventType === 'payout_refund' ? 'TRANSFER_REFUNDED' : 'FUNDS_RELEASED';
 
-        this.db
-          .prepare(
-            `UPDATE bank_transfers
-             SET status = ?, failure_reason = ?, updated_at = ?
-             WHERE id = ?`
-          )
-          .run(nextStatus, reason, now, row.id);
+        await tx.run(
+          `UPDATE bank_transfers
+           SET status = ?, failure_reason = ?, updated_at = ?
+           WHERE id = ?`,
+          [nextStatus, reason, now, row.id]
+        );
 
-        this.addLedgerEntry({
+        await this.addLedgerEntry(tx, {
           userId: row.user_id,
           entryType: `NOMBA_WEBHOOK_${input.eventType.toUpperCase()}`,
-          amountUsd: row.usd_amount,
+          amountUsd: rowUsd,
           balanceBucket: 'AVAILABLE',
           refId: row.id,
-          note: `Restored $${row.usd_amount.toFixed(2)} (${reason})`,
+          note: `Restored $${rowUsd.toFixed(2)} (${reason})`,
         });
       });
     }
 
-    const updated = this.db
-      .prepare('SELECT * FROM bank_transfers WHERE id = ?')
-      .get(row.id) as unknown as TransferRow;
+    const updated = (await this.db.get<TransferRow>('SELECT * FROM bank_transfers WHERE id = ?', [
+      row.id,
+    ]))!;
 
     return {
       transfer: this.mapTransferRow(updated),
-      account: this.getAccountSummary(row.user_id)!,
+      account: (await this.getAccountSummary(row.user_id))!,
       alreadyFinalized: false,
     };
   }
 
-  getTransferById(transferId: string): BankTransferRecord | null {
-    const row = this.db
-      .prepare('SELECT * FROM bank_transfers WHERE id = ?')
-      .get(transferId) as unknown as TransferRow | undefined;
+  async getTransferById(transferId: string): Promise<BankTransferRecord | null> {
+    const row = await this.db.get<TransferRow>('SELECT * FROM bank_transfers WHERE id = ?', [
+      transferId,
+    ]);
     return row ? this.mapTransferRow(row) : null;
   }
 
-  listFundingHistory(userId: string): FundingRecord[] {
-    const rows = this.db
-      .prepare(
-        'SELECT * FROM funding_transactions WHERE user_id = ? ORDER BY created_at DESC LIMIT 50'
-      )
-      .all(userId) as unknown as FundingRow[];
+  async listFundingHistory(userId: string): Promise<FundingRecord[]> {
+    const rows = await this.db.all<FundingRow>(
+      'SELECT * FROM funding_transactions WHERE user_id = ? ORDER BY created_at DESC LIMIT 50',
+      [userId]
+    );
     return rows.map((r) => this.mapFundingRow(r));
   }
 
-  listTransferHistory(userId: string): BankTransferRecord[] {
-    const rows = this.db
-      .prepare(
-        'SELECT * FROM bank_transfers WHERE user_id = ? ORDER BY created_at DESC LIMIT 50'
-      )
-      .all(userId) as unknown as TransferRow[];
+  async listTransferHistory(userId: string): Promise<BankTransferRecord[]> {
+    const rows = await this.db.all<TransferRow>(
+      'SELECT * FROM bank_transfers WHERE user_id = ? ORDER BY created_at DESC LIMIT 50',
+      [userId]
+    );
     return rows.map((r) => this.mapTransferRow(r));
   }
 
-  listLedgerEntries(userId: string): LedgerEntryRecord[] {
-    const rows = this.db
-      .prepare(
-        'SELECT * FROM ledger_entries WHERE user_id = ? ORDER BY created_at DESC LIMIT 100'
-      )
-      .all(userId) as unknown as Array<{
+  async listLedgerEntries(userId: string): Promise<LedgerEntryRecord[]> {
+    const rows = await this.db.all<{
       id: string;
       user_id: string;
       entry_type: string;
-      amount_usd: number;
+      amount_usd: number | string;
       balance_bucket: string;
       ref_id: string;
       note: string;
-      created_at: string;
-    }>;
+      created_at: string | Date;
+    }>('SELECT * FROM ledger_entries WHERE user_id = ? ORDER BY created_at DESC LIMIT 100', [
+      userId,
+    ]);
 
     return rows.map((r) => ({
       id: r.id,
       userId: r.user_id,
       entryType: r.entry_type,
-      amountUsd: r.amount_usd,
+      amountUsd: roundUsd(Number(r.amount_usd)),
       balanceBucket: r.balance_bucket,
       refId: r.ref_id,
       note: r.note,
-      createdAt: r.created_at,
+      createdAt: toIso(r.created_at),
     }));
   }
 
@@ -731,17 +719,17 @@ export class LedgerService {
       userId: r.user_id,
       depositWalletAddress: r.deposit_wallet_address,
       asset: r.asset,
-      cryptoAmount: r.crypto_amount,
-      netFundingUsd: r.net_funding_usd,
-      platformFeeUsd: r.platform_fee_usd,
-      totalUsd: r.total_usd,
-      assetPriceUsd: r.asset_price_usd,
+      cryptoAmount: Number(r.crypto_amount),
+      netFundingUsd: roundUsd(Number(r.net_funding_usd)),
+      platformFeeUsd: roundUsd(Number(r.platform_fee_usd)),
+      totalUsd: roundUsd(Number(r.total_usd)),
+      assetPriceUsd: Number(r.asset_price_usd),
       depositSignature: r.deposit_signature,
       explorerUrl: r.explorer_url,
       fundingVaultAddress: r.funding_vault_address,
       treasuryWalletAddress: r.treasury_wallet_address,
       status: r.status,
-      createdAt: r.created_at,
+      createdAt: toIso(r.created_at),
     };
   }
 
@@ -756,11 +744,11 @@ export class LedgerService {
       bankName: r.bank_name,
       accountNumber: r.account_number,
       accountName: r.account_name,
-      ngnAmount: r.ngn_amount,
-      usdAmount: r.usd_amount,
-      ngnPerUsdRate: r.ngn_per_usd_rate,
-      solPriceAtCheckout: r.sol_price_at_checkout,
-      solEquivalentAtCheckout: r.sol_equivalent_at_checkout,
+      ngnAmount: roundUsd(Number(r.ngn_amount)),
+      usdAmount: roundUsd(Number(r.usd_amount)),
+      ngnPerUsdRate: Number(r.ngn_per_usd_rate),
+      solPriceAtCheckout: Number(r.sol_price_at_checkout),
+      solEquivalentAtCheckout: Number(r.sol_equivalent_at_checkout),
       status: r.status,
       nombaTxRef: r.nomba_tx_ref,
       nombaOrderId: r.nomba_order_id,
@@ -768,8 +756,8 @@ export class LedgerService {
       senderName: r.sender_name,
       narration: r.narration,
       failureReason: r.failure_reason,
-      createdAt: r.created_at,
-      updatedAt: r.updated_at,
+      createdAt: toIso(r.created_at),
+      updatedAt: toIso(r.updated_at),
     };
   }
 }

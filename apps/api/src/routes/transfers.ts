@@ -32,7 +32,7 @@ export function registerTransferRoutes(
       return reply.send({ configured: false, activeProvider: deps.nomba.providerName });
     }
     return reply.send({
-      ...deps.paj.getOperatorStatus(),
+      ...(await deps.paj.getOperatorStatus()),
       activeProvider: deps.nomba.providerName,
     });
   });
@@ -97,7 +97,7 @@ export function registerTransferRoutes(
     }
 
     try {
-      const result = deps.ledger.reconcileNombaWebhook({
+      const result = await deps.ledger.reconcileNombaWebhook({
         nombaTxRef: body.id,
         eventType: status === 'COMPLETED' ? 'payout_success' : 'payout_refund',
         reason:
@@ -122,21 +122,21 @@ export function registerTransferRoutes(
     if (!params.success) {
       return reply.code(400).send({ error: 'Invalid transfer id' });
     }
-    const transfer = deps.ledger.getTransferById(params.data.id);
+    const transfer = await deps.ledger.getTransferById(params.data.id);
     if (!transfer || !transfer.nombaOrderId) {
       return reply.code(404).send({ error: 'Transfer or PAJ order ID not found' });
     }
     try {
       const { status } = await deps.paj.fetchOrderStatus(transfer.nombaOrderId);
       if (status === 'COMPLETED') {
-        const reconciled = deps.ledger.reconcileNombaWebhook({
+        const reconciled = await deps.ledger.reconcileNombaWebhook({
           nombaTxRef: transfer.nombaOrderId,
           eventType: 'payout_success',
         });
         return reply.send({ synced: true, pajStatus: status, ...reconciled });
       }
       if (status === 'FAILED' || status === 'ERROR') {
-        const reconciled = deps.ledger.reconcileNombaWebhook({
+        const reconciled = await deps.ledger.reconcileNombaWebhook({
           nombaTxRef: transfer.nombaOrderId,
           eventType: 'payout_refund',
           reason: 'PAJ status sync reported failed payout — USD balance restored',
@@ -156,7 +156,7 @@ export function registerTransferRoutes(
     if (!params.success) {
       return reply.code(400).send({ error: 'Invalid transfer id' });
     }
-    const transfer = deps.ledger.getTransferById(params.data.id);
+    const transfer = await deps.ledger.getTransferById(params.data.id);
     if (!transfer) {
       return reply.code(404).send({ error: 'Transfer not found' });
     }
@@ -273,7 +273,7 @@ export function registerTransferRoutes(
     }
 
     try {
-      const result = deps.ledger.reconcileNombaWebhook({
+      const result = await deps.ledger.reconcileNombaWebhook({
         nombaTxRef,
         eventType: rawEvent,
         reason,

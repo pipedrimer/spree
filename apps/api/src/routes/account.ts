@@ -18,7 +18,7 @@ export function registerAccountRoutes(
         error: parsed.error.issues[0]?.message ?? 'Please enter a valid full name and email',
       });
     }
-    const result = deps.ledger.signupOrGetUser(parsed.data);
+    const result = await deps.ledger.signupOrGetUser(parsed.data);
     return reply.send(result);
   });
 
@@ -27,13 +27,15 @@ export function registerAccountRoutes(
     if (!params.success) {
       return reply.code(400).send({ error: 'Invalid userId' });
     }
-    const account = deps.ledger.getAccountSummary(params.data.userId);
+    const account = await deps.ledger.getAccountSummary(params.data.userId);
     if (!account) {
       return reply.code(404).send({ error: 'Account not found. Sign up with name and email first.' });
     }
-    const fundings = deps.ledger.listFundingHistory(params.data.userId);
-    const transfers = deps.ledger.listTransferHistory(params.data.userId);
-    const ledger = deps.ledger.listLedgerEntries(params.data.userId);
+    const [fundings, transfers, ledger] = await Promise.all([
+      deps.ledger.listFundingHistory(params.data.userId),
+      deps.ledger.listTransferHistory(params.data.userId),
+      deps.ledger.listLedgerEntries(params.data.userId),
+    ]);
     return reply.send({ account, fundings, transfers, ledger });
   });
 }

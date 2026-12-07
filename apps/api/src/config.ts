@@ -26,6 +26,7 @@ export interface AppConfig {
   port: number;
   host: string;
   corsOrigin: string;
+  databaseUrl: string;
   sqlitePath: string;
   walletEncryptionSecret: string;
   coingeckoApiKey: string;
@@ -63,6 +64,7 @@ export function loadConfig(): AppConfig {
     port: Number(process.env.PORT ?? 4000),
     host: process.env.HOST ?? '0.0.0.0',
     corsOrigin: process.env.CORS_ORIGIN ?? '*',
+    databaseUrl: process.env.DATABASE_URL?.trim() ?? '',
     sqlitePath: process.env.SQLITE_PATH ?? path.resolve(__dirname, '../data/spree.db'),
     walletEncryptionSecret:
       process.env.WALLET_ENCRYPTION_SECRET?.trim() || 'spree-dev-local-wallet-key-32bytes',

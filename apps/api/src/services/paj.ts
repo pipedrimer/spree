@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { DatabaseSync } from 'node:sqlite';
+import { SpreeDb } from '../db.js';
 import {
   Connection,
   PublicKey,
@@ -41,9 +41,9 @@ interface PajSessionRow {
   email: string;
   env: string;
   session_token: string;
-  expires_at: string;
-  is_active: number;
-  created_at: string;
+  expires_at: string | Date;
+  is_active: number | boolean;
+  created_at: string | Date;
 }
 
 interface PajBankItem {
@@ -74,7 +74,7 @@ export class PajCashAdapter implements NombaTransferAdapter {
   private cachedBanks: { items: PajBankItem[]; expiresAt: number } | null = null;
 
   constructor(
-    private readonly db: DatabaseSync,
+    private readonly db: SpreeDb,
     private readonly config: AppConfig
   ) {
     this.providerName = config.pajEnv === 'production' ? 'paj-production' : 'paj-staging';
@@ -83,38 +83,45 @@ export class PajCashAdapter implements NombaTransferAdapter {
     );
   }
 
-  private getActiveSession(): PajSessionRow | null {
-    const row = this.db
-      .prepare(
-        `SELECT * FROM paj_operator_sessions
-         WHERE env = ? AND is_active = 1
-         ORDER BY created_at DESC LIMIT 1`
-      )
-      .get(this.config.pajEnv) as unknown as PajSessionRow | undefined;
+  private async getActiveSession(): Promise<PajSessionRow | null> {
+    const activeLiteral = this.db.dialect === 'postgres' ? 'TRUE' : '1';
+    const row = await this.db.get<PajSessionRow>(
+      `SELECT * FROM paj_operator_sessions
+       WHERE env = ? AND is_active = ${activeLiteral}
+       ORDER BY created_at DESC LIMIT 1`,
+      [this.config.pajEnv]
+    );
 
     if (!row) return null;
-    if (Date.parse(row.expires_at) <= Date.now()) return null;
+    const expiresMs =
+      row.expires_at instanceof Date ? row.expires_at.getTime() : Date.parse(row.expires_at);
+    if (expiresMs <= Date.now()) return null;
     return row;
   }
 
-  getOperatorStatus(): PajOperatorStatus {
-    const session = this.getActiveSession();
+  async getOperatorStatus(): Promise<PajOperatorStatus> {
+    const session = await this.getActiveSession();
     const kp = parseHotWalletKeypair(this.config.hotWalletSecret);
     const hotWalletPublicKey = kp ? kp.publicKey.toBase58() : null;
+    const expiresAt = session
+      ? session.expires_at instanceof Date
+        ? session.expires_at.toISOString()
+        : session.expires_at
+      : null;
 
     return {
       configured: Boolean(this.config.pajApiKey),
       env: this.config.pajEnv,
       operatorEmail: this.config.pajOperatorEmail,
       sessionActive: Boolean(session),
-      expiresAt: session?.expires_at ?? null,
+      expiresAt,
       hotWalletConfigured: Boolean(hotWalletPublicKey),
       hotWalletPublicKey,
     };
   }
 
   async fetchOrderStatus(orderId: string): Promise<{ status: string; raw: unknown }> {
-    const session = this.getActiveSession();
+    const session = await this.getActiveSession();
     if (!session) throw new Error('No active PAJ operator session');
     const tx = await getTransaction(session.session_token, orderId);
     return { status: String(tx.status || 'UNKNOWN').toUpperCase(), raw: tx };
@@ -160,23 +167,26 @@ export class PajCashAdapter implements NombaTransferAdapter {
       ? new Date(res.expiresAt).toISOString()
       : new Date(Date.now() + 30 * 24 * 60 * 60_000).toISOString();
 
-    this.db
-      .prepare('UPDATE paj_operator_sessions SET is_active = 0 WHERE env = ?')
-      .run(this.config.pajEnv);
+    const falseLiteral = this.db.dialect === 'postgres' ? 'FALSE' : '0';
+    const trueLiteral = this.db.dialect === 'postgres' ? 'TRUE' : '1';
 
-    this.db
-      .prepare(
-        `INSERT INTO paj_operator_sessions (id, email, env, session_token, expires_at, is_active, created_at)
-         VALUES (?, ?, ?, ?, ?, 1, ?)`
-      )
-      .run(
+    await this.db.run(
+      `UPDATE paj_operator_sessions SET is_active = ${falseLiteral} WHERE env = ?`,
+      [this.config.pajEnv]
+    );
+
+    await this.db.run(
+      `INSERT INTO paj_operator_sessions (id, email, env, session_token, expires_at, is_active, created_at)
+       VALUES (?, ?, ?, ?, ?, ${trueLiteral}, ?)`,
+      [
         `paj_${crypto.randomBytes(6).toString('hex')}`,
         email,
         this.config.pajEnv,
         res.token,
         expiresAt,
-        new Date().toISOString()
-      );
+        new Date().toISOString(),
+      ]
+    );
 
     this.cachedBanks = null;
     return this.getOperatorStatus();
@@ -195,7 +205,7 @@ export class PajCashAdapter implements NombaTransferAdapter {
   }
 
   async listBanks(): Promise<NigerianBank[]> {
-    const session = this.getActiveSession();
+    const session = await this.getActiveSession();
     if (!session) {
       return NIGERIAN_FALLBACK_BANKS;
     }
@@ -249,7 +259,7 @@ export class PajCashAdapter implements NombaTransferAdapter {
     bankCode: string;
     merchantHint?: string;
   }): Promise<BankAccountLookupResult> {
-    const session = this.getActiveSession();
+    const session = await this.getActiveSession();
     if (!session) {
       return this.fallback.lookupBankAccount(input);
     }
@@ -332,7 +342,7 @@ export class PajCashAdapter implements NombaTransferAdapter {
       return this.fallback.sendBankTransfer(input);
     }
 
-    const session = this.getActiveSession();
+    const session = await this.getActiveSession();
     if (!session) {
       return this.fallback.sendBankTransfer(input);
     }

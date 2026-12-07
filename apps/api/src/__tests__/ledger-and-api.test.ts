@@ -65,6 +65,7 @@ describe('Spree Nigeria — Generated Solana Wallet & Nomba Bank Transfer Engine
   async function createTestApp() {
     const config = {
       ...loadConfig(),
+      databaseUrl: '',
       sqlitePath: ':memory:',
       solanaNetwork: 'devnet' as const,
       platformFeeBps: 100,
