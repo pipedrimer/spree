@@ -226,6 +226,48 @@ export default function App() {
     }
   }
 
+  async function handleScanActiveTab() {
+    if (typeof chrome === 'undefined' || !chrome.tabs) {
+      setError('Open the Spree extension popup inside Chrome to scan the active tab.');
+      return;
+    }
+    setError(null);
+    setNotice(null);
+    try {
+      const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
+      if (!activeTab?.id) {
+        setError('No active browser tab found.');
+        return;
+      }
+      chrome.tabs.sendMessage(activeTab.id, { type: 'SPREE_SCAN_PAGE' }, (resp) => {
+        if (chrome.runtime.lastError || !resp?.ok || !resp?.detected) {
+          setError(
+            'No Nigerian bank transfer modal detected on this tab yet. Open "Pay with Bank Transfer" on Paystack/Flutterwave/Korapay first, or enter the shop account below.'
+          );
+          return;
+        }
+        const d = resp.detected as {
+          bankName: string;
+          accountNumber: string;
+          ngnAmount: number;
+          merchantName: string;
+        };
+        const matched = banks.find(
+          (b) =>
+            b.name.toLowerCase().includes(d.bankName.toLowerCase()) ||
+            d.bankName.toLowerCase().includes(b.name.toLowerCase())
+        );
+        if (matched) setBankCode(matched.code);
+        setAccountNumber(d.accountNumber);
+        setNgnAmount(String(d.ngnAmount));
+        setNarration(`Spree payment to ${d.merchantName}`);
+        setNotice(`Detected ${d.bankName} · ${d.accountNumber} (₦${d.ngnAmount.toLocaleString()}) from this tab!`);
+      });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to scan active tab');
+    }
+  }
+
   function copyDepositAddress() {
     if (!account) return;
     void navigator.clipboard.writeText(account.depositWalletAddress);
@@ -364,9 +406,18 @@ export default function App() {
               onSubmit={handleSendBankTransfer}
               className="bg-white rounded-2xl border border-stone-200 p-3.5 space-y-2.5 flex-1"
             >
-              <div className="text-xs font-bold flex items-center gap-1.5">
-                <Building2 className="w-3.5 h-3.5 text-teal-700" />
-                Pay Any Nigerian Shop, Restaurant or Vendor
+              <div className="flex items-center justify-between gap-2">
+                <div className="text-xs font-bold flex items-center gap-1.5">
+                  <Building2 className="w-3.5 h-3.5 text-teal-700" />
+                  Pay Any Nigerian Shop or Checkout
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void handleScanActiveTab()}
+                  className="text-[10px] font-semibold px-2 py-1 rounded-lg bg-teal-50 text-teal-800 border border-teal-200 hover:bg-teal-100 shrink-0"
+                >
+                  Scan Tab
+                </button>
               </div>
 
               <div>

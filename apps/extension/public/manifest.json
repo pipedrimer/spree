@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Spree — Pay Any Nigerian Store with Solana",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Shop at any Nigerian store, restaurant, supermarket, or Paystack/Flutterwave/Korapay checkout via instant Nomba bank transfer funded by Solana crypto and CoinGecko NGN rates.",
   "icons": {
     "16": "icons/icon16.png",
@@ -26,13 +26,9 @@
     {
       "matches": [
         "http://localhost:5173/*",
-        "https://*.paystack.com/*",
-        "https://*.flutterwave.com/*",
-        "https://*.korapay.com/*",
-        "https://*.monnify.com/*",
-        "https://*.bumpa.shop/*",
-        "https://*/checkout*"
+        "https://*/*"
       ],
+      "all_frames": true,
       "js": ["content.js"],
       "run_at": "document_idle"
     }
