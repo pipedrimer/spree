@@ -201,20 +201,27 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
     () => {
       const mm = gsap.matchMedia();
       mm.add('(prefers-reduced-motion: no-preference)', () => {
-        // 1) Crisp, fast Hero Entrance Choreography (lands in < 0.7s for instant LCP)
-        const heroTl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+        // 1) Crisp, resilient Hero Entrance Choreography (never leaves CTAs invisible)
+        const heroTl = gsap.timeline({ defaults: { ease: 'power3.out', clearProps: 'transform,opacity' } });
         heroTl
-          .from('.js-hero-nav', { y: -12, opacity: 0, duration: 0.35 }, 0)
-          .from('.js-hero-stagger', { y: 18, opacity: 0, duration: 0.45, stagger: 0.05 }, 0.05)
-          .from(
-            '.js-hero-stage',
-            { y: 22, opacity: 0, scale: 0.98, duration: 0.52, ease: 'power3.out' },
-            0.12
+          .fromTo('.js-hero-nav', { y: -10, opacity: 0.6 }, { y: 0, opacity: 1, duration: 0.35 }, 0)
+          .fromTo(
+            '.js-hero-stagger',
+            { y: 16, opacity: 0.25 },
+            { y: 0, opacity: 1, duration: 0.45, stagger: 0.04 },
+            0
           )
-          .from(
+          .fromTo(
+            '.js-hero-stage',
+            { y: 20, scale: 0.98, opacity: 0.35 },
+            { y: 0, scale: 1, opacity: 1, duration: 0.5 },
+            0.05
+          )
+          .fromTo(
             '.js-hero-modal',
-            { y: 18, opacity: 0, scale: 0.94, duration: 0.45, ease: 'back.out(1.4)' },
-            0.26
+            { y: 20, scale: 0.94, opacity: 0.4 },
+            { y: 0, scale: 1, opacity: 1, duration: 0.5, ease: 'back.out(1.4)' },
+            0.1
           );
 
         // 2) Scroll-triggered 3-Step Visual Cards
