@@ -418,6 +418,13 @@ export function SpreePanel({ target, onTransferOutcome }: SpreePanelProps) {
   const [thenVsNow, setThenVsNow] = useState<ReceiptThenVsNow | null>(null);
 
   const [busy, setBusy] = useState(false);
+  const [balanceUnit, setBalanceUnit] = useState<'NGN' | 'USDC'>(() => {
+    try {
+      return localStorage.getItem('spree_balance_unit') === 'USDC' ? 'USDC' : 'NGN';
+    } catch {
+      return 'NGN';
+    }
+  });
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -700,7 +707,7 @@ export function SpreePanel({ target, onTransferOutcome }: SpreePanelProps) {
             </div>
           )}
 
-          {/* Naira-Only Balance Bar */}
+          {/* Balance Bar with NGN / USDC Switcher */}
           <div className="spree-hero-glow rounded-3xl border border-white/[0.09] p-4">
             <div className="flex items-center justify-between text-[11px] text-zinc-400">
               <span className="truncate max-w-[180px]">{account.fullName}</span>
@@ -709,13 +716,59 @@ export function SpreePanel({ target, onTransferOutcome }: SpreePanelProps) {
               </span>
             </div>
 
-            <div className="mt-1.5 font-display text-[34px] font-bold tracking-tight tabular-nums leading-none">
-              ₦{availableNgn.toLocaleString()}
+            <div className="mt-2 flex items-center justify-between gap-2">
+              <div className="font-display text-[32px] font-bold tracking-tight tabular-nums leading-none">
+                {balanceUnit === 'NGN' ? (
+                  <>
+                    <span className="text-[#B8FF57] mr-0.5">₦</span>
+                    {availableNgn.toLocaleString()}
+                  </>
+                ) : (
+                  <>
+                    {account.availableBalanceUsd.toLocaleString(undefined, {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    })}
+                    <span className="text-[14px] font-brand font-extrabold text-[#B8FF57] ml-1.5">
+                      USDC
+                    </span>
+                  </>
+                )}
+              </div>
+
+              <div className="inline-flex rounded-full bg-black/55 border border-white/[0.1] p-0.5 shrink-0">
+                {(['NGN', 'USDC'] as const).map((unit) => {
+                  const active = balanceUnit === unit;
+                  return (
+                    <button
+                      key={unit}
+                      type="button"
+                      onClick={() => {
+                        setBalanceUnit(unit);
+                        try {
+                          localStorage.setItem('spree_balance_unit', unit);
+                        } catch {
+                          // ignore storage errors
+                        }
+                      }}
+                      className={`px-2.5 py-1 rounded-full text-[10px] font-bold tracking-wide transition cursor-pointer ${
+                        active
+                          ? 'bg-[#B8FF57] text-[#09090B]'
+                          : 'text-zinc-400 hover:text-white'
+                      }`}
+                    >
+                      {unit}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             {account.reservedBalanceUsd > 0 && (
               <div className="mt-1.5 text-[11px] text-amber-300 tabular-nums">
-                ₦{Math.round(account.reservedBalanceUsd * ngnPerUsd).toLocaleString()} pending
+                {balanceUnit === 'NGN'
+                  ? `₦${Math.round(account.reservedBalanceUsd * ngnPerUsd).toLocaleString()} pending`
+                  : `${account.reservedBalanceUsd.toFixed(2)} USDC pending`}
               </div>
             )}
 
