@@ -1,4 +1,5 @@
-const DEFAULT_API_URL = 'http://localhost:4000';
+const DEFAULT_API_URL =
+  (import.meta.env.VITE_API_URL as string | undefined) || 'http://localhost:4000';
 
 interface ApiBridgeMessage {
   type: 'SPREE_API_FETCH' | 'SPREE_GET_SETTINGS' | 'SPREE_TRANSFER_DETECTED';

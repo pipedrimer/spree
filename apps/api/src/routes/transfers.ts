@@ -150,7 +150,20 @@ export function registerTransferRoutes(
       });
     }
   });
-  // List all supported Nigerian banks from Nomba
+  // Fetch a single transfer status (used by extension content script for auto-click confirmation)
+  app.get('/api/transfers/:id', async (req, reply) => {
+    const params = z.object({ id: z.string().min(4) }).safeParse(req.params);
+    if (!params.success) {
+      return reply.code(400).send({ error: 'Invalid transfer id' });
+    }
+    const transfer = deps.ledger.getTransferById(params.data.id);
+    if (!transfer) {
+      return reply.code(404).send({ error: 'Transfer not found' });
+    }
+    return reply.send({ transfer });
+  });
+
+  // List all supported Nigerian banks from Nomba / PAJ Cash
   app.get('/api/banks', async (_req, reply) => {
     const banks = await deps.nomba.listBanks();
     return reply.send({ banks, provider: deps.nomba.providerName });

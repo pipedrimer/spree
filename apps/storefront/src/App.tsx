@@ -454,13 +454,26 @@ export default function App() {
           )}
 
           {paymentOutcome.kind === 'awaiting' && (
-            <div className="rounded-2xl border border-dashed border-stone-300 p-4 text-xs text-stone-500 flex items-center justify-between">
+            <div className="rounded-2xl border border-dashed border-stone-300 p-4 text-xs text-stone-500 flex flex-wrap items-center justify-between gap-3">
               <span>
                 Waiting for bank transfer of{' '}
                 <strong>₦{activeTarget.ngnAmount.toLocaleString()}</strong> to{' '}
                 <strong>{activeTarget.bankName}</strong>...
               </span>
-              <span className="font-semibold text-teal-700">Pay via Spree →</span>
+              <button
+                type="button"
+                data-spree-confirm-transfer="true"
+                onClick={() =>
+                  setPaymentOutcome({
+                    kind: 'paid',
+                    ref: `AUTO_${Date.now().toString().slice(-6)}`,
+                    message: 'Confirmed via merchant transfer verification button.',
+                  })
+                }
+                className="rounded-xl bg-stone-900 text-white px-3.5 py-2 text-xs font-semibold hover:bg-stone-800 cursor-pointer"
+              >
+                I&apos;ve sent the money
+              </button>
             </div>
           )}
         </section>

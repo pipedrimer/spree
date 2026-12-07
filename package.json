@@ -14,6 +14,7 @@
     "dev:extension": "npm run dev -w @spree/extension",
     "build": "npm run build -w @spree/shared && npm run build -w @spree/api && npm run build -w @spree/storefront && npm run build -w @spree/extension",
     "build:extension": "npm run build -w @spree/shared && npm run build -w @spree/extension",
+    "pack:cws": "node apps/extension/scripts/pack-cws-prod.mjs",
     "test": "npm run test -w @spree/api"
   },
   "devDependencies": {

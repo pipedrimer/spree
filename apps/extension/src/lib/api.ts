@@ -12,7 +12,8 @@ import type {
   UserAccountSummary,
 } from '@spree/shared';
 
-export const DEFAULT_API_URL = 'http://localhost:4000';
+export const DEFAULT_API_URL =
+  (import.meta.env.VITE_API_URL as string | undefined) || 'http://localhost:4000';
 
 export async function getStoredSettings(): Promise<{
   apiUrl: string;

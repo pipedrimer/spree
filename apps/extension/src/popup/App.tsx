@@ -21,6 +21,7 @@ import {
   CheckoutQuoteResponse,
   FundingRecord,
   NigerianBank,
+  parseNigerianVendorText,
   ReceiptThenVsNow,
   SupportedAsset,
   UserAccountSummary,
@@ -64,6 +65,7 @@ export default function App() {
   const [healthHeadline, setHealthHeadline] = useState('');
 
   // Pay Any Nigerian Shop / Restaurant / Supermarket / Bank Account
+  const [smartPasteInput, setSmartPasteInput] = useState('');
   const [bankCode, setBankCode] = useState('058');
   const [accountNumber, setAccountNumber] = useState('');
   const [ngnAmount, setNgnAmount] = useState('15000');
@@ -285,6 +287,26 @@ export default function App() {
     }
   }
 
+  function handleSmartPasteChange(raw: string) {
+    setSmartPasteInput(raw);
+    const parsed = parseNigerianVendorText(raw, banks);
+    if (parsed.bankCode) setBankCode(parsed.bankCode);
+    if (parsed.accountNumber) setAccountNumber(parsed.accountNumber);
+    if (parsed.ngnAmount) setNgnAmount(String(parsed.ngnAmount));
+    if (parsed.narration) setNarration(parsed.narration);
+    if (parsed.accountNumber || parsed.ngnAmount || parsed.bankName) {
+      setNotice(
+        `Smart Paste: ${[
+          parsed.bankName,
+          parsed.accountNumber,
+          parsed.ngnAmount ? `₦${parsed.ngnAmount.toLocaleString()}` : null,
+        ]
+          .filter(Boolean)
+          .join(' · ')}`
+      );
+    }
+  }
+
   function copyDepositAddress() {
     if (!account) return;
     void navigator.clipboard.writeText(account.depositWalletAddress);
@@ -435,6 +457,18 @@ export default function App() {
                 >
                   Scan Tab
                 </button>
+              </div>
+
+              <div className="rounded-xl bg-stone-50 border border-dashed border-stone-300 p-2 space-y-1">
+                <div className="text-[10px] font-bold text-teal-800 flex items-center gap-1">
+                  <Sparkles className="w-3 h-3" /> Smart Paste (WhatsApp / IG / Shop)
+                </div>
+                <input
+                  value={smartPasteInput}
+                  onChange={(e) => handleSmartPasteChange(e.target.value)}
+                  placeholder='Paste e.g. "Pay 18,500 to 0123456789 GTBank — Buka"'
+                  className="w-full rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-[11px]"
+                />
               </div>
 
               <div>

@@ -260,3 +260,5 @@ export interface ReceiptThenVsNow {
   plainEnglishSummary: string;
   attribution: CoinGeckoAttribution;
 }
+
+export * from './smartPaste.js';

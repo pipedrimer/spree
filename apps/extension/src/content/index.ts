@@ -148,6 +148,29 @@ function detectNigerianTransferModal(): DetectedNigerianTransfer | null {
   };
 }
 
+function tryAutoClickMerchantConfirmButton(): { clicked: boolean; label: string | null } {
+  const explicit = document.querySelector<HTMLElement>('[data-spree-confirm-transfer="true"]');
+  if (explicit) {
+    explicit.click();
+    return { clicked: true, label: explicit.textContent?.trim() || "I've sent the money" };
+  }
+
+  const confirmPattern =
+    /(?:i['’]?ve\s*sent\s*the\s*money|i\s*have\s*sent\s*the\s*money|i\s*have\s*made\s*this\s*bank\s*transfer|i['’]?ve\s*made\s*the\s*transfer|confirm\s*transfer|paid\s*via\s*transfer)/i;
+
+  const buttons = Array.from(
+    document.querySelectorAll<HTMLElement>('button, a[role="button"], input[type="button"], input[type="submit"]')
+  );
+  for (const el of buttons) {
+    const label = (el.textContent || (el as HTMLInputElement).value || '').trim();
+    if (confirmPattern.test(label) && !(el as HTMLButtonElement).disabled) {
+      el.click();
+      return { clicked: true, label };
+    }
+  }
+  return { clicked: false, label: null };
+}
+
 function sendBgMessage<T>(payload: Record<string, unknown>): Promise<T> {
   return new Promise((resolve, reject) => {
     chrome.runtime.sendMessage(payload, (response) => {
@@ -392,9 +415,60 @@ function mountSpreeTransferOverlay(initial: DetectedNigerianTransfer) {
           );
 
           if (res.transfer.status === 'TRANSFER_SUCCESS') {
-            feedback.innerHTML = `<div class="status status-ok"><strong>Transfer Sent!</strong> ₦${active.ngnAmount.toLocaleString()} dispatched (${res.transfer.nombaTxRef}). ${isSim ? '<em>(Simulator mode: add live Nomba keys to settle real Naira on live stores.)</em>' : 'Click <em>"I\'ve sent the money"</em> on the checkout.'}</div>`;
+            const autoClick = tryAutoClickMerchantConfirmButton();
+            feedback.innerHTML = `<div class="status status-ok"><strong>Transfer Sent!</strong> ₦${active.ngnAmount.toLocaleString()} settled (${res.transfer.nombaTxRef}). ${
+              autoClick.clicked
+                ? `Auto-clicked <em>"${autoClick.label}"</em> hands-free!`
+                : 'Click <em>"I\'ve sent the money"</em> on the checkout.'
+            }</div>`;
           } else if (res.transfer.status === 'TRANSFER_PENDING') {
-            feedback.innerHTML = `<div class="status status-warn"><strong>Transfer Processing</strong> (${res.transfer.nombaTxRef}). Funds stay reserved until Nomba confirms.</div>`;
+            feedback.innerHTML = `<div class="status status-warn"><strong>Transfer Processing</strong> (${res.transfer.nombaTxRef}). Watching for Naira settlement to auto-confirm checkout...</div>`;
+            // Poll up to 90s for PAJ / Nomba settlement and auto-click merchant confirmation once delivered
+            let attempts = 0;
+            const pollTimer = window.setInterval(async () => {
+              attempts += 1;
+              if (attempts > 22) {
+                window.clearInterval(pollTimer);
+                return;
+              }
+              try {
+                const synced = await sendBgMessage<{
+                  transfer?: { status: string; nombaTxRef: string; failureReason: string | null };
+                }>({
+                  type: 'SPREE_API_FETCH',
+                  path: `/api/transfers/${encodeURIComponent(res.transfer.id)}`,
+                });
+                const st = synced.transfer?.status;
+                if (st === 'TRANSFER_SUCCESS') {
+                  window.clearInterval(pollTimer);
+                  const autoClick = tryAutoClickMerchantConfirmButton();
+                  window.dispatchEvent(
+                    new CustomEvent('spree:transfer-result', {
+                      detail: {
+                        transferId: res.transfer.id,
+                        status: 'TRANSFER_SUCCESS',
+                        nombaTxRef: res.transfer.nombaTxRef,
+                        message: 'Naira delivered & checkout auto-confirmed!',
+                      },
+                    })
+                  );
+                  feedback.innerHTML = `<div class="status status-ok"><strong>Naira Delivered!</strong> ${
+                    autoClick.clicked
+                      ? `Auto-clicked <em>"${autoClick.label}"</em> hands-free!`
+                      : 'Order confirmed.'
+                  }</div>`;
+                } else if (st === 'FUNDS_RELEASED' || st === 'TRANSFER_REFUNDED' || st === 'TRANSFER_FAILED') {
+                  window.clearInterval(pollTimer);
+                  feedback.innerHTML = `<div class="status status-err"><strong>Transfer Refunded!</strong> ${
+                    synced.transfer?.failureReason || 'Balance restored automatically.'
+                  }</div>`;
+                  btn.disabled = false;
+                  btn.textContent = `Retry ₦${active.ngnAmount.toLocaleString()} Transfer`;
+                }
+              } catch {
+                // Keep polling silently
+              }
+            }, 4000);
           } else {
             feedback.innerHTML = `<div class="status status-err"><strong>Transfer Failed — Balance Restored!</strong> ${res.transfer.failureReason || res.message}</div>`;
             btn.disabled = false;

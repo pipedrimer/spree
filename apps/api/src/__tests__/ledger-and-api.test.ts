@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { PublicKey } from '@solana/web3.js';
-import { calculateFundingFee } from '@spree/shared';
+import { calculateFundingFee, parseNigerianVendorText } from '@spree/shared';
 import { loadConfig } from '../config.js';
 import { CoinGeckoService } from '../services/coingecko.js';
 import { LocalNombaSimulatorAdapter } from '../services/nomba.js';
@@ -88,6 +88,24 @@ describe('Spree Nigeria — Generated Solana Wallet & Nomba Bank Transfer Engine
     expect(standard.netFundingUsd).toBe(100);
     expect(standard.platformFeeUsd).toBe(0.5);
     expect(standard.totalChargeUsd).toBe(100.5);
+  });
+
+  it('parses messy Nigerian WhatsApp / Instagram vendor texts via Smart Paste', () => {
+    const sampleBanks = [
+      { code: '679be2527f99f556d77b8cc1', name: 'Guaranty Trust Bank' },
+      { code: 'opay_id', name: 'OPay Digital Services' },
+      { code: 'mp_id', name: 'Moniepoint MFB' },
+    ];
+    const r1 = parseNigerianVendorText('Send 18,500 to 0000000201 GTBank — Buka Bistro', sampleBanks);
+    expect(r1.accountNumber).toBe('0000000201');
+    expect(r1.ngnAmount).toBe(18500);
+    expect(r1.bankCode).toBe('679be2527f99f556d77b8cc1');
+    expect(r1.narration).toBe('Buka Bistro');
+
+    const r2 = parseNigerianVendorText('Pay 24.5k to 8123456789 OPay', sampleBanks);
+    expect(r2.accountNumber).toBe('8123456789');
+    expect(r2.ngnAmount).toBe(24500);
+    expect(r2.bankCode).toBe('opay_id');
   });
 
   it('signs up with Name+Email, generates valid Solana deposit wallet, credits idempotent deposit, and pays Paystack/shop via Nomba', async () => {
