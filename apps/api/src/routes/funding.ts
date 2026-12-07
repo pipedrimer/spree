@@ -5,6 +5,8 @@ import { calculateFundingFee, roundCrypto, roundUsd, SupportedAsset } from '@spr
 import { AppConfig } from '../config.js';
 import { CoinGeckoService } from '../services/coingecko.js';
 import { LedgerService } from '../services/ledger.js';
+import { NeonAuthService } from '../services/neonAuth.js';
+import { requireAuthenticatedUser } from './account.js';
 import {
   fetchDevnetWalletBalances,
   getSolanaAddressExplorerUrl,
@@ -15,7 +17,12 @@ const assetEnum = z.enum(['USDC', 'USDT', 'SOL']);
 
 export function registerFundingRoutes(
   app: FastifyInstance,
-  deps: { config: AppConfig; coingecko: CoinGeckoService; ledger: LedgerService }
+  deps: {
+    config: AppConfig;
+    coingecko: CoinGeckoService;
+    ledger: LedgerService;
+    neonAuth: NeonAuthService;
+  }
 ) {
   // Inspect live onchain crypto sitting in the user's generated Solana deposit wallet
   app.get('/api/funding/deposit-check/:userId', async (req, reply) => {
@@ -23,6 +30,14 @@ export function registerFundingRoutes(
     if (!params.success) {
       return reply.code(400).send({ error: 'Invalid userId' });
     }
+    const auth = await requireAuthenticatedUser(
+      req,
+      reply,
+      deps.neonAuth,
+      deps.ledger,
+      params.data.userId
+    );
+    if (auth === 'DENIED') return;
     const user = await deps.ledger.getUserRow(params.data.userId);
     if (!user) {
       return reply.code(404).send({ error: 'Account not found' });
@@ -76,6 +91,8 @@ export function registerFundingRoutes(
     }
 
     const { userId, asset, netFundingUsd, useDevnetDemo } = parsed.data;
+    const auth = await requireAuthenticatedUser(req, reply, deps.neonAuth, deps.ledger, userId);
+    if (auth === 'DENIED') return;
     const user = await deps.ledger.getUserRow(userId);
     if (!user) {
       return reply.code(404).send({ error: 'Account not found' });

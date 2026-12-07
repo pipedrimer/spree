@@ -3,12 +3,14 @@ import { z } from 'zod';
 import { SUPPORTED_FIATS, SupportedFiat } from '@spree/shared';
 import { CoinGeckoService } from '../services/coingecko.js';
 import { LedgerService } from '../services/ledger.js';
+import { NeonAuthService } from '../services/neonAuth.js';
+import { requireAuthenticatedUser } from './account.js';
 
 const fiatEnum = z.enum(SUPPORTED_FIATS as unknown as [SupportedFiat, ...SupportedFiat[]]);
 
 export function registerMarketRoutes(
   app: FastifyInstance,
-  deps: { coingecko: CoinGeckoService; ledger: LedgerService }
+  deps: { coingecko: CoinGeckoService; ledger: LedgerService; neonAuth: NeonAuthService }
 ) {
   app.get('/api/market/quote', async (req, reply) => {
     const schema = z.object({
@@ -55,6 +57,14 @@ export function registerMarketRoutes(
     if (!transfer) {
       return reply.code(404).send({ error: 'Transfer receipt not found' });
     }
+    const auth = await requireAuthenticatedUser(
+      req,
+      reply,
+      deps.neonAuth,
+      deps.ledger,
+      transfer.userId
+    );
+    if (auth === 'DENIED') return;
     const receipt = await deps.coingecko.getThenVsNowReceipt(transfer);
     return reply.send(receipt);
   });

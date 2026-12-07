@@ -29,6 +29,8 @@ export interface LedgerEntryItem {
 
 export interface HealthInfo {
   status: string;
+  databaseEngine?: string;
+  authProvider?: string;
   market: string;
   solanaNetwork: string;
   nombaProvider: PayoutProviderName;
@@ -39,14 +41,59 @@ export interface HealthInfo {
   treasuryWalletAddress: string;
 }
 
+export function getStoredWebAuth(): {
+  userId: string;
+  authToken: string;
+  authSession: string;
+} {
+  try {
+    return {
+      userId: localStorage.getItem('spree_web_user_id') || '',
+      authToken: localStorage.getItem('spree_web_auth_token') || '',
+      authSession: localStorage.getItem('spree_web_auth_session') || '',
+    };
+  } catch {
+    return { userId: '', authToken: '', authSession: '' };
+  }
+}
+
+export function saveStoredWebAuth(partial: {
+  userId?: string;
+  authToken?: string;
+  authSession?: string;
+}): void {
+  try {
+    if (partial.userId !== undefined) localStorage.setItem('spree_web_user_id', partial.userId);
+    if (partial.authToken !== undefined) {
+      localStorage.setItem('spree_web_auth_token', partial.authToken);
+    }
+    if (partial.authSession !== undefined) {
+      localStorage.setItem('spree_web_auth_session', partial.authSession);
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
 async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+  const stored = getStoredWebAuth();
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    ...((init?.headers as Record<string, string> | undefined) ?? {}),
+  };
+  if (stored.authToken) headers.Authorization = `Bearer ${stored.authToken}`;
+  if (stored.authSession) headers['X-Spree-Session'] = stored.authSession;
+
   const res = await fetch(`${API_BASE}${path}`, {
     ...init,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(init?.headers ?? {}),
-    },
+    headers,
   });
+
+  const refreshed = res.headers.get('X-Spree-Refreshed-Token');
+  if (refreshed) {
+    saveStoredWebAuth({ authToken: refreshed });
+  }
+
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     throw new Error((data as { error?: string }).error || `API error (${res.status})`);
@@ -57,6 +104,25 @@ async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
 export const client = {
   getHealth() {
     return apiFetch<HealthInfo>('/api/health');
+  },
+
+  sendOtp(email: string) {
+    return apiFetch<{ sent: boolean; email: string }>('/api/auth/otp/send', {
+      method: 'POST',
+      body: JSON.stringify({ email }),
+    });
+  },
+
+  verifyOtp(payload: { email: string; otp: string; fullName?: string }) {
+    return apiFetch<{
+      account: UserAccountSummary;
+      isNewUser: boolean;
+      token: string;
+      sessionCookie: string;
+    }>('/api/auth/otp/verify', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
   },
 
   signup(payload: { fullName: string; email: string }) {

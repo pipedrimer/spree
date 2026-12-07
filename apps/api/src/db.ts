@@ -64,8 +64,13 @@ async function initPostgresSchema(pool: Pool): Promise<void> {
       reserved_balance_usd NUMERIC(14, 2) NOT NULL DEFAULT 0,
       total_funded_usd NUMERIC(14, 2) NOT NULL DEFAULT 0,
       total_fees_paid_usd NUMERIC(14, 2) NOT NULL DEFAULT 0,
+      auth_user_id TEXT,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS auth_user_id TEXT;
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_users_auth_user_id
+      ON users (auth_user_id)
+      WHERE auth_user_id IS NOT NULL;
 
     CREATE TABLE IF NOT EXISTS funding_transactions (
       id TEXT PRIMARY KEY,
@@ -164,6 +169,7 @@ function initSqliteSchema(db: DatabaseSync): void {
       reserved_balance_usd REAL NOT NULL DEFAULT 0,
       total_funded_usd REAL NOT NULL DEFAULT 0,
       total_fees_paid_usd REAL NOT NULL DEFAULT 0,
+      auth_user_id TEXT,
       created_at TEXT NOT NULL
     );
 

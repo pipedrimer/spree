@@ -755,7 +755,9 @@ function mountSpreeTransferOverlay(initial: DetectedNigerianTransfer) {
     const body = shadow.getElementById('spree-body')!;
     try {
       const [settings, quote, lookup] = await Promise.all([
-        sendBgMessage<{ apiUrl: string; userId: string }>({ type: 'SPREE_GET_SETTINGS' }),
+        sendBgMessage<{ apiUrl: string; userId: string; hasAuth?: boolean }>({
+          type: 'SPREE_GET_SETTINGS',
+        }),
         sendBgMessage<{
           usdEquivalent: number;
           ngnPerUsdRate: number;
@@ -783,7 +785,7 @@ function mountSpreeTransferOverlay(initial: DetectedNigerianTransfer) {
 
       const parts = formatNairaParts(active.ngnAmount);
 
-      if (!settings.userId) {
+      if (!settings.userId || !settings.hasAuth) {
         body.innerHTML = `
           <div class="hero-card">
             <div class="merchant-pill">

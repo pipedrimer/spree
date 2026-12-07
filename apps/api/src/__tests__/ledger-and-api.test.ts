@@ -66,6 +66,8 @@ describe('Spree Nigeria — Generated Solana Wallet & Nomba Bank Transfer Engine
     const config = {
       ...loadConfig(),
       databaseUrl: '',
+      neonAuthUrl: '',
+      neonAuthJwksUrl: '',
       sqlitePath: ':memory:',
       solanaNetwork: 'devnet' as const,
       platformFeeBps: 100,
@@ -386,5 +388,89 @@ describe('Spree Nigeria — Generated Solana Wallet & Nomba Bank Transfer Engine
     });
     expect(minValidRes.statusCode).toBe(200);
     expect(minValidRes.json().transfer.status).toBe('TRANSFER_SUCCESS');
+  });
+
+  it('enforces Neon Better Auth bearer tokens and blocks cross-user access when enabled', async () => {
+    const config = {
+      ...loadConfig(),
+      databaseUrl: '',
+      neonAuthUrl: 'https://example.neonauth.test/neondb/auth',
+      neonAuthJwksUrl: 'https://example.neonauth.test/neondb/auth/.well-known/jwks.json',
+      sqlitePath: ':memory:',
+      solanaNetwork: 'devnet' as const,
+      platformFeeBps: 100,
+      platformMinFeeUsd: 0.1,
+    };
+
+    const stubNeonAuth = {
+      enabled: true,
+      async sendEmailOtp(email: string) {
+        return { sent: true, email };
+      },
+      async verifyEmailOtp(email: string, otp: string) {
+        if (otp !== '123456') throw new Error('Invalid code');
+        return {
+          authUserId: `auth_${email}`,
+          email,
+          name: 'Verified User',
+          jwtToken: `jwt_for_${email}`,
+          sessionCookie: `sess_for_${email}`,
+        };
+      },
+      async verifyRequestAuth(headers: { authorization?: string }) {
+        const token = headers.authorization?.replace(/^Bearer\s+/i, '').trim() ?? '';
+        if (!token.startsWith('jwt_for_')) return null;
+        const email = token.slice('jwt_for_'.length);
+        return { user: { authUserId: `auth_${email}`, email } };
+      },
+    };
+
+    const ctx = await buildServer({
+      config,
+      coingecko: new StubCoinGeckoService(config),
+      nomba: new LocalNombaSimulatorAdapter(),
+      neonAuth: stubNeonAuth as never,
+    });
+    closers.push(async () => {
+      await ctx.app.close();
+    });
+
+    // 1) Verify OTP -> receives JWT + creates linked Spree wallet
+    const verifyA = await ctx.app.inject({
+      method: 'POST',
+      url: '/api/auth/otp/verify',
+      payload: { email: 'alice@spree.ng', otp: '123456', fullName: 'Alice' },
+    });
+    expect(verifyA.statusCode).toBe(200);
+    const aliceId = verifyA.json().account.userId as string;
+    const aliceJwt = verifyA.json().token as string;
+
+    const verifyB = await ctx.app.inject({
+      method: 'POST',
+      url: '/api/auth/otp/verify',
+      payload: { email: 'bob@spree.ng', otp: '123456', fullName: 'Bob' },
+    });
+    const bobJwt = verifyB.json().token as string;
+
+    // 2) Missing token -> 401
+    const noAuth = await ctx.app.inject({ method: 'GET', url: `/api/account/${aliceId}` });
+    expect(noAuth.statusCode).toBe(401);
+
+    // 3) Bob's valid JWT trying to read Alice's account -> 403 Forbidden
+    const wrongUser = await ctx.app.inject({
+      method: 'GET',
+      url: `/api/account/${aliceId}`,
+      headers: { authorization: `Bearer ${bobJwt}` },
+    });
+    expect(wrongUser.statusCode).toBe(403);
+
+    // 4) Alice's valid JWT reading her own account -> 200 OK
+    const okUser = await ctx.app.inject({
+      method: 'GET',
+      url: `/api/account/${aliceId}`,
+      headers: { authorization: `Bearer ${aliceJwt}` },
+    });
+    expect(okUser.statusCode).toBe(200);
+    expect(okUser.json().account.email).toBe('alice@spree.ng');
   });
 });

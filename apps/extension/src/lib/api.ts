@@ -15,43 +15,67 @@ import type {
 export const DEFAULT_API_URL =
   (import.meta.env.VITE_API_URL as string | undefined) || 'http://localhost:4000';
 
-export async function getStoredSettings(): Promise<{
+export interface StoredSettings {
   apiUrl: string;
   userId: string;
-}> {
+  authToken: string;
+  authSession: string;
+}
+
+export async function getStoredSettings(): Promise<StoredSettings> {
   if (typeof chrome !== 'undefined' && chrome.storage?.local) {
-    const res = await chrome.storage.local.get(['apiUrl', 'userId']);
+    const res = await chrome.storage.local.get(['apiUrl', 'userId', 'authToken', 'authSession']);
     return {
       apiUrl: (res.apiUrl as string) || DEFAULT_API_URL,
       userId: (res.userId as string) || '',
+      authToken: (res.authToken as string) || '',
+      authSession: (res.authSession as string) || '',
     };
   }
   return {
     apiUrl: localStorage.getItem('spree_api_url') || DEFAULT_API_URL,
     userId: localStorage.getItem('spree_user_id') || '',
+    authToken: localStorage.getItem('spree_auth_token') || '',
+    authSession: localStorage.getItem('spree_auth_session') || '',
   };
 }
 
-export async function saveStoredSettings(partial: {
-  apiUrl?: string;
-  userId?: string;
-}): Promise<void> {
+export async function saveStoredSettings(partial: Partial<StoredSettings>): Promise<void> {
   if (typeof chrome !== 'undefined' && chrome.storage?.local) {
     await chrome.storage.local.set(partial);
     return;
   }
   if (partial.apiUrl !== undefined) localStorage.setItem('spree_api_url', partial.apiUrl);
   if (partial.userId !== undefined) localStorage.setItem('spree_user_id', partial.userId);
+  if (partial.authToken !== undefined) localStorage.setItem('spree_auth_token', partial.authToken);
+  if (partial.authSession !== undefined) {
+    localStorage.setItem('spree_auth_session', partial.authSession);
+  }
 }
 
 async function request<T>(apiUrl: string, path: string, init?: RequestInit): Promise<T> {
+  const stored = await getStoredSettings();
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    ...((init?.headers as Record<string, string> | undefined) ?? {}),
+  };
+  if (stored.authToken) {
+    headers.Authorization = `Bearer ${stored.authToken}`;
+  }
+  if (stored.authSession) {
+    headers['X-Spree-Session'] = stored.authSession;
+  }
+
   const res = await fetch(`${apiUrl}${path}`, {
     ...init,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(init?.headers ?? {}),
-    },
+    headers,
   });
+
+  const refreshed = res.headers.get('X-Spree-Refreshed-Token');
+  if (refreshed) {
+    await saveStoredSettings({ authToken: refreshed });
+  }
+
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     throw new Error((data as { error?: string }).error || `Request failed (${res.status})`);
@@ -60,6 +84,25 @@ async function request<T>(apiUrl: string, path: string, init?: RequestInit): Pro
 }
 
 export const spreeApi = {
+  sendOtp(apiUrl: string, email: string) {
+    return request<{ sent: boolean; email: string }>(apiUrl, '/api/auth/otp/send', {
+      method: 'POST',
+      body: JSON.stringify({ email }),
+    });
+  },
+
+  verifyOtp(apiUrl: string, payload: { email: string; otp: string; fullName?: string }) {
+    return request<{
+      account: UserAccountSummary;
+      isNewUser: boolean;
+      token: string;
+      sessionCookie: string;
+    }>(apiUrl, '/api/auth/otp/verify', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
   signup(apiUrl: string, payload: { fullName: string; email: string }) {
     return request<{ account: UserAccountSummary; isNewUser: boolean }>(
       apiUrl,

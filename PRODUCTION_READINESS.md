@@ -2,8 +2,8 @@
 
 > **Snapshot Date:** December 7, 2026  
 > **Overall Status:**  
-> - **Hackathon Live Demo / Closed Friends & Family Beta:** **~85% Ready** *(~2–4 hours to cloud deploy)*  
-> - **Public Uncapped Production (Real Everyday Users):** **~55% Ready** *(~4–6 days of hardening)*
+> - **Hackathon Live Demo / Closed Friends & Family Beta:** **~95% Ready** *(just cloud HTTPS deploy)*  
+> - **Public Uncapped Production (Real Everyday Users):** **~75% Ready** *(~2–3 days of hardening)*
 
 ---
 
@@ -26,10 +26,8 @@ These core pillars are **not mocks** — they are already wired to live producti
 
 ### P0 — Mandatory Blockers Before Letting Strangers Use SPREE (~2–3 Days)
 
-1. **Real User Authentication (CRITICAL SECURITY BLOCKER)**
-   - **Current state:** `/api/auth/signup` accepts `fullName + email` and immediately returns the `userId` with no email ownership check. Anyone who guesses another user's email can log into their balance.
-   - **Required fix:** Add **6-digit Email OTP login** (via Resend / Postmark / Brevo) + signed **JWT bearer token** (`Authorization: Bearer ...`) checked on all `/api/account/*`, `/api/transfers/*`, and `/api/funding/*` routes.
-   - **Effort:** ~3–4 hours.
+1. ~~**Real User Authentication (CRITICAL SECURITY BLOCKER)**~~ — **DONE!**
+   - Wired **Neon Better Auth** Passwordless 6-Digit Email OTP (`POST /api/auth/otp/send` → `POST /api/auth/otp/verify`) with real **Ed25519 JWKS cryptographic JWT verification** (`jose`), automatic token refresh, and strict per-user account ownership enforcement (`401`/`403`) across API, Chrome extension, checkout overlay, and web app.
 
 2. **Cloud Hosting on HTTPS (Required for Chrome Extension Beyond Localhost)**
    - **Current state:** API runs on `http://localhost:4000`, storefront runs on `http://localhost:5173`.

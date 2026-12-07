@@ -12,19 +12,20 @@ chrome.runtime.onMessage.addListener((message: ApiBridgeMessage, sender, sendRes
   if (message.type === 'SPREE_TRANSFER_DETECTED') {
     if (sender.tab?.id !== undefined) {
       chrome.action.setBadgeText({ tabId: sender.tab.id, text: 'NGN' });
-      chrome.action.setBadgeBackgroundColor({ tabId: sender.tab.id, color: '#0F766E' });
+      chrome.action.setBadgeBackgroundColor({ tabId: sender.tab.id, color: '#09090B' });
     }
     sendResponse({ ok: true });
     return false;
   }
 
   if (message.type === 'SPREE_GET_SETTINGS') {
-    chrome.storage.local.get(['apiUrl', 'userId']).then((res) => {
+    chrome.storage.local.get(['apiUrl', 'userId', 'authToken', 'authSession']).then((res) => {
       sendResponse({
         ok: true,
         data: {
           apiUrl: (res.apiUrl as string) || DEFAULT_API_URL,
           userId: (res.userId as string) || '',
+          hasAuth: Boolean(res.authToken || res.authSession),
         },
       });
     });
@@ -33,14 +34,24 @@ chrome.runtime.onMessage.addListener((message: ApiBridgeMessage, sender, sendRes
 
   if (message.type === 'SPREE_API_FETCH' && message.path) {
     chrome.storage.local
-      .get(['apiUrl'])
+      .get(['apiUrl', 'authToken', 'authSession'])
       .then(async (res) => {
         const apiUrl = (res.apiUrl as string) || DEFAULT_API_URL;
+        const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+        if (res.authToken) headers.Authorization = `Bearer ${res.authToken as string}`;
+        if (res.authSession) headers['X-Spree-Session'] = res.authSession as string;
+
         const response = await fetch(`${apiUrl}${message.path}`, {
           method: message.method ?? 'GET',
-          headers: { 'Content-Type': 'application/json' },
+          headers,
           body: message.body ? JSON.stringify(message.body) : undefined,
         });
+
+        const refreshed = response.headers.get('X-Spree-Refreshed-Token');
+        if (refreshed) {
+          await chrome.storage.local.set({ authToken: refreshed });
+        }
+
         const data = await response.json().catch(() => ({}));
         if (!response.ok) {
           sendResponse({

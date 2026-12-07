@@ -2,7 +2,8 @@
 
 > **Target Event:** CoinGecko × Superteam Long Tail Hackathon (Consumer Track)  
 > **Deadline:** December 15, 2026  
-> **Core Pitch:** *Shop your favorite Nigerian sites with crypto — any checkout, instant Naira, zero wallet popups.*
+> **Core Thesis (Key Pitch Line):** *"We don't have to wait for TradFi to integrate crypto before we can use crypto to shop on their platforms."*  
+> **Core Tagline:** *Shop your favorite Nigerian sites with crypto — any checkout, instant Naira, zero wallet popups.*
 
 ---
 
@@ -43,7 +44,7 @@
 ### `0:00 – 0:20` · The Hook (Problem Statement)
 - **Visual:** Show a Nigerian online checkout (Paystack / Flutterwave / Selar) asking for a Naira bank transfer.
 - **Voiceover:**
-  > *"Millions of Nigerians earn, save, and trade in Solana crypto — yet try buying anything online in Nigeria today. Zero stores accept SOL or USDC. To pay a ₦20,000 checkout, you have to open an exchange, risk P2P scammers, wait 15 minutes for Naira, and pray your bank doesn't flag the transfer. We built **SPREE** to end that forever."*
+  > *"Millions of Nigerians earn, save, and trade in Solana crypto — yet try buying anything online in Nigeria today. Zero stores accept SOL or USDC. **We don't have to wait for TradFi to integrate crypto before we can use crypto to shop on their platforms.** We built **SPREE** so you can spend crypto on every Nigerian site that already exists — right now."*
 
 ### `0:20 – 0:50` · Branded 10-Second Onboarding + Solana QR Deposit
 - **Visual:** Click the pinned **SPREE** Folded Note icon in Chrome.
@@ -75,7 +76,7 @@
 ### `2:20 – 2:30` · Closing Punchline
 - **Visual:** End frame showing the Folded Note mark + **`SPREE`** diagonal wordmark + *"Spend crypto like cash."*
 - **Voiceover:**
-  > *"25+ Nigerian gateways. Zero merchant integrations. Real Solana Mainnet to real Naira in one tap. This is **SPREE**."*
+  > *"We don't have to wait for TradFi to integrate crypto before we can use crypto to shop on their platforms. 25+ Nigerian gateways. Zero merchant integrations. Real Solana Mainnet to real Naira in one tap. This is **SPREE**."*
 
 ---
 

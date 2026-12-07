@@ -3,8 +3,10 @@ import { z } from 'zod';
 import { MIN_TRANSFER_NGN, PaymentChannel } from '@spree/shared';
 import { CoinGeckoService } from '../services/coingecko.js';
 import { LedgerService } from '../services/ledger.js';
+import { NeonAuthService } from '../services/neonAuth.js';
 import { NombaTransferAdapter } from '../services/nomba.js';
 import { PajCashAdapter } from '../services/paj.js';
+import { requireAuthenticatedUser } from './account.js';
 
 const channelEnum = z.enum([
   'paystack',
@@ -24,6 +26,7 @@ export function registerTransferRoutes(
     ledger: LedgerService;
     nomba: NombaTransferAdapter;
     paj: PajCashAdapter | null;
+    neonAuth: NeonAuthService;
   }
 ) {
   // PAJ Cash Operator Session Setup (verify 1 email OTP once so shoppers see 0 OTPs)
@@ -126,6 +129,14 @@ export function registerTransferRoutes(
     if (!transfer || !transfer.nombaOrderId) {
       return reply.code(404).send({ error: 'Transfer or PAJ order ID not found' });
     }
+    const auth = await requireAuthenticatedUser(
+      req,
+      reply,
+      deps.neonAuth,
+      deps.ledger,
+      transfer.userId
+    );
+    if (auth === 'DENIED') return;
     try {
       const { status } = await deps.paj.fetchOrderStatus(transfer.nombaOrderId);
       if (status === 'COMPLETED') {
@@ -160,6 +171,14 @@ export function registerTransferRoutes(
     if (!transfer) {
       return reply.code(404).send({ error: 'Transfer not found' });
     }
+    const auth = await requireAuthenticatedUser(
+      req,
+      reply,
+      deps.neonAuth,
+      deps.ledger,
+      transfer.userId
+    );
+    if (auth === 'DENIED') return;
     return reply.send({ transfer });
   });
 
@@ -211,6 +230,14 @@ export function registerTransferRoutes(
     if (!parsed.success) {
       return reply.code(400).send({ error: parsed.error.issues[0]?.message ?? 'Invalid transfer payload' });
     }
+    const auth = await requireAuthenticatedUser(
+      req,
+      reply,
+      deps.neonAuth,
+      deps.ledger,
+      parsed.data.userId
+    );
+    if (auth === 'DENIED') return;
 
     try {
       const quote = await deps.coingecko.getCheckoutQuote(parsed.data.ngnAmount, 'NGN');

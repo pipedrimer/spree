@@ -28,6 +28,7 @@ interface UserRow {
   reserved_balance_usd: number | string;
   total_funded_usd: number | string;
   total_fees_paid_usd: number | string;
+  auth_user_id?: string | null;
   created_at: string | Date;
 }
 
@@ -126,23 +127,36 @@ export class LedgerService {
   }
 
   /**
-   * Frictionless Signup: Full Name + Email ONLY (no heavy KYC, no Phantom wallet connect).
-   * Automatically generates a dedicated Solana deposit wallet for the user.
+   * Signup or link an existing user by email (and optional Neon Better Auth `authUserId`).
+   * Automatically generates a dedicated Solana deposit wallet for new users.
    */
-  async signupOrGetUser(input: { fullName: string; email: string }): Promise<{
+  async signupOrGetUser(input: {
+    fullName: string;
+    email: string;
+    authUserId?: string;
+  }): Promise<{
     account: UserAccountSummary;
     isNewUser: boolean;
   }> {
     const normalizedEmail = input.email.trim().toLowerCase();
-    const cleanName = input.fullName.trim();
+    const cleanName = input.fullName.trim() || normalizedEmail.split('@')[0] || 'Spree User';
 
-    const existing = await this.db.get<UserRow>('SELECT * FROM users WHERE email = ?', [
-      normalizedEmail,
-    ]);
+    const existing = input.authUserId
+      ? (await this.db.get<UserRow>(
+          'SELECT * FROM users WHERE auth_user_id = ? OR email = ? LIMIT 1',
+          [input.authUserId, normalizedEmail]
+        ))
+      : await this.db.get<UserRow>('SELECT * FROM users WHERE email = ?', [normalizedEmail]);
 
     if (existing) {
-      if (cleanName && cleanName !== existing.full_name) {
+      if (input.fullName.trim() && cleanName !== existing.full_name) {
         await this.db.run('UPDATE users SET full_name = ? WHERE id = ?', [cleanName, existing.id]);
+      }
+      if (input.authUserId && existing.auth_user_id !== input.authUserId) {
+        await this.db.run('UPDATE users SET auth_user_id = ? WHERE id = ?', [
+          input.authUserId,
+          existing.id,
+        ]);
       }
       return {
         account: (await this.getAccountSummary(existing.id))!,
@@ -156,14 +170,15 @@ export class LedgerService {
 
     await this.db.run(
       `INSERT INTO users (
-        id, full_name, email, deposit_wallet_address, deposit_secret_encrypted, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?)`,
+        id, full_name, email, deposit_wallet_address, deposit_secret_encrypted, auth_user_id, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?)`,
       [
         userId,
         cleanName,
         normalizedEmail,
         generatedWallet.publicKey,
         generatedWallet.encryptedSecretKey,
+        input.authUserId ?? null,
         now,
       ]
     );
@@ -172,6 +187,16 @@ export class LedgerService {
       account: (await this.getAccountSummary(userId))!,
       isNewUser: true,
     };
+  }
+
+  async assertUserMatchesAuth(
+    userId: string,
+    auth: { authUserId: string; email: string }
+  ): Promise<boolean> {
+    const row = await this.getUserRow(userId);
+    if (!row) return false;
+    if (row.auth_user_id && row.auth_user_id === auth.authUserId) return true;
+    return row.email.toLowerCase() === auth.email.toLowerCase();
   }
 
   async getUserRow(userId: string): Promise<UserRow | null> {

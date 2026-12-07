@@ -27,7 +27,7 @@ import {
   TransferStatus,
   UserAccountSummary,
 } from '@spree/shared';
-import { client, HealthInfo } from '../lib/client';
+import { client, getStoredWebAuth, HealthInfo, saveStoredWebAuth } from '../lib/client';
 
 export interface ActivePaymentTarget {
   merchantName: string;
@@ -399,6 +399,8 @@ export function SpreePanel({ target, onTransferOutcome }: SpreePanelProps) {
 
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
+  const [otpStep, setOtpStep] = useState<'email' | 'code'>('email');
+  const [otpCode, setOtpCode] = useState('');
   const [account, setAccount] = useState<UserAccountSummary | null>(null);
   const [fundings, setFundings] = useState<FundingRecord[]>([]);
   const [transfers, setTransfers] = useState<BankTransferRecord[]>([]);
@@ -434,6 +436,10 @@ export function SpreePanel({ target, onTransferOutcome }: SpreePanelProps) {
         const [h, g] = await Promise.all([client.getHealth(), client.getHealthGuard()]);
         setHealth(h);
         setGuard(g);
+        const saved = getStoredWebAuth();
+        if (saved.userId && (saved.authToken || saved.authSession)) {
+          await refreshAccount(saved.userId);
+        }
       } catch (err) {
         setErrorMsg(err instanceof Error ? err.message : 'Unable to reach Spree');
       }
@@ -471,7 +477,13 @@ export function SpreePanel({ target, onTransferOutcome }: SpreePanelProps) {
       setTransfers(acc.transfers);
       if (freshQuote) setQuote(freshQuote);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Refresh failed');
+      const msg = err instanceof Error ? err.message : 'Refresh failed';
+      if (/please sign in|forbidden|not found/i.test(msg)) {
+        saveStoredWebAuth({ userId: '', authToken: '', authSession: '' });
+        setAccount(null);
+        return;
+      }
+      setErrorMsg(msg);
     }
   }
 
@@ -490,18 +502,46 @@ export function SpreePanel({ target, onTransferOutcome }: SpreePanelProps) {
     return () => clearInterval(interval);
   }, [account?.userId]);
 
-  async function handleSignup(e: React.FormEvent) {
+  async function handleSendOtp(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
     setErrorMsg(null);
     setStatusMsg(null);
     try {
-      const res = await client.signup({ fullName, email });
+      await client.sendOtp(email);
+      setOtpStep('code');
+      setOtpCode('');
+      setStatusMsg(`Code sent to ${email.trim().toLowerCase()}`);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Could not send code');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleVerifyOtp(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setErrorMsg(null);
+    setStatusMsg(null);
+    try {
+      const res = await client.verifyOtp({
+        email,
+        otp: otpCode,
+        fullName: fullName.trim() || undefined,
+      });
+      saveStoredWebAuth({
+        userId: res.account.userId,
+        authToken: res.token,
+        authSession: res.sessionCookie,
+      });
       setAccount(res.account);
+      setOtpStep('email');
+      setOtpCode('');
       await refreshAccount(res.account.userId);
       setTab(res.account.availableBalanceUsd > 0 ? 'checkout' : 'add');
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Signup failed');
+      setErrorMsg(err instanceof Error ? err.message : 'Invalid verification code');
     } finally {
       setBusy(false);
     }
@@ -638,31 +678,78 @@ export function SpreePanel({ target, onTransferOutcome }: SpreePanelProps) {
               {errorMsg}
             </div>
           )}
+          {statusMsg && (
+            <div className="rounded-xl bg-[#B8FF57]/12 border border-[#B8FF57]/25 px-3 py-2 text-xs text-[#E4FFA8]">
+              {statusMsg}
+            </div>
+          )}
 
-          <form onSubmit={handleSignup} className="space-y-2.5">
-            <input
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-              required
-              placeholder="Full name"
-              className="w-full rounded-2xl bg-[#141418] border border-white/[0.1] px-4 py-3 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-[#B8FF57]"
-            />
-            <input
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              type="email"
-              required
-              placeholder="Email"
-              className="w-full rounded-2xl bg-[#141418] border border-white/[0.1] px-4 py-3 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-[#B8FF57]"
-            />
-            <button
-              type="submit"
-              disabled={busy}
-              className="w-full rounded-2xl bg-[#B8FF57] text-[#09090B] border-2 border-[#09090B] py-3.5 text-sm font-display font-bold tracking-tight hover:bg-[#c8ff7a] transition cursor-pointer disabled:opacity-50"
-            >
-              {busy ? 'Creating...' : 'Get Started'}
-            </button>
-          </form>
+          {otpStep === 'email' ? (
+            <form onSubmit={handleSendOtp} className="space-y-2.5">
+              <input
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                required
+                placeholder="Full name"
+                className="w-full rounded-2xl bg-[#141418] border border-white/[0.1] px-4 py-3 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-[#B8FF57]"
+              />
+              <input
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                type="email"
+                required
+                placeholder="Email"
+                className="w-full rounded-2xl bg-[#141418] border border-white/[0.1] px-4 py-3 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-[#B8FF57]"
+              />
+              <button
+                type="submit"
+                disabled={busy}
+                className="w-full rounded-2xl bg-[#B8FF57] text-[#09090B] border-2 border-[#09090B] py-3.5 text-sm font-display font-bold tracking-tight hover:bg-[#c8ff7a] transition cursor-pointer disabled:opacity-50"
+              >
+                {busy ? 'Sending code...' : 'Continue'}
+              </button>
+            </form>
+          ) : (
+            <form onSubmit={handleVerifyOtp} className="space-y-2.5">
+              <input
+                value={otpCode}
+                onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                inputMode="numeric"
+                placeholder="6-digit code"
+                maxLength={6}
+                required
+                autoFocus
+                className="w-full rounded-2xl bg-[#141418] border border-[#B8FF57]/50 px-4 py-3 text-center font-mono-code text-base tracking-[0.35em] text-white placeholder:text-zinc-500 placeholder:tracking-normal focus:outline-none focus:border-[#B8FF57]"
+              />
+              <button
+                type="submit"
+                disabled={busy || otpCode.length < 6}
+                className="w-full rounded-2xl bg-[#B8FF57] text-[#09090B] border-2 border-[#09090B] py-3.5 text-sm font-display font-bold tracking-tight hover:bg-[#c8ff7a] transition cursor-pointer disabled:opacity-50"
+              >
+                {busy ? 'Verifying...' : 'Verify & Enter'}
+              </button>
+              <div className="flex items-center justify-between px-1 text-[11px] text-zinc-400">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOtpStep('email');
+                    setErrorMsg(null);
+                    setStatusMsg(null);
+                  }}
+                  className="hover:text-white cursor-pointer"
+                >
+                  ← Change email
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void client.sendOtp(email).then(() => setStatusMsg('New code sent'))}
+                  className="text-[#B8FF57] hover:underline cursor-pointer"
+                >
+                  Resend code
+                </button>
+              </div>
+            </form>
+          )}
         </>
       ) : (
         /* SIMPLIFIED INTERNAL VIEW */
@@ -682,9 +769,12 @@ export function SpreePanel({ target, onTransferOutcome }: SpreePanelProps) {
               </button>
               <button
                 onClick={() => {
+                  saveStoredWebAuth({ userId: '', authToken: '', authSession: '' });
                   setAccount(null);
                   setFundings([]);
                   setTransfers([]);
+                  setOtpStep('email');
+                  setOtpCode('');
                   setStatusMsg(null);
                   setErrorMsg(null);
                 }}

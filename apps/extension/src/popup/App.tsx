@@ -435,9 +435,11 @@ export default function App() {
   const [apiUrl, setApiUrl] = useState(DEFAULT_API_URL);
   const [userId, setUserId] = useState('');
 
-  // Signup fields
+  // Auth fields (Neon Better Auth Passwordless Email OTP)
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
+  const [otpStep, setOtpStep] = useState<'email' | 'code'>('email');
+  const [otpCode, setOtpCode] = useState('');
 
   const [account, setAccount] = useState<UserAccountSummary | null>(null);
   const [fundings, setFundings] = useState<FundingRecord[]>([]);
@@ -487,12 +489,12 @@ export default function App() {
       setBanks(bankRes.banks);
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Unable to reach Spree';
-      if (/not found/i.test(msg)) {
+      if (/not found|please sign in|forbidden/i.test(msg)) {
         setUserId('');
         setAccount(null);
         setFundings([]);
         setTransfers([]);
-        await saveStoredSettings({ userId: '' });
+        await saveStoredSettings({ userId: '', authToken: '', authSession: '' });
         return;
       }
       setError(msg);
@@ -585,18 +587,47 @@ export default function App() {
     }
   }
 
-  async function handleSignup(e: React.FormEvent) {
+  async function handleSendOtp(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
     setError(null);
+    setNotice(null);
     try {
-      const res = await spreeApi.signup(apiUrl, { fullName, email });
+      await spreeApi.sendOtp(apiUrl, email);
+      setOtpStep('code');
+      setOtpCode('');
+      setNotice(`Code sent to ${email.trim().toLowerCase()}`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not send code');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleVerifyOtp(e: React.FormEvent) {
+    e.preventDefault();
+    setLoading(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await spreeApi.verifyOtp(apiUrl, {
+        email,
+        otp: otpCode,
+        fullName: fullName.trim() || undefined,
+      });
+      await saveStoredSettings({
+        userId: res.account.userId,
+        apiUrl,
+        authToken: res.token,
+        authSession: res.sessionCookie,
+      });
       setUserId(res.account.userId);
       setAccount(res.account);
-      await saveStoredSettings({ userId: res.account.userId, apiUrl });
+      setOtpStep('email');
+      setOtpCode('');
       setTab(res.account.availableBalanceUsd > 0 ? 'checkout' : 'add');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Signup failed');
+      setError(err instanceof Error ? err.message : 'Invalid code');
     } finally {
       setLoading(false);
     }
@@ -664,9 +695,11 @@ export default function App() {
     setTransfers([]);
     setDetected(null);
     setVerifiedStore(null);
+    setOtpStep('email');
+    setOtpCode('');
     setNotice(null);
     setError(null);
-    await saveStoredSettings({ userId: '' });
+    await saveStoredSettings({ userId: '', authToken: '', authSession: '' });
   }
 
   function copyDepositAddress() {
@@ -709,31 +742,78 @@ export default function App() {
               {error}
             </div>
           )}
+          {notice && (
+            <div className="rounded-xl bg-[#B8FF57]/12 border border-[#B8FF57]/25 px-3 py-2 text-xs text-[#E4FFA8]">
+              {notice}
+            </div>
+          )}
 
-          <form onSubmit={handleSignup} className="space-y-2.5 flex-1 flex flex-col">
-            <input
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-              placeholder="Full name"
-              required
-              className="w-full rounded-2xl bg-[#141418] border border-white/[0.1] px-4 py-3 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-[#B8FF57]"
-            />
-            <input
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              type="email"
-              placeholder="Email"
-              required
-              className="w-full rounded-2xl bg-[#141418] border border-white/[0.1] px-4 py-3 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-[#B8FF57]"
-            />
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full rounded-2xl bg-[#B8FF57] text-[#09090B] border-2 border-[#09090B] py-3.5 text-sm font-display font-bold tracking-tight hover:bg-[#c8ff7a] active:scale-[0.99] transition cursor-pointer disabled:opacity-50"
-            >
-              {loading ? 'Creating...' : 'Get Started'}
-            </button>
-          </form>
+          {otpStep === 'email' ? (
+            <form onSubmit={handleSendOtp} className="space-y-2.5 flex-1 flex flex-col">
+              <input
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                placeholder="Full name"
+                required
+                className="w-full rounded-2xl bg-[#141418] border border-white/[0.1] px-4 py-3 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-[#B8FF57]"
+              />
+              <input
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                type="email"
+                placeholder="Email"
+                required
+                className="w-full rounded-2xl bg-[#141418] border border-white/[0.1] px-4 py-3 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-[#B8FF57]"
+              />
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full rounded-2xl bg-[#B8FF57] text-[#09090B] border-2 border-[#09090B] py-3.5 text-sm font-display font-bold tracking-tight hover:bg-[#c8ff7a] active:scale-[0.99] transition cursor-pointer disabled:opacity-50"
+              >
+                {loading ? 'Sending code...' : 'Continue'}
+              </button>
+            </form>
+          ) : (
+            <form onSubmit={handleVerifyOtp} className="space-y-2.5 flex-1 flex flex-col">
+              <input
+                value={otpCode}
+                onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                inputMode="numeric"
+                placeholder="6-digit code"
+                maxLength={6}
+                required
+                autoFocus
+                className="w-full rounded-2xl bg-[#141418] border border-[#B8FF57]/50 px-4 py-3 text-center font-mono-code text-base tracking-[0.35em] text-white placeholder:text-zinc-500 placeholder:tracking-normal focus:outline-none focus:border-[#B8FF57]"
+              />
+              <button
+                type="submit"
+                disabled={loading || otpCode.length < 6}
+                className="w-full rounded-2xl bg-[#B8FF57] text-[#09090B] border-2 border-[#09090B] py-3.5 text-sm font-display font-bold tracking-tight hover:bg-[#c8ff7a] active:scale-[0.99] transition cursor-pointer disabled:opacity-50"
+              >
+                {loading ? 'Verifying...' : 'Verify & Enter'}
+              </button>
+              <div className="flex items-center justify-between px-1 text-[11px] text-zinc-400">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOtpStep('email');
+                    setError(null);
+                    setNotice(null);
+                  }}
+                  className="hover:text-white cursor-pointer"
+                >
+                  ← Change email
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void spreeApi.sendOtp(apiUrl, email).then(() => setNotice('New code sent'))}
+                  className="text-[#B8FF57] hover:underline cursor-pointer"
+                >
+                  Resend code
+                </button>
+              </div>
+            </form>
+          )}
 
           <FooterBar />
         </div>

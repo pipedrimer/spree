@@ -6,6 +6,7 @@ import { CoinGeckoService } from './services/coingecko.js';
 import { createNombaAdapter, LocalNombaSimulatorAdapter, NombaTransferAdapter } from './services/nomba.js';
 import { PajCashAdapter } from './services/paj.js';
 import { LedgerService } from './services/ledger.js';
+import { NeonAuthService } from './services/neonAuth.js';
 import { registerMarketRoutes } from './routes/market.js';
 import { registerAccountRoutes } from './routes/account.js';
 import { registerFundingRoutes } from './routes/funding.js';
@@ -15,6 +16,7 @@ export interface BuildServerOverrides {
   config?: AppConfig;
   coingecko?: CoinGeckoService;
   nomba?: NombaTransferAdapter;
+  neonAuth?: NeonAuthService;
 }
 
 export async function buildServer(overrides: BuildServerOverrides = {}) {
@@ -43,17 +45,21 @@ export async function buildServer(overrides: BuildServerOverrides = {}) {
   }
 
   const ledger = new LedgerService(db, config, payoutAdapter);
+  const neonAuth = overrides.neonAuth ?? new NeonAuthService(config);
 
   const app = Fastify({ logger: false });
   await app.register(cors, {
     origin: config.corsOrigin === '*' ? true : config.corsOrigin,
     methods: ['GET', 'POST', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Spree-Session'],
+    exposedHeaders: ['X-Spree-Refreshed-Token'],
   });
 
   app.get('/api/health', async () => ({
     status: 'ok',
     service: 'spree-api',
     databaseEngine: db.dialect,
+    authProvider: neonAuth.enabled ? 'neon-better-auth' : 'local-dev',
     market: 'Nigeria (NGN Bank Transfers via PAJ Cash / Nomba)',
     solanaNetwork: config.solanaNetwork,
     nombaProvider: payoutAdapter.providerName,
@@ -69,14 +75,14 @@ export async function buildServer(overrides: BuildServerOverrides = {}) {
     },
   }));
 
-  registerMarketRoutes(app, { coingecko, ledger });
-  registerAccountRoutes(app, { ledger });
-  registerFundingRoutes(app, { config, coingecko, ledger });
-  registerTransferRoutes(app, { coingecko, ledger, nomba: payoutAdapter, paj });
+  registerMarketRoutes(app, { coingecko, ledger, neonAuth });
+  registerAccountRoutes(app, { ledger, neonAuth });
+  registerFundingRoutes(app, { config, coingecko, ledger, neonAuth });
+  registerTransferRoutes(app, { coingecko, ledger, nomba: payoutAdapter, paj, neonAuth });
 
   app.addHook('onClose', async () => {
     await db.close();
   });
 
-  return { app, db, ledger, coingecko, nomba: payoutAdapter, paj, config };
+  return { app, db, ledger, coingecko, nomba: payoutAdapter, paj, neonAuth, config };
 }
