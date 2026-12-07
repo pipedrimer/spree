@@ -145,7 +145,7 @@ export default function App() {
         <div className="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3 text-xs">
           <div className="flex items-center gap-2.5">
             <span className="spree-wordmark text-[15px] text-white">
-              SPRE<span className="text-[#B8FF57]">E</span>
+              <span className="text-[#B8FF57]">S</span>PREE
             </span>
             <span className="text-zinc-600">|</span>
             <span className="text-zinc-400">Merchant Checkout Playground</span>

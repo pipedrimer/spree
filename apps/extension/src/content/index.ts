@@ -684,7 +684,7 @@ function mountSpreeTransferOverlay(initial: DetectedNigerianTransfer) {
         <button class="pill" id="open-spree">
           ${SPREE_SVG_MARK}
           <span class="pill-copy">
-            <span class="pill-eyebrow">PAY WITH <span class="pill-eyebrow-brand">SPREE</span></span>
+            <span class="pill-eyebrow">PAY WITH <span class="pill-eyebrow-brand">S</span><span style="color:#FFFFFF;font-weight:900;">PREE</span></span>
             <span class="pill-amount-row">
               <span class="pill-curr">₦</span>
               <span class="pill-num">${parts.whole}${parts.dec}</span>
