@@ -21,7 +21,7 @@ Everything you need to publish **SPREE** on the [Chrome Web Store Developer Dash
 
 - **Title:** `SPREE`
 - **Summary (≤ 132 chars):**
-  > Pay Nigerian online checkouts with your Solana crypto balance in one tap — instant Naira bank transfer settlement.
+  > Spend crypto everywhere you need to. Shop with crypto on your favorite platforms with instant one-tap checkout.
 - **Category:** `Shopping`
 - **Language:** `English`
 - **Homepage URL:** `https://spree-api-production.up.railway.app/privacy` *(or your custom domain once connected)*
@@ -30,7 +30,7 @@ Everything you need to publish **SPREE** on the [Chrome Web Store Developer Dash
 ### Full Description
 
 ```text
-Spend crypto like cash at your favorite Nigerian online platforms.
+Spend crypto everywhere you need to. Shop with crypto on your favorite platforms.
 
 SPREE lets you pay Nigerian online merchant bank-transfer checkouts (Paystack, Flutterwave, Korapay, Monnify, Squad, Interswitch, Remita, OPay, PalmPay, SeerBit, BudPay, Jumia, Konga, Chowdeck, Bumpa, Selar, and more) directly from your Solana crypto balance — without copy-pasting account numbers or waiting for TradFi to integrate crypto.
 
