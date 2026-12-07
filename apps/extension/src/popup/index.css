@@ -36,6 +36,14 @@ body {
   line-height: 1;
 }
 
+.spree-wordmark-split {
+  background: linear-gradient(108deg, #B8FF57 0%, #B8FF57 49%, #FFFFFF 49.5%, #FFFFFF 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+}
+
 .spree-hero-glow {
   background:
     radial-gradient(120% 90% at 90% 0%, rgba(184, 255, 87, 0.16) 0%, rgba(184, 255, 87, 0) 58%),

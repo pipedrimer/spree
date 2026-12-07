@@ -462,8 +462,12 @@ function mountSpreeTransferOverlay(initial: DetectedNigerianTransfer) {
       text-transform: uppercase; color: #A1A1AA; line-height: 1.2;
     }
     .pill-eyebrow-brand {
-      color: #B8FF57;
       font-weight: 900;
+      background: linear-gradient(108deg, #B8FF57 0%, #B8FF57 49%, #FFFFFF 49.5%, #FFFFFF 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      color: transparent;
     }
     .pill-amount-row {
       display: inline-flex; align-items: baseline; gap: 2px; line-height: 1;
@@ -684,7 +688,7 @@ function mountSpreeTransferOverlay(initial: DetectedNigerianTransfer) {
         <button class="pill" id="open-spree">
           ${SPREE_SVG_MARK}
           <span class="pill-copy">
-            <span class="pill-eyebrow">PAY WITH <span class="pill-eyebrow-brand">S</span><span style="color:#FFFFFF;font-weight:900;">PREE</span></span>
+            <span class="pill-eyebrow">PAY WITH <span class="pill-eyebrow-brand">SPREE</span></span>
             <span class="pill-amount-row">
               <span class="pill-curr">₦</span>
               <span class="pill-num">${parts.whole}${parts.dec}</span>

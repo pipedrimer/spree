@@ -203,8 +203,12 @@ function SpreeWordmark({
   const sizeClass =
     size === 'sm' ? 'text-[11px]' : size === 'lg' ? 'text-[18px]' : 'text-[15px]';
   return (
-    <span className={`spree-wordmark ${sizeClass} ${dark ? 'text-[#09090B]' : 'text-white'}`}>
-      <span className={dark ? 'text-[#09090B]' : 'text-[#B8FF57]'}>S</span>PREE
+    <span
+      className={`spree-wordmark ${sizeClass} ${
+        dark ? 'text-[#09090B]' : 'spree-wordmark-split'
+      }`}
+    >
+      SPREE
     </span>
   );
 }
