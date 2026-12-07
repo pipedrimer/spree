@@ -112,6 +112,44 @@ export function registerTransferRoutes(
       });
     }
   });
+
+  // Sync a pending PAJ order directly (lets localhost testing reconcile COMPLETED/FAILED without ngrok!)
+  app.post('/api/transfers/:id/sync-paj', async (req, reply) => {
+    if (!deps.paj) {
+      return reply.code(400).send({ error: 'PAJ adapter is not active' });
+    }
+    const params = z.object({ id: z.string().min(4) }).safeParse(req.params);
+    if (!params.success) {
+      return reply.code(400).send({ error: 'Invalid transfer id' });
+    }
+    const transfer = deps.ledger.getTransferById(params.data.id);
+    if (!transfer || !transfer.nombaOrderId) {
+      return reply.code(404).send({ error: 'Transfer or PAJ order ID not found' });
+    }
+    try {
+      const { status } = await deps.paj.fetchOrderStatus(transfer.nombaOrderId);
+      if (status === 'COMPLETED') {
+        const reconciled = deps.ledger.reconcileNombaWebhook({
+          nombaTxRef: transfer.nombaOrderId,
+          eventType: 'payout_success',
+        });
+        return reply.send({ synced: true, pajStatus: status, ...reconciled });
+      }
+      if (status === 'FAILED' || status === 'ERROR') {
+        const reconciled = deps.ledger.reconcileNombaWebhook({
+          nombaTxRef: transfer.nombaOrderId,
+          eventType: 'payout_refund',
+          reason: 'PAJ status sync reported failed payout — USD balance restored',
+        });
+        return reply.send({ synced: true, pajStatus: status, ...reconciled });
+      }
+      return reply.send({ synced: true, pajStatus: status, transfer });
+    } catch (err) {
+      return reply.code(400).send({
+        error: err instanceof Error ? err.message : 'Unable to sync PAJ order status',
+      });
+    }
+  });
   // List all supported Nigerian banks from Nomba
   app.get('/api/banks', async (_req, reply) => {
     const banks = await deps.nomba.listBanks();

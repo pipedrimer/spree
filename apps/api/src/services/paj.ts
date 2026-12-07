@@ -1,9 +1,7 @@
 import crypto from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
-import bs58 from 'bs58';
 import {
   Connection,
-  Keypair,
   PublicKey,
   sendAndConfirmTransaction,
   Transaction,
@@ -19,6 +17,7 @@ import {
   Currency,
   Environment,
   getBanks,
+  getTransaction,
   initializeSDK,
   initiate,
   resolveBankAccount,
@@ -26,6 +25,7 @@ import {
 } from 'paj_ramp';
 import { BankAccountLookupResult, NigerianBank, PayoutProviderName } from '@spree/shared';
 import { AppConfig } from '../config.js';
+import { parseHotWalletKeypair } from './solana.js';
 import {
   LocalNombaSimulatorAdapter,
   NIGERIAN_FALLBACK_BANKS,
@@ -99,15 +99,8 @@ export class PajCashAdapter implements NombaTransferAdapter {
 
   getOperatorStatus(): PajOperatorStatus {
     const session = this.getActiveSession();
-    let hotWalletPublicKey: string | null = null;
-    if (this.config.hotWalletSecret) {
-      try {
-        const kp = Keypair.fromSecretKey(bs58.decode(this.config.hotWalletSecret));
-        hotWalletPublicKey = kp.publicKey.toBase58();
-      } catch {
-        hotWalletPublicKey = null;
-      }
-    }
+    const kp = parseHotWalletKeypair(this.config.hotWalletSecret);
+    const hotWalletPublicKey = kp ? kp.publicKey.toBase58() : null;
 
     return {
       configured: Boolean(this.config.pajApiKey),
@@ -118,6 +111,13 @@ export class PajCashAdapter implements NombaTransferAdapter {
       hotWalletConfigured: Boolean(hotWalletPublicKey),
       hotWalletPublicKey,
     };
+  }
+
+  async fetchOrderStatus(orderId: string): Promise<{ status: string; raw: unknown }> {
+    const session = this.getActiveSession();
+    if (!session) throw new Error('No active PAJ operator session');
+    const tx = await getTransaction(session.session_token, orderId);
+    return { status: String(tx.status || 'UNKNOWN').toUpperCase(), raw: tx };
   }
 
   async initiateOperatorOtp(emailOverride?: string): Promise<{
@@ -282,7 +282,8 @@ export class PajCashAdapter implements NombaTransferAdapter {
     pajDepositAddress: string,
     usdcAmount: number
   ): Promise<string> {
-    const hotWallet = Keypair.fromSecretKey(bs58.decode(this.config.hotWalletSecret));
+    const hotWallet = parseHotWalletKeypair(this.config.hotWalletSecret);
+    if (!hotWallet) throw new Error('Invalid SPREE_HOT_WALLET_SECRET');
     const conn = new Connection(this.config.solanaRpcUrl, 'confirmed');
     const mint = new PublicKey(
       this.config.solanaNetwork === 'mainnet-beta'
@@ -292,6 +293,20 @@ export class PajCashAdapter implements NombaTransferAdapter {
     const destination = new PublicKey(pajDepositAddress);
     const fromAta = getAssociatedTokenAddressSync(mint, hotWallet.publicKey);
     const toAta = getAssociatedTokenAddressSync(mint, destination);
+
+    let availableUsdc = 0;
+    try {
+      const bal = await conn.getTokenAccountBalance(fromAta);
+      availableUsdc = Number(bal.value.uiAmount ?? 0);
+    } catch {
+      availableUsdc = 0;
+    }
+    if (availableUsdc < usdcAmount) {
+      throw new Error(
+        `Hot wallet (${hotWallet.publicKey.toBase58()}) has ${availableUsdc.toFixed(4)} USDC, but PAJ requires ${usdcAmount} USDC to settle this transfer. Top up the hot wallet with Mainnet USDC first.`
+      );
+    }
+
     const rawAmount = BigInt(Math.max(1, Math.round(usdcAmount * 1_000_000)));
 
     const tx = new Transaction().add(

@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import bs58 from 'bs58';
 import {
   Connection,
   Keypair,
@@ -112,10 +113,25 @@ export function getSolanaAddressExplorerUrl(
   return `https://explorer.solana.com/address/${address}${cluster}`;
 }
 
+export function parseHotWalletKeypair(secret: string): Keypair | null {
+  const clean = secret.trim();
+  if (!clean) return null;
+  try {
+    if (clean.startsWith('[')) {
+      return Keypair.fromSecretKey(Uint8Array.from(JSON.parse(clean) as number[]));
+    }
+    return Keypair.fromSecretKey(bs58.decode(clean));
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Sweeps real crypto sent to the user's generated Solana deposit wallet in ONE atomic transaction:
  *   1) netCryptoAmount -> SPREE_FUNDING_VAULT_ADDRESS (NGN settlement liquidity vault)
  *   2) feeCryptoAmount -> SPREE_TREASURY_WALLET_ADDRESS (Spree platform fee revenue)
+ * For SPL tokens (USDC/USDT), uses SPREE_HOT_WALLET_SECRET as feePayer when configured so
+ * users sending pure USDC/USDT from exchanges don't need SOL in their generated deposit wallet.
  */
 export async function sweepGeneratedWalletSplit(
   config: AppConfig,
@@ -131,12 +147,14 @@ export async function sweepGeneratedWalletSplit(
     params.encryptedSecretKey,
     config.walletEncryptionSecret
   );
+  const hotWallet = parseHotWalletKeypair(config.hotWalletSecret);
   const vault = new PublicKey(config.fundingVaultAddress);
   const treasury = new PublicKey(config.treasuryWalletAddress);
 
   const tx = new Transaction();
+  const signers: Keypair[] = [depositKeypair];
+
   if (params.asset === 'SOL') {
-    // Keep 0.002 SOL buffer for rent/gas when sweeping native SOL
     const netLamports = Math.max(1, Math.round(params.netCryptoAmount * LAMPORTS_PER_SOL));
     const feeLamports = Math.max(1, Math.round(params.feeCryptoAmount * LAMPORTS_PER_SOL));
     tx.add(
@@ -152,6 +170,12 @@ export async function sweepGeneratedWalletSplit(
       })
     );
   } else {
+    const feePayer = hotWallet ?? depositKeypair;
+    if (hotWallet) {
+      tx.feePayer = hotWallet.publicKey;
+      signers.unshift(hotWallet);
+    }
+
     const mint = new PublicKey(params.asset === 'USDC' ? config.usdcMint : config.usdtMint);
     const decimals = 6;
     const netRaw = BigInt(Math.max(1, Math.round(params.netCryptoAmount * 10 ** decimals)));
@@ -163,13 +187,13 @@ export async function sweepGeneratedWalletSplit(
 
     tx.add(
       createAssociatedTokenAccountIdempotentInstruction(
-        depositKeypair.publicKey,
+        feePayer.publicKey,
         vaultAta,
         vault,
         mint
       ),
       createAssociatedTokenAccountIdempotentInstruction(
-        depositKeypair.publicKey,
+        feePayer.publicKey,
         treasuryAta,
         treasury,
         mint
@@ -179,7 +203,7 @@ export async function sweepGeneratedWalletSplit(
     );
   }
 
-  const signature = await sendAndConfirmTransaction(conn, tx, [depositKeypair], {
+  const signature = await sendAndConfirmTransaction(conn, tx, signers, {
     commitment: 'confirmed',
   });
 
