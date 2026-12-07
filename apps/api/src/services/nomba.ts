@@ -134,7 +134,7 @@ export class LocalNombaSimulatorAdapter implements NombaTransferAdapter {
         nombaOrderId: orderId,
         provider: 'local-nomba-simulator',
         message:
-          'Receiving bank declined transfer — 100% of your Spree balance was restored automatically.',
+          'Receiving bank declined transfer: 100% of your Spree balance was restored automatically.',
       };
     }
 
@@ -144,7 +144,7 @@ export class LocalNombaSimulatorAdapter implements NombaTransferAdapter {
         nombaOrderId: orderId,
         provider: 'local-nomba-simulator',
         message:
-          'Transfer sent — waiting for instant bank confirmation.',
+          'Transfer sent: waiting for instant bank confirmation.',
       };
     }
 

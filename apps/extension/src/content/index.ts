@@ -1,5 +1,5 @@
 /**
- * Spree MV3 Content Script — In-Page Checkout Companion
+ * Spree MV3 Content Script: In-Page Checkout Companion
  * Runs across top-level pages and cross-origin checkout iframes (`all_frames: true`),
  * renders a Shadow-DOM Obsidian + Electric Lime "Pay with Spree" assistant,
  * dispatches instant Naira transfers, and auto-clicks merchant confirmation hands-free.
@@ -310,7 +310,7 @@ function mountSpreeTransferOverlay(initial: DetectedNigerianTransfer) {
     @import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=DM+Sans:opsz,wght@9..40,500;9..40,600;9..40,700&family=Unbounded:wght@800;900&display=swap');
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-font-smoothing: antialiased; }
 
-    /* Floating Pill Wrapper + 3D Money Spray Stage (No Money Gun Icon — Pure 3D Bills) */
+    /* Floating Pill Wrapper + 3D Money Spray Stage (No Money Gun Icon: Pure 3D Bills) */
     .pill-wrap {
       position: relative;
       display: inline-flex;
@@ -430,7 +430,7 @@ function mountSpreeTransferOverlay(initial: DetectedNigerianTransfer) {
       .bill, .burst-bill { animation: none !important; opacity: 0 !important; }
     }
 
-    /* Branded Floating Pill — Editorial Typographic Lockup */
+    /* Branded Floating Pill: Editorial Typographic Lockup */
     .pill {
       position: relative;
       z-index: 3;

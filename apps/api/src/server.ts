@@ -65,7 +65,7 @@ export async function buildServer(overrides: BuildServerOverrides = {}) {
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>SPREE — Privacy Policy</title>
+    <title>SPREE | Privacy Policy</title>
     <style>
       body { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #09090B; color: #E4E4E7; margin: 0; padding: 40px 20px; line-height: 1.65; }
       main { max-width: 720px; margin: 0 auto; background: #111115; border: 1px solid rgba(255,255,255,0.1); border-radius: 24px; padding: 36px 40px; }

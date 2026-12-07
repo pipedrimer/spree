@@ -122,7 +122,7 @@ function LiveRateBoard({ signals }: { signals: AssetHealthSignal[] }) {
             ? sig.priceNgn >= 10_000
               ? Math.round(sig.priceNgn).toLocaleString()
               : sig.priceNgn.toLocaleString(undefined, { maximumFractionDigits: 2 })
-            : '—';
+            : '--';
           return (
             <div
               key={asset}
@@ -431,7 +431,7 @@ function OnboardingSlides({ onFinish }: { onFinish: () => void }) {
     {
       badge: 'Step 02 · Important',
       title: 'Pick Bank Transfer',
-      desc: 'Select "Pay with Bank Transfer" at checkout — that wakes SPREE up.',
+      desc: 'Select "Pay with Bank Transfer" at checkout to wake SPREE up.',
       visual: (
         <svg viewBox="0 0 320 176" className="w-full h-[168px] block select-none" fill="none" aria-hidden="true">
           <circle cx="282" cy="36" r="46" fill="#A6F53C" />

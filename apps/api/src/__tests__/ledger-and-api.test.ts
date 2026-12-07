@@ -52,7 +52,7 @@ class StubCoinGeckoService extends CoinGeckoService {
   }
 }
 
-describe('Spree Nigeria — Generated Solana Wallet & Nomba Bank Transfer Engine', () => {
+describe('Spree Nigeria: Generated Solana Wallet & Nomba Bank Transfer Engine', () => {
   const closers: Array<() => Promise<void>> = [];
 
   afterEach(async () => {
@@ -99,7 +99,7 @@ describe('Spree Nigeria — Generated Solana Wallet & Nomba Bank Transfer Engine
       { code: 'opay_id', name: 'OPay Digital Services' },
       { code: 'mp_id', name: 'Moniepoint MFB' },
     ];
-    const r1 = parseNigerianVendorText('Send 18,500 to 0000000201 GTBank — Buka Bistro', sampleBanks);
+    const r1 = parseNigerianVendorText('Send 18,500 to 0000000201 GTBank - Buka Bistro', sampleBanks);
     expect(r1.accountNumber).toBe('0000000201');
     expect(r1.ngnAmount).toBe(18500);
     expect(r1.bankCode).toBe('679be2527f99f556d77b8cc1');

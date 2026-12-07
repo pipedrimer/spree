@@ -1,10 +1,10 @@
-# Spree Chrome Extension — Testing & Chrome Web Store Launch Guide
+# Spree Chrome Extension: Testing & Chrome Web Store Launch Guide
 
 This guide walks you step by step from **testing the Spree Manifest V3 extension locally** today to **packaging and publishing it on the Chrome Web Store**.
 
 ---
 
-## Phase 1: Local Testing (Right Now — 10 Minutes)
+## Phase 1: Local Testing (Right Now: 10 Minutes)
 
 ### 1. Configure Your Environment Keys
 In the repo root (`spree/`):
@@ -31,7 +31,7 @@ npm run build:extension
 2. Turn **Developer mode** ON (top-right toggle)
 3. Click **Load unpacked** and select:
    `C:\Users\User\.gemini\antigravity\scratch\spree\apps\extension\dist`
-4. Pin **Spree — Pay Any Nigerian Store with Solana** to your Chrome toolbar.
+4. Pin **Spree: Pay Any Nigerian Store with Solana** to your Chrome toolbar.
 
 ### 4. End-to-End Extension Test Checklist
 Run through every flow before touching store packaging:
@@ -137,7 +137,7 @@ Fill these out clearly to pass automated & human review on the first try:
 
 ### 5. Submit for Review (Staged Rollout Recommended)
 1. Click **New Item** → upload `spree-extension-v2.0.0.zip`.
-2. Provide a **Reviewer Test Account / Instructions** in the submission notes (include demo email + note that sandbox test account `0000000201` completes without moving real money) — this dramatically speeds up financial extension reviews!
+2. Provide a **Reviewer Test Account / Instructions** in the submission notes (include demo email + note that sandbox test account `0000000201` completes without moving real money): this dramatically speeds up financial extension reviews!
 3. Choose **Visibility → Unlisted** first (to test the live Chrome Web Store install link with beta testers & hackathon judges), then switch to **Public** once verified.
 4. Typical review time for a new finance/payments extension: **1–5 business days**.
 

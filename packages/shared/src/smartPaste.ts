@@ -32,7 +32,7 @@ const BANK_ALIAS_KEYWORDS: Array<{ match: RegExp; canonical: RegExp }> = [
 
 /**
  * Parses messy Nigerian WhatsApp / Instagram / POS payment texts such as:
- *   "Send 18,500 to 8123456789 OPay — Buka Bistro"
+ *   "Send 18,500 to 8123456789 OPay - Buka Bistro"
  *   "GTBank 0123456789 ₦25,000 Amaka Ventures"
  *   "Pay 42.5k to 0045678912 Moniepoint"
  */
@@ -97,7 +97,7 @@ export function parseNigerianVendorText(raw: string, banks: NigerianBank[]): Sma
 
   // 4) Extract a clean short note / vendor hint if present (after dash or remaining words)
   let narration: string | null = null;
-  const dashSplit = text.split(/[-—–]/);
+  const dashSplit = text.split(/[-\u2014\u2013]/);
   if (dashSplit.length >= 2) {
     const candidate = dashSplit[dashSplit.length - 1].trim();
     if (candidate.length >= 2 && candidate.length <= 60) {

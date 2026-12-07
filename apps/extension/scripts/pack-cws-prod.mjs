@@ -70,6 +70,7 @@ manifest.content_scripts = [
       'https://*.konga.com/*',
       'https://*.jumia.com.ng/*',
       'https://*.jumiapay.com/*',
+      'https://*.jiji.ng/*',
       'https://*.chowdeck.com/*',
       'https://*.mainstack.me/*',
       'https://*.bumpa.shop/*',

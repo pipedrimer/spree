@@ -263,7 +263,7 @@ export class CoinGeckoService {
               status,
               summary: healthyPeg
                 ? `${asset} peg healthy (₦${priceNgn.toLocaleString()})${liqText}`
-                : `${asset} is ${pegDeviationPct}% off $1 peg — consider switching`,
+                : `${asset} is ${pegDeviationPct}% off $1 peg: consider switching`,
             };
           }
 
@@ -281,9 +281,9 @@ export class CoinGeckoService {
             status,
             summary:
               change24hPct >= 2
-                ? `SOL is ${direction} (₦${priceNgn.toLocaleString()}) — strong Naira buying power`
+                ? `SOL is ${direction} (₦${priceNgn.toLocaleString()}): strong Naira buying power`
                 : change24hPct <= -3
-                  ? `SOL is ${direction} — fund with USDC to avoid spending on a dip`
+                  ? `SOL is ${direction}: fund with USDC to avoid spending on a dip`
                   : `SOL steady at ₦${priceNgn.toLocaleString()} (${direction} 24h)`,
           };
         }
@@ -456,7 +456,7 @@ export class CoinGeckoService {
 
     let plainEnglishSummary: string;
     if (Math.abs(differenceUsd) < 0.05) {
-      plainEnglishSummary = `SOL is right around where it was when you transferred ₦${transfer.ngnAmount.toLocaleString()} to ${transfer.merchantName} — your $${transfer.usdAmount.toFixed(2)} purchase tracks identically today.`;
+      plainEnglishSummary = `SOL is right around where it was when you transferred ₦${transfer.ngnAmount.toLocaleString()} to ${transfer.merchantName}: your $${transfer.usdAmount.toFixed(2)} purchase tracks identically today.`;
     } else if (differenceUsd > 0) {
       plainEnglishSummary = `Had you spent ${transfer.solEquivalentAtCheckout.toFixed(4)} SOL directly for that ₦${transfer.ngnAmount.toLocaleString()} order, that SOL would be worth $${valueOfSameSolTodayUsd.toFixed(2)} today (+$${differenceUsd.toFixed(2)}). Paying from your USD balance protected your SOL upside.`;
     } else {

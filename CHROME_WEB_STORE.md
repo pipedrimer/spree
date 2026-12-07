@@ -1,4 +1,4 @@
-# SPREE — Chrome Web Store Submission Kit
+# SPREE: Chrome Web Store Submission Kit
 
 Everything you need to publish **SPREE** on the [Chrome Web Store Developer Dashboard](https://chrome.google.com/webstore/devconsole) in ~5 minutes.
 
@@ -32,21 +32,21 @@ Everything you need to publish **SPREE** on the [Chrome Web Store Developer Dash
 ```text
 Spend crypto everywhere you need to. Shop with crypto on your favorite platforms.
 
-SPREE lets you pay Nigerian online merchant bank-transfer checkouts (Paystack, Flutterwave, Korapay, Monnify, Squad, Interswitch, Remita, OPay, PalmPay, SeerBit, BudPay, Jumia, Konga, Chowdeck, Bumpa, Selar, and more) directly from your Solana crypto balance — without copy-pasting account numbers or waiting for TradFi to integrate crypto.
+SPREE lets you pay with crypto anywhere you'd usually pay with Naira, including Jumia, Jiji, Konga, Chowdeck, Bumpa, Selar, and any online store or platform powered by Paystack, Flutterwave, Korapay, Monnify, Squad, Interswitch, Remita, OPay, PalmPay, SeerBit, BudPay, and 25+ Nigerian payment gateways. No copy-pasting account numbers and no waiting for TradFi to integrate crypto.
 
 HOW IT WORKS
 1. Sign in with your email (passwordless 6-digit code) to get your permanent Solana deposit address.
-2. Fund your SPREE balance with USDC, USDT, or SOL on Solana — detected and credited in seconds.
-3. Shop on any supported Nigerian store, head to payment, and choose "Pay with Bank Transfer".
-4. SPREE detects the merchant's transfer details automatically and pops up "Pay with SPREE". Tap once to settle the exact Naira amount and confirm your order.
+2. Fund your SPREE balance with USDC, USDT, or SOL on Solana, detected and credited in seconds.
+3. Shop on Jumia, Jiji, Konga, Chowdeck, or any store where you normally pay with Naira, go to payment, and choose "Pay with Bank Transfer".
+4. SPREE detects the transfer checkout automatically and pops up "Pay with SPREE". Tap once to settle the exact Naira amount and confirm your order.
 
 KEY FEATURES
-• Automatic Checkout Detection — Detects virtual bank accounts and Naira totals across 25+ Nigerian payment gateways and marketplaces.
-• Zero Wallet Popups — One permanent Solana deposit address with a scannable QR code.
-• Live Market Rates — Real-time USDC, USDT, and SOL to NGN rates powered by CoinGecko.
-• NGN & USDC Balance Switcher — View your available balance in Naira or USDC at any time.
-• Transparent Guardrails — Enforces ₦500 minimum transfer and strict balance validation before sending.
-• Instant Receipts — Full transaction history inside your extension popup.
+• Works Everywhere Naira Checkouts Live: Automatically detects bank-transfer checkouts across any website using Paystack, Flutterwave, Korapay, Monnify, Squad, and 25+ Nigerian payment gateways.
+• Zero Wallet Popups: One permanent Solana deposit address with a scannable QR code.
+• Live Market Rates: Real-time USDC, USDT, and SOL to NGN rates powered by CoinGecko.
+• NGN & USDC Balance Switcher: View your available balance in Naira or USDC at any time.
+• Transparent Guardrails: Enforces ₦500 minimum transfer and strict balance validation before sending.
+• Instant Receipts: Full transaction history inside your extension popup.
 
 Data provided by CoinGecko.
 ```

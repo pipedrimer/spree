@@ -1,4 +1,4 @@
-# Spree — Spend Solana at Any Nigerian Shop, Restaurant, Supermarket, or Online Checkout
+# Spree: Spend Solana at Any Nigerian Shop, Restaurant, Supermarket, or Online Checkout
 
 > **CoinGecko × Superteam Long Tail Hackathon (Consumer Track)**  
 > Sign up with just your **name and email**, fund your **auto-generated Solana deposit wallet** from any exchange or wallet (USDC, USDT, or SOL), and pay **any Nigerian online store (Paystack, Flutterwave, Korapay, Monnify) or everyday shop, restaurant, and supermarket** via instant NIBSS/NIP bank transfer powered by **Nomba** and live **CoinGecko** NGN rates.
@@ -9,12 +9,12 @@
 
 In Nigeria, virtually every online checkout (**Paystack Transfer**, **Flutterwave Transfer**, **Korapay Transfer**, **Monnify**) and everyday offline merchant (**restaurants, supermarkets, pharmacies, POS stands, Instagram/WhatsApp vendors**) accepts ordinary **Nigerian Bank Transfers**.
 
-1. **No Wallet Connection & No Heavy KYC** — Users never have to install Phantom or complete card-issuer KYC just to buy lunch or shop online. Enter **Full Name + Email** → Spree automatically generates a dedicated **Solana deposit wallet** (`@solana/web3.js` `Keypair`, encrypted at rest).
-2. **Fund from Anywhere** — Transfer **USDC, USDT, or SOL** to your generated Solana address from Binance, Bybit, Phantom, Backpack, or a friend's wallet. Spree splits deposits transparently: net spending balance into your USD-denominated balance (protecting against Naira FX drift while idle) and explicit platform fee (`0.5%`, min `$0.10`) routed to Spree's treasury wallet.
-3. **Instant Bank Transfer Anywhere in Nigeria (Nomba API)** —
+1. **No Wallet Connection & No Heavy KYC**: Users never have to install Phantom or complete card-issuer KYC just to buy lunch or shop online. Enter **Full Name + Email** → Spree automatically generates a dedicated **Solana deposit wallet** (`@solana/web3.js` `Keypair`, encrypted at rest).
+2. **Fund from Anywhere**: Transfer **USDC, USDT, or SOL** to your generated Solana address from Binance, Bybit, Phantom, Backpack, or a friend's wallet. Spree splits deposits transparently: net spending balance into your USD-denominated balance (protecting against Naira FX drift while idle) and explicit platform fee (`0.5%`, min `$0.10`) routed to Spree's treasury wallet.
+3. **Instant Bank Transfer Anywhere in Nigeria (Nomba API)** -
    - **Online Stores:** The Manifest V3 Chrome Extension automatically detects **Paystack, Flutterwave, Korapay, and Monnify** bank-transfer modals (reading Bank Name, 10-digit NUBAN account number, and exact `₦` total), verifies the account name via **Nomba Account Lookup**, converts `₦ NGN → USD` live via **CoinGecko**, and dispatches the exact Naira amount via **Nomba `POST /v2/transfers/bank`**.
    - **Shops, Restaurants & Supermarkets:** Open the extension popup → pick any Nigerian bank (GTBank, Access, OPay, Moniepoint, PalmPay, Kuda, Wema, Zenith, etc.) → enter the 10-digit NUBAN & `₦` amount → verify recipient name → send in 1 tap.
-4. **Built-In Async Webhook & Auto-Refund Safety** — Funds are reserved atomically while NIP transfers settle (`FUNDS_RESERVED → ACCOUNT_VERIFIED → TRANSFER_PENDING → TRANSFER_SUCCESS`). If a bank transfer fails or Nomba sends a `payout_failed` / `payout_refund` webhook, 100% of the reserved USD balance is automatically restored.
+4. **Built-In Async Webhook & Auto-Refund Safety**: Funds are reserved atomically while NIP transfers settle (`FUNDS_RESERVED → ACCOUNT_VERIFIED → TRANSFER_PENDING → TRANSFER_SUCCESS`). If a bank transfer fails or Nomba sends a `payout_failed` / `payout_refund` webhook, 100% of the reserved USD balance is automatically restored.
 
 ---
 
@@ -33,7 +33,7 @@ All market data runs server-side in `apps/api/src/services/coingecko.ts` (API ke
 
 ## How Solana is Used
 
-- **Per-User Generated Solana Deposit Wallets (`apps/api/src/services/solana.ts`)**: On signup (`POST /api/auth/signup`), Spree generates a real `@solana/web3.js` `Keypair` and stores its secret encrypted with AES-256-GCM. Shoppers see their unique Base58 Solana address with a Solana Explorer link — zero browser wallet extension required.
+- **Per-User Generated Solana Deposit Wallets (`apps/api/src/services/solana.ts`)**: On signup (`POST /api/auth/signup`), Spree generates a real `@solana/web3.js` `Keypair` and stores its secret encrypted with AES-256-GCM. Shoppers see their unique Base58 Solana address with a Solana Explorer link: zero browser wallet extension required.
 - **Atomic Onchain Dual-Transfer Sweep**: When real crypto arrives in a user's generated Solana deposit wallet on Devnet, `POST /api/funding/claim` sweeps it in **one atomic Solana transaction** containing two instructions:
   1. `netFunding` (native SOL via `SystemProgram.transfer` or SPL USDC/USDT via `@solana/spl-token`) → **Spree Liquidity Vault**
   2. `platformFee` → **Spree Business Treasury Wallet**
@@ -46,7 +46,7 @@ All market data runs server-side in `apps/api/src/services/coingecko.ts` (API ke
 
 Spree supports pluggable Nigerian NGN payout adapters (`PAYOUT_PROVIDER=auto | paj | nomba | simulator`):
 
-### 1. PAJ Cash (`apps/api/src/services/paj.ts` — Solana-native, No CAC Required)
+### 1. PAJ Cash (`apps/api/src/services/paj.ts`: Solana-native, No CAC Required)
 - Uses `paj_ramp` with a **Single Operator Email OTP Session** stored in SQLite (`POST /api/paj/initiate-otp` → `POST /api/paj/verify-otp`) so shoppers never see an OTP.
 - Live Nigerian bank list (`getBanks`), live NUBAN verification (`resolveBankAccount`), exact NGN `createOfframpOrder({ fiatAmount, currency: NGN, chain: SOLANA })`, automatic hot-wallet USDC fulfillment (`SPREE_HOT_WALLET_SECRET`), and webhook reconciliation (`POST /api/webhooks/paj`).
 
@@ -112,7 +112,7 @@ npm run build:extension
 ```
 1. Open Chrome → `chrome://extensions`
 2. Enable **Developer mode** → click **Load unpacked** → select `apps/extension/dist`
-3. Open `http://localhost:5173` (or a Paystack / Flutterwave / Korapay checkout) — Spree detects the bank transfer modal automatically, or open the extension popup to pay **any Nigerian shop, restaurant, or supermarket** by bank transfer.
+3. Open `http://localhost:5173` (or a Paystack / Flutterwave / Korapay checkout): Spree detects the bank transfer modal automatically, or open the extension popup to pay **any Nigerian shop, restaurant, or supermarket** by bank transfer.
 
 ### 4. Run Automated Tests
 ```bash

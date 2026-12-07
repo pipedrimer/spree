@@ -387,7 +387,7 @@ export class PajCashAdapter implements NombaTransferAdapter {
         message:
           err instanceof Error
             ? err.message
-            : 'Transfer could not be completed — balance restored',
+            : 'Transfer could not be completed: balance restored',
       };
     }
   }

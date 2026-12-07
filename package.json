@@ -2,7 +2,7 @@
   "name": "spree-monorepo",
   "version": "1.0.0",
   "private": true,
-  "description": "Spree — Universal Solana crypto spending extension powered by CoinGecko API",
+  "description": "Spree: Universal Solana crypto spending extension powered by CoinGecko API",
   "workspaces": [
     "packages/*",
     "apps/*"

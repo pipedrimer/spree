@@ -1,4 +1,4 @@
-# SPREE — Production Readiness Assessment & Launch Roadmap
+# SPREE: Production Readiness Assessment & Launch Roadmap
 
 > **Snapshot Date:** December 7, 2026  
 > **Overall Status:**  
@@ -9,7 +9,7 @@
 
 ## 1. What Is Already Production-Grade Today
 
-These core pillars are **not mocks** — they are already wired to live production rails and verified end-to-end:
+These core pillars are **not mocks**: they are already wired to live production rails and verified end-to-end:
 
 | Pillar | Current Implementation | Status |
 |---|---|---|
@@ -24,15 +24,15 @@ These core pillars are **not mocks** — they are already wired to live producti
 
 ## 2. Exact Gaps Before Real Public Production
 
-### P0 — Mandatory Blockers Before Letting Strangers Use SPREE (~2–3 Days)
+### P0: Mandatory Blockers Before Letting Strangers Use SPREE (~2–3 Days)
 
-1. ~~**Real User Authentication (CRITICAL SECURITY BLOCKER)**~~ — **DONE!**
+1. ~~**Real User Authentication (CRITICAL SECURITY BLOCKER)**~~: **DONE!**
    - Wired **Neon Better Auth** Passwordless 6-Digit Email OTP (`POST /api/auth/otp/send` → `POST /api/auth/otp/verify`) with real **Ed25519 JWKS cryptographic JWT verification** (`jose`), automatic token refresh, and strict per-user account ownership enforcement (`401`/`403`) across API, Chrome extension, checkout overlay, and web app.
 
-2. ~~**Cloud Hosting on HTTPS (Required for Chrome Extension Beyond Localhost)**~~ — **DONE!**
+2. ~~**Cloud Hosting on HTTPS (Required for Chrome Extension Beyond Localhost)**~~: **DONE!**
    - Live on **Railway** at `https://spree-api-production.up.railway.app` (24/7 Docker container with Neon Postgres + Neon Better Auth + CoinGecko Pro + PAJ Cash Production + Solana Mainnet watcher). All `localhost` origins removed from Neon Auth and Chrome extension manifest.
 
-3. ~~**Persistent Database Migration (SQLite → Managed Postgres)**~~ — **DONE!**
+3. ~~**Persistent Database Migration (SQLite → Managed Postgres)**~~: **DONE!**
    - Migrated to **Neon Managed Postgres** (`round-rain-74828894`, `production` branch) with `pg.Pool`, exact `NUMERIC` precision, `FOR UPDATE` row locks, and full indexes. All existing Mainnet user wallets & PAJ operator session migrated cleanly.
 
 4. **Master Seed & Key Custody Hardening**
@@ -50,11 +50,11 @@ These core pillars are **not mocks** — they are already wired to live producti
 
 ---
 
-### P1 — Scale & Polish for Public Growth (~3–5 Days)
+### P1: Scale & Polish for Public Growth (~3–5 Days)
 
 1. **Chrome Web Store Publication**
    - Pay one-time `$5` Chrome Web Store developer registration, upload production zip (`npm run pack:cws`), attach store screenshots & hosted `/privacy.html` (checklist already ready in [CHROME_EXTENSION_LAUNCH.md](./CHROME_EXTENSION_LAUNCH.md)). Review takes **1–3 business days**.
-2. ~~**Instant Deposit Webhooks (Helius / QuickNode)**~~ — **DONE!**
+2. ~~**Instant Deposit Webhooks (Helius / QuickNode)**~~: **DONE!**
    - Wired **Helius Enhanced Webhooks** (`POST /api/webhooks/helius` with Bearer secret verification + auto-registering every new user's deposit address via Helius REST API) for ~2-second deposit detection, with a gentle 60s safety-net sweep.
 3. **Auto-Swap `SOL → USDC` via Jupiter**
    - Immediately convert deposited volatile `SOL` into `USDC` on sweep so SPREE holds zero directional crypto price risk against Naira obligations.
@@ -63,7 +63,7 @@ These core pillars are **not mocks** — they are already wired to live producti
 
 ---
 
-### P2 — Post-Launch Legal & Expansion (Weeks 2–6)
+### P2: Post-Launch Legal & Expansion (Weeks 2–6)
 
 1. **Regulatory & Compliance Review (Nigeria)**
    - Consult Nigerian fintech/VASP counsel on transaction thresholds and tiered KYC (`NIN` / `BVN` verification for higher daily spend limits).

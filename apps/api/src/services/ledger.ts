@@ -640,8 +640,8 @@ export class LedgerService {
       const reason =
         input.reason ||
         (input.eventType === 'payout_refund'
-          ? 'Transfer could not complete — balance restored automatically'
-          : 'Transfer failed — reserved balance restored automatically');
+          ? 'Transfer could not complete: balance restored automatically'
+          : 'Transfer failed: reserved balance restored automatically');
 
       const wasReserved = row.status === 'TRANSFER_PENDING' || row.status === 'ACCOUNT_VERIFIED';
 

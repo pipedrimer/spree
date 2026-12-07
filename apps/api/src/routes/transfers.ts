@@ -106,7 +106,7 @@ export function registerTransferRoutes(
         reason:
           status === 'COMPLETED'
             ? undefined
-            : body.error_message || 'PAJ Cash offramp failed — USD balance restored automatically',
+            : body.error_message || 'PAJ Cash offramp failed: USD balance restored automatically',
       });
       return reply.send({ received: true, ...result });
     } catch (err) {
@@ -150,7 +150,7 @@ export function registerTransferRoutes(
         const reconciled = await deps.ledger.reconcileNombaWebhook({
           nombaTxRef: transfer.nombaOrderId,
           eventType: 'payout_refund',
-          reason: 'PAJ status sync reported failed payout — USD balance restored',
+          reason: 'PAJ status sync reported failed payout: USD balance restored',
         });
         return reply.send({ synced: true, pajStatus: status, ...reconciled });
       }

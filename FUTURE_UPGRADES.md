@@ -1,10 +1,10 @@
-# Spree — Scheduled Future Upgrades
+# Spree: Scheduled Future Upgrades
 
 This roadmap tracks high-leverage architectural upgrades deferred until after initial IRL testing & hackathon submission.
 
 ---
 
-## 1. True Permanent Recovery — HD Master BIP39 Seed Phrase Derivation & Managed Postgres *(Priority Next)*
+## 1. True Permanent Recovery: HD Master BIP39 Seed Phrase Derivation & Managed Postgres *(Priority Next)*
 
 ### Problem Solved
 Right now, each user's Solana deposit wallet is a random `Keypair.generate()` encrypted with AES-256-GCM (`WALLET_ENCRYPTION_SECRET`) and stored in local SQLite (`apps/api/data/spree.db`). If both the SQLite file and `.env` encryption key were lost while funds sat unswept in a deposit address, those funds could not be recovered.
@@ -24,7 +24,7 @@ Right now, each user's Solana deposit wallet is a random `Keypair.generate()` en
 ---
 
 ## 2. Deposit *Any* Liquid Solana Token (Jupiter Auto-Swap → USDC on Sweep)
-- When a user deposits **SOL, USDT, BONK, JUP**, or any liquid SPL token (vetted by CoinGecko `/onchain/networks/solana/tokens/{addr}/pools` liquidity checks), `watcher.ts` automatically executes a **Jupiter Swap** into **Mainnet USDC** before depositing into Spree's hot wallet — so PAJ Cash always has USDC liquidity regardless of which token the user deposited.
+- When a user deposits **SOL, USDT, BONK, JUP**, or any liquid SPL token (vetted by CoinGecko `/onchain/networks/solana/tokens/{addr}/pools` liquidity checks), `watcher.ts` automatically executes a **Jupiter Swap** into **Mainnet USDC** before depositing into Spree's hot wallet: so PAJ Cash always has USDC liquidity regardless of which token the user deposited.
 
 ---
 

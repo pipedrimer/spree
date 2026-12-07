@@ -11,7 +11,7 @@ const MIN_DEPOSIT_USD = 0.5;
  * Automatic background watcher for Spree:
  * 1) Watches every user's generated Solana deposit wallet for incoming USDC, USDT, or SOL.
  *    When >= $0.50 lands, automatically sweeps it into the hot wallet (taking the 0.5% fee)
- *    and credits the user's Spree balance — zero "Claim" button needed.
+ *    and credits the user's Spree balance: zero "Claim" button needed.
  * 2) Polls PAJ Cash for any TRANSFER_PENDING orders so receipts flip to TRANSFER_SUCCESS
  *    (or auto-refund on FAILED) automatically even when running on localhost without ngrok.
  */
@@ -142,7 +142,7 @@ export class BackgroundWatcher {
         if (netCrypto <= 0) continue;
 
         console.log(
-          `[spree-watcher] detected ${item.amount} ${item.asset} ($${grossUsd}) in ${user.email}'s wallet — auto-sweeping...`
+          `[spree-watcher] detected ${item.amount} ${item.asset} ($${grossUsd}) in ${user.email}'s wallet: auto-sweeping...`
         );
 
         const swept = await sweepGeneratedWalletSplit(this.config, {
@@ -190,14 +190,14 @@ export class BackgroundWatcher {
             nombaTxRef: transfer.nombaOrderId,
             eventType: 'payout_success',
           });
-          console.log(`[spree-watcher] PAJ order ${transfer.nombaOrderId} COMPLETED — settled!`);
+          console.log(`[spree-watcher] PAJ order ${transfer.nombaOrderId} COMPLETED: settled!`);
         } else if (pajStatus === 'FAILED' || pajStatus === 'ERROR') {
           await this.ledger.reconcileNombaWebhook({
             nombaTxRef: transfer.nombaOrderId,
             eventType: 'payout_refund',
-            reason: 'PAJ payout failed — USD balance restored automatically',
+            reason: 'PAJ payout failed: USD balance restored automatically',
           });
-          console.log(`[spree-watcher] PAJ order ${transfer.nombaOrderId} FAILED — auto-refunded!`);
+          console.log(`[spree-watcher] PAJ order ${transfer.nombaOrderId} FAILED: auto-refunded!`);
         }
       } catch {
         // Retry on next tick
