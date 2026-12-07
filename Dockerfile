@@ -26,6 +26,7 @@ RUN npm ci --workspace=@spree/shared --workspace=@spree/api --omit=dev
 
 COPY --from=builder /app/packages/shared/dist packages/shared/dist
 COPY --from=builder /app/apps/api/dist apps/api/dist
+COPY --from=builder /app/apps/api/assets apps/api/assets
 
 RUN mkdir -p /data
 

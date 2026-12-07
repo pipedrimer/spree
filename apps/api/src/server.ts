@@ -1,3 +1,6 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import Fastify from 'fastify';
 import cors from '@fastify/cors';
 import { AppConfig, loadConfig } from './config.js';
@@ -59,6 +62,20 @@ export async function buildServer(overrides: BuildServerOverrides = {}) {
     methods: ['GET', 'POST', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'X-Spree-Session'],
     exposedHeaders: ['X-Spree-Refreshed-Token'],
+  });
+
+  const __serverDir = path.dirname(fileURLToPath(import.meta.url));
+  const brandLockupPath = path.resolve(__serverDir, '../assets/spree-email-lockup.png');
+
+  app.get('/brand/spree-email-lockup.png', async (_req, reply) => {
+    if (!fs.existsSync(brandLockupPath)) {
+      return reply.code(404).send({ error: 'Brand asset not found' });
+    }
+    const buf = fs.readFileSync(brandLockupPath);
+    return reply
+      .header('Cache-Control', 'public, max-age=86400')
+      .type('image/png')
+      .send(buf);
   });
 
   app.get('/privacy', async (_req, reply) => {
