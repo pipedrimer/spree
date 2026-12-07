@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Spree — Spend Crypto Anywhere",
+  "name": "Spree",
   "version": "2.0.1",
-  "description": "Shop at any Nigerian store, restaurant, supermarket, or online checkout with your Solana balance. Instant Naira delivery with zero wallet popups.",
+  "description": "Spend your crypto balance at any store, restaurant, supermarket, or online checkout with instant bank delivery and zero wallet popups.",
   "icons": {
     "16": "icons/icon16.png",
     "48": "icons/icon48.png",
@@ -16,7 +16,7 @@
   ],
   "action": {
     "default_popup": "popup.html",
-    "default_title": "Spree — Spend Solana in Nigeria"
+    "default_title": "Spree"
   },
   "background": {
     "service_worker": "background.js",
