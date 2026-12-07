@@ -61,6 +61,91 @@ function SpreeMark({ size = 28 }: { size?: number }) {
   );
 }
 
+function TokenEmblem({ asset }: { asset: SupportedAsset }) {
+  if (asset === 'USDC') {
+    return (
+      <span className="w-6 h-6 rounded-full bg-[#2775CA]/20 border border-[#2775CA]/60 flex items-center justify-center shrink-0">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="12" r="9.5" stroke="#60A5FA" strokeWidth="1.8" />
+          <path
+            d="M12 6.5v11M14.7 9.4c0-1.1-1.2-1.9-2.7-1.9s-2.7.8-2.7 1.9c0 2.5 5.4 1.6 5.4 4.3 0 1.2-1.2 2-2.7 2s-2.7-.8-2.7-2"
+            stroke="#FFFFFF"
+            strokeWidth="1.9"
+            strokeLinecap="round"
+          />
+        </svg>
+      </span>
+    );
+  }
+  if (asset === 'USDT') {
+    return (
+      <span className="w-6 h-6 rounded-full bg-[#26A17B]/20 border border-[#26A17B]/60 flex items-center justify-center shrink-0">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path
+            d="M6.5 7.5h11M12 7.5v10"
+            stroke="#FFFFFF"
+            strokeWidth="2.1"
+            strokeLinecap="round"
+          />
+          <ellipse cx="12" cy="12.2" rx="6.5" ry="2.2" stroke="#34D399" strokeWidth="1.6" />
+        </svg>
+      </span>
+    );
+  }
+  return (
+    <span className="w-6 h-6 rounded-full bg-[#B8FF57]/15 border border-[#B8FF57]/55 flex items-center justify-center shrink-0">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M5.5 8.5L7.8 6.2H18.5L16.2 8.5H5.5Z" fill="#B8FF57" />
+        <path d="M5.5 13.2L7.8 10.9H18.5L16.2 13.2H5.5Z" fill="#FFFFFF" />
+        <path d="M5.5 17.8L7.8 15.5H18.5L16.2 17.8H5.5Z" fill="#34D399" />
+      </svg>
+    </span>
+  );
+}
+
+function LiveRateBoard({ signals }: { signals: AssetHealthSignal[] }) {
+  return (
+    <div className="rounded-2xl bg-[#0B0B0E] border border-white/[0.1] overflow-hidden">
+      <div className="px-3 py-1.5 bg-white/[0.03] border-b border-white/[0.07] flex items-center justify-between">
+        <span className="inline-flex items-center gap-1.5 text-[9.5px] font-bold uppercase tracking-[0.12em] text-zinc-400">
+          <span className="w-1.5 h-1.5 rounded-full bg-[#B8FF57] animate-pulse" />
+          Live Rates
+        </span>
+        <span className="text-[9.5px] font-bold uppercase tracking-[0.1em] text-[#B8FF57]">
+          Solana
+        </span>
+      </div>
+      <div className="grid grid-cols-3 divide-x divide-white/[0.07]">
+        {(['USDC', 'USDT', 'SOL'] as SupportedAsset[]).map((asset) => {
+          const sig = signals.find((s) => s.asset === asset);
+          const formatted = sig
+            ? sig.priceNgn >= 10_000
+              ? Math.round(sig.priceNgn).toLocaleString()
+              : sig.priceNgn.toLocaleString(undefined, { maximumFractionDigits: 2 })
+            : '—';
+          return (
+            <div
+              key={asset}
+              className="px-2 py-2.5 flex flex-col items-center gap-1.5 hover:bg-white/[0.03] transition"
+            >
+              <div className="flex items-center gap-1.5">
+                <TokenEmblem asset={asset} />
+                <span className="font-brand text-[11px] font-extrabold tracking-tight text-white">
+                  {asset}
+                </span>
+              </div>
+              <div className="font-display text-[12.5px] font-bold tabular-nums tracking-tight text-white leading-none">
+                <span className="text-[#B8FF57] mr-0.5">₦</span>
+                {formatted}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 function SolanaQrCard({ address }: { address: string }) {
   const [qrDataUrl, setQrDataUrl] = useState<string>('');
 
@@ -780,22 +865,7 @@ export function SpreePanel({ target, onTransferOutcome }: SpreePanelProps) {
                 </span>
               </button>
 
-              <div className="grid grid-cols-3 gap-1.5">
-                {(['USDC', 'USDT', 'SOL'] as SupportedAsset[]).map((asset) => {
-                  const sig = guard?.signals.find((s) => s.asset === asset);
-                  return (
-                    <div
-                      key={asset}
-                      className="rounded-xl bg-white/[0.03] border border-white/[0.07] py-2 px-1.5 text-center"
-                    >
-                      <div className="text-[11px] font-bold text-white">{asset}</div>
-                      <div className="text-[10px] text-zinc-400 tabular-nums mt-0.5">
-                        {sig ? `₦${sig.priceNgn.toLocaleString()}` : '...'}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
+              <LiveRateBoard signals={guard?.signals ?? []} />
 
               <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/20 px-3 py-2 text-[11px] text-emerald-200 flex items-center gap-2">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#B8FF57] animate-pulse shrink-0" />
