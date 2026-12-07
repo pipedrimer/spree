@@ -17,7 +17,7 @@ These core pillars are **not mocks** — they are already wired to live producti
 | **Automatic Onchain Watcher & Gas Sponsorship** | Polls every 12s for `USDC`, `USDT`, and `SOL` deposits (`>= $0.50`), auto-sweeps to hot wallet (`tx.feePayer = hotWallet`), takes `1%` fee (`100 bps`, min `$0.10`), credits Naira spending balance | Live & verified on Mainnet |
 | **Real Naira Bank Settlement** | PAJ Cash Production integration with persistent Operator OTP session (0 shopper OTPs, 711+ live Nigerian banks, verified real transfer) | Live & verified on Production |
 | **CoinGecko Analyst Pro Intelligence** | Live `NGN ↔ USD/SOL/USDC/USDT` quotes, Solana DEX pool Health Guard, 7d SOL sparkline, "Then vs Now" receipt insights, coalesced caching + attribution | Live on Pro API |
-| **Double-Entry Ledger & Guardrails** | Atomic reservation/settlement/auto-refund ledger, idempotency keys, `₦500` minimum transaction, strict max-balance enforcement | Verified (5/5 Vitest passing) |
+| **Database & Double-Entry Ledger** | **Neon Managed Postgres (`pg.Pool`)** with exact `NUMERIC` money columns, `TIMESTAMPTZ`, foreign-key & partial indexes, `FOR UPDATE` row locking, atomic reservation/auto-refund ledger, `₦500` min & max-balance guardrails | Live on Neon Production (5/5 Vitest passing) |
 | **Chrome Extension (MV3)** | Cross-origin iframe detection across **25+ Nigerian payment gateways** (Paystack, Flutterwave, Korapay, Monnify, Squad, Interswitch/Quickteller, Remita, OPay, PalmPay, SeerBit, BudPay, Fincra, Credo, Hydrogen, AlatPay, Selar, Bumpa, etc.) & **40+ virtual banks**, hands-free auto-click `"I've sent the money"`, 3D money-spray pill & modal, scannable Solana QR code | Built & tested locally |
 
 ---
@@ -39,10 +39,8 @@ These core pillars are **not mocks** — they are already wired to live producti
      - Build production extension zip with `npm run pack:cws` pointed at the `https://` API URL.
    - **Effort:** ~1–2 hours.
 
-3. **Persistent Database Migration (SQLite → Managed Postgres)**
-   - **Current state:** Local SQLite (`apps/api/data/spree.db`) holds user balances, encrypted private keys, and the PAJ operator session. On cloud PaaS containers (Render/Railway), ephemeral disks wipe on redeploy unless attached to a persistent volume or migrated to Postgres.
-   - **Required fix:** Move ledger tables to **Supabase Postgres** or **Neon** (with automated daily encrypted backups and connection pooling).
-   - **Effort:** ~4–6 hours.
+3. ~~**Persistent Database Migration (SQLite → Managed Postgres)**~~ — **DONE!**
+   - Migrated to **Neon Managed Postgres** (`round-rain-74828894`, `production` branch) with `pg.Pool`, exact `NUMERIC` precision, `FOR UPDATE` row locks, and full indexes. All existing Mainnet user wallets & PAJ operator session migrated cleanly.
 
 4. **Master Seed & Key Custody Hardening**
    - **Current state:** Random per-user keypairs encrypted with `WALLET_ENCRYPTION_SECRET`. If that single env var is ever lost, generated wallet keys cannot be decrypted.
