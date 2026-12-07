@@ -403,8 +403,79 @@ function OnboardingSlides({ onFinish }: { onFinish: () => void }) {
   const slides = [
     {
       badge: 'Step 01',
+      title: 'Create your SPREE account',
+      desc: 'Sign up with your name and 6-digit email code to get your permanent Solana address.',
+      visual: (
+        <svg viewBox="0 0 320 176" className="w-full h-[168px] block select-none" fill="none" aria-hidden="true">
+          <circle cx="42" cy="36" r="46" fill="#A6F53C" />
+          <circle cx="284" cy="144" r="52" fill="#A6F53C" />
+          <rect x="34" y="18" width="252" height="140" rx="18" fill="#FFFFFF" stroke="#09090B" strokeWidth="2.8" />
+          <g transform="translate(50 31) scale(0.45)">
+            <path d="M16 26L38 14L48 26L26 38L16 26Z" fill="#09090B" />
+            <path d="M16 38L38 26L48 38L26 50L16 38Z" fill="#7AD610" />
+          </g>
+          <text x="76" y="46" fill="#09090B" fontFamily="Unbounded,sans-serif" fontWeight="900" fontSize="11.5">SPREE</text>
+          <rect x="50" y="59" width="220" height="24" rx="8" fill="#F4F4F5" stroke="#D4D4D8" strokeWidth="1.5" />
+          <text x="61" y="74.5" fill="#52525B" fontFamily="IBM Plex Mono,monospace" fontWeight="600" fontSize="10.5">ada@email.com</text>
+          {[0, 1, 2, 3, 4, 5].map((n) => (
+            <g key={n} transform={`translate(${50 + n * 37.5} 93)`}>
+              <rect width="32" height="32" rx="8" fill="#09090B" />
+              <text x="16" y="20.5" textAnchor="middle" fill="#B8FF57" fontFamily="IBM Plex Mono,monospace" fontWeight="700" fontSize="12.5">
+                {['4', '8', '2', '9', '1', '6'][n]}
+              </text>
+            </g>
+          ))}
+          <text x="160" y="144" textAnchor="middle" fill="#71717A" fontFamily="DM Sans,sans-serif" fontWeight="700" fontSize="9">
+            PASSWORDLESS 6-DIGIT EMAIL SIGN-IN
+          </text>
+        </svg>
+      ),
+    },
+    {
+      badge: 'Step 02 · Solana Network',
+      title: 'Fund SOL, USDC, or USDT',
+      desc: 'Send SOL, USDC, or USDT on the Solana network to your SPREE address to top up in seconds.',
+      visual: (
+        <svg viewBox="0 0 320 176" className="w-full h-[168px] block select-none" fill="none" aria-hidden="true">
+          <circle cx="280" cy="36" r="46" fill="#A6F53C" />
+          <circle cx="40" cy="146" r="48" fill="#A6F53C" />
+          <rect x="30" y="18" width="260" height="140" rx="18" fill="#FFFFFF" stroke="#09090B" strokeWidth="2.8" />
+          <rect x="46" y="36" width="76" height="76" rx="11" fill="#09090B" />
+          <rect x="55" y="45" width="20" height="20" rx="3" fill="#B8FF57" />
+          <rect x="60" y="50" width="10" height="10" rx="1.5" fill="#09090B" />
+          <rect x="93" y="45" width="20" height="20" rx="3" fill="#FFFFFF" />
+          <rect x="98" y="50" width="10" height="10" rx="1.5" fill="#09090B" />
+          <rect x="55" y="83" width="20" height="20" rx="3" fill="#FFFFFF" />
+          <rect x="60" y="88" width="10" height="10" rx="1.5" fill="#09090B" />
+          <rect x="81" y="70" width="15" height="15" rx="3" fill="#B8FF57" />
+          <rect x="99" y="90" width="13" height="13" rx="2" fill="#B8FF57" />
+          <text x="136" y="49" fill="#71717A" fontFamily="DM Sans,sans-serif" fontWeight="800" fontSize="9">SOLANA NETWORK ONLY</text>
+          <g transform="translate(136 58)">
+            <rect width="42" height="22" rx="11" fill="#09090B" />
+            <text x="21" y="14.5" textAnchor="middle" fill="#B8FF57" fontFamily="Unbounded,sans-serif" fontWeight="800" fontSize="8.5">SOL</text>
+          </g>
+          <g transform="translate(182 58)">
+            <rect width="44" height="22" rx="11" fill="#09090B" />
+            <text x="22" y="14.5" textAnchor="middle" fill="#FFFFFF" fontFamily="Unbounded,sans-serif" fontWeight="800" fontSize="8">USDC</text>
+          </g>
+          <g transform="translate(230 58)">
+            <rect width="44" height="22" rx="11" fill="#09090B" />
+            <text x="22" y="14.5" textAnchor="middle" fill="#FFFFFF" fontFamily="Unbounded,sans-serif" fontWeight="800" fontSize="8">USDT</text>
+          </g>
+          <g className="spree-float">
+            <rect x="136" y="90" width="138" height="30" rx="10" fill="#B8FF57" stroke="#09090B" strokeWidth="2.2" />
+            <text x="205" y="109" textAnchor="middle" fill="#09090B" fontFamily="Bricolage Grotesque,sans-serif" fontWeight="800" fontSize="12">+₦182,400 Credited</text>
+          </g>
+          <text x="160" y="143" textAnchor="middle" fill="#52525B" fontFamily="IBM Plex Mono,monospace" fontWeight="600" fontSize="9.5">
+            Instant deposit detection · 1% fee
+          </text>
+        </svg>
+      ),
+    },
+    {
+      badge: 'Step 03',
       title: 'Go to Payment',
-      desc: 'Shop on any Nigerian platform and head to the checkout payment screen.',
+      desc: 'Shop on Jumia, Jiji, Konga, Chowdeck, or any store where you pay with Naira.',
       visual: (
         <svg viewBox="0 0 320 176" className="w-full h-[168px] block select-none" fill="none" aria-hidden="true">
           <circle cx="42" cy="36" r="46" fill="#A6F53C" />
@@ -429,7 +500,7 @@ function OnboardingSlides({ onFinish }: { onFinish: () => void }) {
       ),
     },
     {
-      badge: 'Step 02 · Important',
+      badge: 'Step 04 · Important',
       title: 'Pick Bank Transfer',
       desc: 'Select "Pay with Bank Transfer" at checkout to wake SPREE up.',
       visual: (
@@ -454,7 +525,7 @@ function OnboardingSlides({ onFinish }: { onFinish: () => void }) {
       ),
     },
     {
-      badge: 'Step 03',
+      badge: 'Step 05',
       title: 'Tap Pay with SPREE',
       desc: 'SPREE pops up automatically. Tap once to pay with crypto & confirm.',
       visual: (
