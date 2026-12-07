@@ -203,18 +203,18 @@ function SpreeSignupIllustration() {
             strokeWidth="2.8"
           />
           <text
-            x="76"
+            x="64"
             y="165"
             fill="#09090B"
             fontFamily="Space Grotesk, Plus Jakarta Sans, sans-serif"
             fontWeight="700"
-            fontSize="22"
+            fontSize="19.5"
             letterSpacing="-0.5"
           >
-            Checkout in 1 tap
+            Spend crypto like cash
           </text>
           <rect
-            x="274"
+            x="286"
             y="146"
             width="3.5"
             height="24"
@@ -474,6 +474,13 @@ export function SpreePanel({ target, onTransferOutcome }: SpreePanelProps) {
         /* BRANDED SIGN-UP */
         <>
           <SpreeSignupIllustration />
+
+          <div className="px-0.5 space-y-0.5">
+            <h1 className="font-display text-[17px] font-bold tracking-tight leading-snug text-white">
+              Shop your favorite Nigerian sites with crypto.
+            </h1>
+            <p className="text-[11px] text-zinc-400">Any online checkout · Instant Naira</p>
+          </div>
 
           {errorMsg && (
             <div className="rounded-xl bg-red-500/12 border border-red-500/25 px-3 py-2 text-xs text-red-200">

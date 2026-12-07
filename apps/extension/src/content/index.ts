@@ -178,6 +178,69 @@ function sendBgMessage<T>(payload: Record<string, unknown>): Promise<T> {
   });
 }
 
+const BILL_LIME_SVG = `<svg width="38" height="21" viewBox="0 0 38 21" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect x="1" y="1" width="36" height="19" rx="4" fill="#B8FF57" stroke="#09090B" stroke-width="1.8"/>
+  <rect x="3.5" y="3.5" width="31" height="14" rx="2.2" stroke="#09090B" stroke-width="1" stroke-opacity="0.35"/>
+  <path d="M9 1.8L16 1.8L11 19.2L4 19.2Z" fill="#FFFFFF" fill-opacity="0.34"/>
+  <ellipse cx="19" cy="10.5" rx="6.2" ry="5.6" fill="#FFFFFF" stroke="#09090B" stroke-width="1.3"/>
+  <text x="19" y="13.5" text-anchor="middle" fill="#09090B" font-family="Space Grotesk,system-ui,sans-serif" font-weight="800" font-size="9.5">₦</text>
+  <circle cx="7.2" cy="10.5" r="1.4" fill="#09090B"/>
+  <circle cx="30.8" cy="10.5" r="1.4" fill="#09090B"/>
+</svg>`;
+
+const BILL_DARK_SVG = `<svg width="38" height="21" viewBox="0 0 38 21" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect x="1" y="1" width="36" height="19" rx="4" fill="#141418" stroke="#B8FF57" stroke-width="1.6"/>
+  <rect x="3.5" y="3.5" width="31" height="14" rx="2.2" stroke="#B8FF57" stroke-width="0.9" stroke-opacity="0.4"/>
+  <path d="M22 1.8L29 1.8L24 19.2L17 19.2Z" fill="#B8FF57" fill-opacity="0.16"/>
+  <ellipse cx="19" cy="10.5" rx="6.2" ry="5.6" fill="#09090B" stroke="#B8FF57" stroke-width="1.3"/>
+  <text x="19" y="13.5" text-anchor="middle" fill="#B8FF57" font-family="Space Grotesk,system-ui,sans-serif" font-weight="800" font-size="9.5">₦</text>
+  <circle cx="7.2" cy="10.5" r="1.4" fill="#B8FF57"/>
+  <circle cx="30.8" cy="10.5" r="1.4" fill="#B8FF57"/>
+</svg>`;
+
+const BILL_WHITE_SVG = `<svg width="36" height="20" viewBox="0 0 38 21" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect x="1" y="1" width="36" height="19" rx="4" fill="#FFFFFF" stroke="#09090B" stroke-width="1.8"/>
+  <rect x="3.5" y="3.5" width="31" height="14" rx="2.2" stroke="#09090B" stroke-width="0.9" stroke-opacity="0.25"/>
+  <ellipse cx="19" cy="10.5" rx="6.2" ry="5.6" fill="#B8FF57" stroke="#09090B" stroke-width="1.3"/>
+  <text x="19" y="13.5" text-anchor="middle" fill="#09090B" font-family="Space Grotesk,system-ui,sans-serif" font-weight="800" font-size="9.5">₦</text>
+  <circle cx="7.2" cy="10.5" r="1.3" fill="#09090B"/>
+  <circle cx="30.8" cy="10.5" r="1.3" fill="#09090B"/>
+</svg>`;
+
+const SPREE_BLACK_CIRCLE_MARK = `<svg width="24" height="24" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="32" cy="32" r="32" fill="#09090B"/>
+  <path d="M44 17H24c-3.3 0-6 2.7-6 6v5c0 3.3 2.7 6 6 6h16c1.1 0 2 .9 2 2v4c0 1.1-.9 2-2 2H20v7h20c3.3 0 6-2.7 6-6v-5c0-3.3-2.7-6-6-6H24c-1.1 0-2-.9-2-2v-4c0-1.1.9-2 2-2h20V17z" fill="#B8FF57"/>
+</svg>`;
+
+function buildContinuousMoneySprayHtml(compact = false): string {
+  const bills = compact
+    ? [
+        { cls: 'bill b-arc1', delay: '0s', dur: '2.2s', svg: BILL_LIME_SVG },
+        { cls: 'bill b-arc2', delay: '-0.55s', dur: '2.4s', svg: BILL_WHITE_SVG },
+        { cls: 'bill b-arc3', delay: '-1.1s', dur: '2.1s', svg: BILL_DARK_SVG },
+        { cls: 'bill b-arc4', delay: '-1.65s', dur: '2.35s', svg: BILL_LIME_SVG },
+        { cls: 'bill b-arc2', delay: '-1.95s', dur: '2.25s', svg: BILL_LIME_SVG },
+        { cls: 'bill b-arc1', delay: '-1.35s', dur: '2.5s', svg: BILL_WHITE_SVG },
+      ]
+    : [
+        { cls: 'bill b-arc1', delay: '0s', dur: '2.15s', svg: BILL_LIME_SVG },
+        { cls: 'bill b-arc2', delay: '-0.3s', dur: '2.35s', svg: BILL_WHITE_SVG },
+        { cls: 'bill b-arc3', delay: '-0.62s', dur: '2.1s', svg: BILL_DARK_SVG },
+        { cls: 'bill b-arc4', delay: '-0.95s', dur: '2.45s', svg: BILL_LIME_SVG },
+        { cls: 'bill b-arc1', delay: '-1.28s', dur: '2.25s', svg: BILL_WHITE_SVG },
+        { cls: 'bill b-arc3', delay: '-1.58s', dur: '2.3s', svg: BILL_LIME_SVG },
+        { cls: 'bill b-arc2', delay: '-1.88s', dur: '2.2s', svg: BILL_DARK_SVG },
+        { cls: 'bill b-arc4', delay: '-2.12s', dur: '2.4s', svg: BILL_LIME_SVG },
+      ];
+
+  return bills
+    .map(
+      (b) =>
+        `<span class="${b.cls}" style="animation-delay:${b.delay};animation-duration:${b.dur};">${b.svg}</span>`
+    )
+    .join('');
+}
+
 let mountedActive: DetectedNigerianTransfer | null = null;
 let updateOverlayTarget: ((next: DetectedNigerianTransfer) => void) | null = null;
 
@@ -203,52 +266,207 @@ function mountSpreeTransferOverlay(initial: DetectedNigerianTransfer) {
 
   const styles = `
     * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    /* Floating Pill Wrapper + 3D Money Spray Stage (No Money Gun Icon — Pure 3D Bills) */
+    .pill-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      overflow: visible;
+    }
+    .money-stage {
+      position: absolute;
+      right: 18px;
+      bottom: 34px;
+      width: 150px;
+      height: 92px;
+      pointer-events: none;
+      perspective: 460px;
+      transform-style: preserve-3d;
+      overflow: visible;
+      z-index: 2;
+    }
+    .money-stage-modal {
+      position: absolute;
+      right: 42px;
+      top: 6px;
+      width: 150px;
+      height: 82px;
+      pointer-events: none;
+      perspective: 460px;
+      transform-style: preserve-3d;
+      overflow: visible;
+      z-index: 6;
+    }
+    .burst-stage {
+      position: absolute;
+      inset: -44px -14px auto -14px;
+      height: 110px;
+      pointer-events: none;
+      perspective: 520px;
+      transform-style: preserve-3d;
+      overflow: visible;
+      z-index: 10;
+    }
+
+    .bill {
+      position: absolute;
+      right: 12px;
+      bottom: 0;
+      display: block;
+      transform-style: preserve-3d;
+      will-change: transform, opacity;
+      filter: drop-shadow(0 6px 8px rgba(0,0,0,0.34));
+      animation-timing-function: cubic-bezier(0.22, 0.72, 0.28, 1);
+      animation-iteration-count: infinite;
+    }
+    .b-arc1 { animation-name: billSprayArc1; }
+    .b-arc2 { animation-name: billSprayArc2; }
+    .b-arc3 { animation-name: billSprayArc3; }
+    .b-arc4 { animation-name: billSprayArc4; }
+
+    /* 7-Frame 3D Money-Spray Keyframes (4 Natural Fan Trajectories) */
+    @keyframes billSprayArc1 {
+      0%   { opacity: 0;   transform: translate3d(0px, 10px, -28px)   rotateX(68deg)  rotateY(-32deg) rotateZ(-22deg) scale(0.32); }
+      10%  { opacity: 1;   transform: translate3d(-12px, -14px, 24px) rotateX(22deg)  rotateY(36deg)  rotateZ(-14deg) scale(0.86); }
+      26%  { opacity: 1;   transform: translate3d(-34px, -38px, 52px) rotateX(-24deg) rotateY(128deg) rotateZ(4deg)   scale(1.02); }
+      46%  { opacity: 1;   transform: translate3d(-62px, -54px, 38px) rotateX(18deg)  rotateY(228deg) rotateZ(18deg)  scale(0.96); }
+      68%  { opacity: 0.85;transform: translate3d(-88px, -48px, 14px) rotateX(-16deg) rotateY(320deg) rotateZ(28deg)  scale(0.84); }
+      85%  { opacity: 0.42;transform: translate3d(-106px,-32px, -4px) rotateX(20deg)  rotateY(395deg) rotateZ(38deg)  scale(0.7);  }
+      100% { opacity: 0;   transform: translate3d(-120px,-16px,-18px) rotateX(40deg)  rotateY(450deg) rotateZ(46deg)  scale(0.55); }
+    }
+
+    @keyframes billSprayArc2 {
+      0%   { opacity: 0;   transform: translate3d(4px, 10px, -22px)   rotateX(62deg)  rotateY(24deg)  rotateZ(-10deg) scale(0.34); }
+      11%  { opacity: 1;   transform: translate3d(-2px, -20px, 32px)  rotateX(12deg)  rotateY(78deg)  rotateZ(-2deg)  scale(0.9);  }
+      28%  { opacity: 1;   transform: translate3d(-16px, -48px, 60px) rotateX(-30deg) rotateY(164deg) rotateZ(14deg)  scale(1.05); }
+      48%  { opacity: 1;   transform: translate3d(-36px, -66px, 40px) rotateX(24deg)  rotateY(260deg) rotateZ(24deg)  scale(0.94); }
+      70%  { opacity: 0.82;transform: translate3d(-56px, -60px, 16px) rotateX(-20deg) rotateY(348deg) rotateZ(32deg)  scale(0.82); }
+      86%  { opacity: 0.38;transform: translate3d(-72px, -44px, -6px) rotateX(18deg)  rotateY(420deg) rotateZ(40deg)  scale(0.68); }
+      100% { opacity: 0;   transform: translate3d(-84px, -26px,-16px) rotateX(36deg)  rotateY(475deg) rotateZ(48deg)  scale(0.54); }
+    }
+
+    @keyframes billSprayArc3 {
+      0%   { opacity: 0;   transform: translate3d(-4px, 12px, -26px)  rotateX(70deg)  rotateY(-45deg) rotateZ(-28deg) scale(0.32); }
+      10%  { opacity: 1;   transform: translate3d(-22px, -10px, 18px) rotateX(26deg)  rotateY(18deg)  rotateZ(-18deg) scale(0.84); }
+      27%  { opacity: 1;   transform: translate3d(-50px, -28px, 44px) rotateX(-18deg) rotateY(108deg) rotateZ(-6deg)  scale(0.98); }
+      48%  { opacity: 1;   transform: translate3d(-82px, -36px, 28px) rotateX(22deg)  rotateY(205deg) rotateZ(10deg)  scale(0.9);  }
+      70%  { opacity: 0.78;transform: translate3d(-110px,-28px, 6px)  rotateX(-14deg) rotateY(298deg) rotateZ(22deg)  scale(0.78); }
+      86%  { opacity: 0.35;transform: translate3d(-128px,-14px,-10px) rotateX(16deg)  rotateY(372deg) rotateZ(32deg)  scale(0.64); }
+      100% { opacity: 0;   transform: translate3d(-142px, 0px, -22px) rotateX(34deg)  rotateY(430deg) rotateZ(40deg)  scale(0.5);  }
+    }
+
+    @keyframes billSprayArc4 {
+      0%   { opacity: 0;   transform: translate3d(8px, 10px, -20px)   rotateX(58deg)  rotateY(35deg)  rotateZ(4deg)   scale(0.34); }
+      12%  { opacity: 1;   transform: translate3d(12px, -18px, 34px)  rotateX(14deg)  rotateY(96deg)  rotateZ(12deg)  scale(0.88); }
+      29%  { opacity: 1;   transform: translate3d(8px, -44px, 56px)   rotateX(-28deg) rotateY(190deg) rotateZ(22deg)  scale(1.0);  }
+      50%  { opacity: 1;   transform: translate3d(-6px, -62px, 34px)  rotateX(20deg)  rotateY(286deg) rotateZ(30deg)  scale(0.9);  }
+      72%  { opacity: 0.76;transform: translate3d(-22px, -56px, 10px) rotateX(-18deg) rotateY(372deg) rotateZ(36deg)  scale(0.76); }
+      87%  { opacity: 0.34;transform: translate3d(-34px, -40px, -8px) rotateX(16deg)  rotateY(438deg) rotateZ(44deg)  scale(0.62); }
+      100% { opacity: 0;   transform: translate3d(-44px, -22px,-20px) rotateX(32deg)  rotateY(495deg) rotateZ(52deg)  scale(0.5);  }
+    }
+
+    /* One-shot 3D Payment Burst Particle */
+    .burst-bill {
+      position: absolute;
+      left: 50%;
+      top: 52px;
+      transform-style: preserve-3d;
+      will-change: transform, opacity;
+      filter: drop-shadow(0 8px 10px rgba(0,0,0,0.36));
+      animation: billBurstFly var(--dur, 1.15s) cubic-bezier(0.16, 0.84, 0.32, 1) var(--delay, 0s) forwards;
+    }
+    @keyframes billBurstFly {
+      0%   { opacity: 0; transform: translate3d(0, 8px, -20px) rotateX(60deg) rotateY(0deg) rotateZ(0deg) scale(0.35); }
+      14%  { opacity: 1; transform: translate3d(calc(var(--dx) * 0.35), calc(var(--dy) * 0.45), 42px) rotateX(-18deg) rotateY(110deg) rotateZ(calc(var(--rz) * 0.4)) scale(1.06); }
+      55%  { opacity: 1; transform: translate3d(calc(var(--dx) * 0.82), calc(var(--dy) * 0.96), 28px) rotateX(24deg) rotateY(280deg) rotateZ(calc(var(--rz) * 0.85)) scale(0.94); }
+      100% { opacity: 0; transform: translate3d(var(--dx), calc(var(--dy) + 26px), -14px) rotateX(-20deg) rotateY(460deg) rotateZ(var(--rz)) scale(0.6); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .bill, .burst-bill { animation: none !important; opacity: 0 !important; }
+    }
+
+    /* Branded Floating Pill */
     .pill {
-      display: flex; align-items: center; gap: 10px;
-      background: #09090B; color: #FFFFFF; border: 1px solid rgba(184,255,87,0.35);
-      padding: 10px 18px 10px 12px; border-radius: 999px; cursor: pointer;
-      box-shadow: 0 18px 42px rgba(0,0,0,0.45), 0 0 0 1px rgba(255,255,255,0.06) inset;
+      position: relative;
+      z-index: 3;
+      display: flex; align-items: center; gap: 9px;
+      background: #09090B; color: #FFFFFF;
+      border: 2px solid #B8FF57;
+      padding: 8px 10px 8px 10px; border-radius: 999px; cursor: pointer;
+      box-shadow: 0 4px 0 #09090B, 0 18px 38px rgba(0,0,0,0.45);
       font-size: 13px; font-weight: 700; letter-spacing: -0.01em;
-      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
     }
     .pill:hover {
       transform: translateY(-2px);
-      border-color: #B8FF57;
-      box-shadow: 0 20px 48px rgba(0,0,0,0.55), 0 0 18px rgba(184,255,87,0.18);
+      box-shadow: 0 6px 0 #09090B, 0 22px 46px rgba(0,0,0,0.52), 0 0 20px rgba(184,255,87,0.25);
     }
-    .pill-amt { color: #B8FF57; font-variant-numeric: tabular-nums; }
+    .pill:hover ~ .money-stage .bill {
+      filter: drop-shadow(0 8px 12px rgba(184,255,87,0.22));
+    }
+    .pill-amt { color: #B8FF57; font-variant-numeric: tabular-nums; font-weight: 800; }
+    .pill-brand-chip {
+      background: #B8FF57; color: #09090B;
+      font-size: 11px; font-weight: 800; letter-spacing: -0.02em;
+      padding: 4px 9px; border-radius: 999px;
+    }
+
+    /* Compact Branded Checkout Modal */
+    .drawer-wrap {
+      position: relative;
+      overflow: visible;
+    }
     .drawer {
-      width: 372px; max-width: calc(100vw - 24px);
+      position: relative;
+      z-index: 3;
+      width: 344px; max-width: calc(100vw - 24px);
       background: #09090B; color: #FAFAFA; border-radius: 24px;
-      border: 1px solid rgba(255,255,255,0.12);
-      box-shadow: 0 28px 70px rgba(0,0,0,0.6); overflow: hidden;
+      border: 2px solid #09090B;
+      box-shadow: 0 8px 0 #09090B, 0 28px 64px rgba(0,0,0,0.55);
+      overflow: hidden;
     }
     .header {
-      background: radial-gradient(120% 90% at 90% 0%, rgba(184,255,87,0.14), transparent 60%), #111115;
-      padding: 15px 18px; border-bottom: 1px solid rgba(255,255,255,0.08);
+      position: relative;
+      background: #B8FF57;
+      color: #09090B;
+      padding: 13px 16px;
+      border-bottom: 2px solid #09090B;
       display: flex; justify-content: space-between; align-items: center;
     }
-    .brand { font-size: 15px; font-weight: 800; letter-spacing: -0.02em; display:flex; align-items:center; gap:9px; color: #FFFFFF; }
-    .tag { font-size: 10px; font-weight: 700; color: #B8FF57; background: rgba(184,255,87,0.12); border: 1px solid rgba(184,255,87,0.25); padding: 2px 7px; border-radius: 999px; }
-    .close { background: rgba(255,255,255,0.06); border: none; color: #A1A1AA; cursor: pointer; width: 26px; height: 26px; border-radius: 999px; font-size: 16px; display:flex; align-items:center; justify-content:center; }
-    .close:hover { background: rgba(255,255,255,0.14); color: #FFFFFF; }
-    .body { padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 12px; font-size: 13px; }
-    .card { background: #141419; border: 1px solid rgba(255,255,255,0.08); border-radius: 16px; padding: 12px 14px; }
+    .brand {
+      font-size: 15px; font-weight: 800; letter-spacing: -0.03em;
+      display: flex; align-items: center; gap: 8px; color: #09090B;
+    }
+    .tag {
+      font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em;
+      color: #09090B; border: 1.5px solid #09090B; padding: 2px 7px; border-radius: 999px;
+    }
+    .close {
+      background: #09090B; border: none; color: #B8FF57; cursor: pointer;
+      width: 26px; height: 26px; border-radius: 999px; font-size: 16px; font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+      transition: transform 0.14s ease;
+    }
+    .close:hover { transform: scale(1.08); }
+    .body { padding: 15px 16px 16px; display: flex; flex-direction: column; gap: 11px; font-size: 13px; }
+    .card { background: #141418; border: 1px solid rgba(255,255,255,0.08); border-radius: 16px; padding: 12px 14px; }
     .row { display: flex; justify-content: space-between; align-items: center; margin-top: 7px; gap: 10px; }
     .row:first-child { margin-top: 0; }
     .muted { color: #A1A1AA; font-size: 12px; }
     .strong { font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; color: #FFFFFF; }
-    .lime { color: #B8FF57; font-weight: 700; }
-    .mono { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace; font-size: 12px; }
+    .lime { color: #B8FF57; font-weight: 700; font-variant-numeric: tabular-nums; }
     .btn {
-      width: 100%; border: none; border-radius: 14px; padding: 13px 16px;
+      width: 100%; border: 2px solid #09090B; border-radius: 14px; padding: 13px 16px;
       font-size: 13px; font-weight: 800; letter-spacing: -0.01em; cursor: pointer;
       transition: background 0.15s ease, transform 0.1s ease;
     }
     .btn-primary { background: #B8FF57; color: #09090B; }
     .btn-primary:hover { background: #c8ff7a; }
-    .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
-    .status { padding: 11px 13px; border-radius: 14px; font-size: 12px; line-height: 1.45; }
+    .btn-primary:active { transform: scale(0.99); }
+    .btn-primary:disabled { opacity: 0.38; cursor: not-allowed; }
+    .status { padding: 10px 12px; border-radius: 13px; font-size: 12px; line-height: 1.4; }
     .status-ok { background: rgba(16,185,129,0.12); color: #A7F3D0; border: 1px solid rgba(16,185,129,0.28); }
     .status-err { background: rgba(239,68,68,0.12); color: #FECACA; border: 1px solid rgba(239,68,68,0.28); }
     .status-warn { background: rgba(184,255,87,0.1); color: #E4FFA8; border: 1px solid rgba(184,255,87,0.25); }
@@ -257,13 +475,46 @@ function mountSpreeTransferOverlay(initial: DetectedNigerianTransfer) {
     .attr a:hover { color: #B8FF57; }
   `;
 
+  function triggerMoneyBurst() {
+    const burst = shadow.getElementById('spree-burst-stage');
+    if (!burst) return;
+    burst.innerHTML = '';
+    const svgs = [BILL_LIME_SVG, BILL_WHITE_SVG, BILL_DARK_SVG];
+    for (let i = 0; i < 14; i += 1) {
+      const el = document.createElement('span');
+      el.className = 'burst-bill';
+      const spread = (i / 13) * 2 - 1; // -1 to +1 fan
+      const dx = Math.round(spread * 145 + (Math.random() * 24 - 12));
+      const dy = Math.round(-68 - Math.random() * 58);
+      const rz = Math.round(spread * 52 + (Math.random() * 30 - 15));
+      const delay = (i * 0.032).toFixed(3);
+      const dur = (1.05 + Math.random() * 0.35).toFixed(2);
+      el.style.setProperty('--dx', `${dx}px`);
+      el.style.setProperty('--dy', `${dy}px`);
+      el.style.setProperty('--rz', `${rz}deg`);
+      el.style.setProperty('--delay', `${delay}s`);
+      el.style.setProperty('--dur', `${dur}s`);
+      el.innerHTML = svgs[i % svgs.length];
+      burst.appendChild(el);
+    }
+    window.setTimeout(() => {
+      if (burst) burst.innerHTML = '';
+    }, 1750);
+  }
+
   function renderPill() {
     shadow.innerHTML = `
       <style>${styles}</style>
-      <button class="pill" id="open-spree">
-        ${SPREE_SVG_MARK}
-        <span>Pay <span class="pill-amt">₦${active.ngnAmount.toLocaleString()}</span> with Spree</span>
-      </button>
+      <div class="pill-wrap">
+        <button class="pill" id="open-spree">
+          ${SPREE_SVG_MARK}
+          <span>Pay <span class="pill-amt">₦${active.ngnAmount.toLocaleString()}</span></span>
+          <span class="pill-brand-chip">spree</span>
+        </button>
+        <div class="money-stage" aria-hidden="true">
+          ${buildContinuousMoneySprayHtml(false)}
+        </div>
+      </div>
     `;
     shadow.getElementById('open-spree')?.addEventListener('click', () => {
       isOpen = true;
@@ -290,13 +541,19 @@ function mountSpreeTransferOverlay(initial: DetectedNigerianTransfer) {
 
     shadow.innerHTML = `
       <style>${styles}</style>
-      <div class="drawer">
-        <div class="header">
-          <div class="brand">${SPREE_SVG_MARK} spree <span class="tag">Instant Pay</span></div>
-          <button class="close" id="close-spree">&times;</button>
+      <div class="drawer-wrap">
+        <div class="money-stage-modal" aria-hidden="true">
+          ${buildContinuousMoneySprayHtml(true)}
         </div>
-        <div class="body" id="spree-body">
-          <div class="muted">Verifying checkout details &amp; live conversion rate...</div>
+        <div class="burst-stage" id="spree-burst-stage" aria-hidden="true"></div>
+        <div class="drawer">
+          <div class="header">
+            <div class="brand">${SPREE_BLACK_CIRCLE_MARK} spree <span class="tag">1-Tap</span></div>
+            <button class="close" id="close-spree">&times;</button>
+          </div>
+          <div class="body" id="spree-body">
+            <div class="muted">Loading checkout...</div>
+          </div>
         </div>
       </div>
     `;
@@ -377,7 +634,8 @@ function mountSpreeTransferOverlay(initial: DetectedNigerianTransfer) {
         const btn = shadow.getElementById('spree-send-transfer') as HTMLButtonElement;
         const feedback = shadow.getElementById('spree-feedback')!;
         btn.disabled = true;
-        btn.textContent = 'Paying with Spree...';
+        btn.textContent = 'Paying...';
+        triggerMoneyBurst();
 
         try {
           const res = await sendBgMessage<{
@@ -411,15 +669,14 @@ function mountSpreeTransferOverlay(initial: DetectedNigerianTransfer) {
           );
 
           if (res.transfer.status === 'TRANSFER_SUCCESS') {
+            triggerMoneyBurst();
             const autoClick = tryAutoClickMerchantConfirmButton();
-            feedback.innerHTML = `<div class="status status-ok"><strong>Paid!</strong> ₦${active.ngnAmount.toLocaleString()} delivered. ${
-              autoClick.clicked
-                ? `Auto-confirmed checkout hands-free!`
-                : 'Click <em>"I\'ve sent the money"</em> if checkout hasn\'t updated yet.'
+            feedback.innerHTML = `<div class="status status-ok"><strong>Paid!</strong> ${
+              autoClick.clicked ? 'Order confirmed.' : 'Sent to merchant.'
             }</div>`;
-            btn.textContent = 'Payment Complete';
+            btn.textContent = 'Paid ✓';
           } else if (res.transfer.status === 'TRANSFER_PENDING') {
-            feedback.innerHTML = `<div class="status status-warn"><strong>Sending ₦${active.ngnAmount.toLocaleString()}...</strong> Spree will auto-confirm this checkout the second Naira lands.</div>`;
+            feedback.innerHTML = `<div class="status status-warn"><strong>Sending ₦${active.ngnAmount.toLocaleString()}...</strong> Auto-confirming shortly.</div>`;
             let attempts = 0;
             const pollTimer = window.setInterval(async () => {
               attempts += 1;
@@ -437,6 +694,7 @@ function mountSpreeTransferOverlay(initial: DetectedNigerianTransfer) {
                 const st = synced.transfer?.status;
                 if (st === 'TRANSFER_SUCCESS') {
                   window.clearInterval(pollTimer);
+                  triggerMoneyBurst();
                   const autoClick = tryAutoClickMerchantConfirmButton();
                   window.dispatchEvent(
                     new CustomEvent('spree:transfer-result', {
@@ -444,14 +702,14 @@ function mountSpreeTransferOverlay(initial: DetectedNigerianTransfer) {
                         transferId: res.transfer.id,
                         status: 'TRANSFER_SUCCESS',
                         nombaTxRef: res.transfer.nombaTxRef,
-                        message: 'Naira delivered & checkout confirmed!',
+                        message: 'Paid!',
                       },
                     })
                   );
-                  feedback.innerHTML = `<div class="status status-ok"><strong>Delivered!</strong> ${
-                    autoClick.clicked ? 'Auto-confirmed checkout hands-free!' : 'Order confirmed.'
+                  feedback.innerHTML = `<div class="status status-ok"><strong>Paid!</strong> ${
+                    autoClick.clicked ? 'Order confirmed.' : 'Sent to merchant.'
                   }</div>`;
-                  btn.textContent = 'Payment Complete';
+                  btn.textContent = 'Paid ✓';
                 } else if (
                   st === 'FUNDS_RELEASED' ||
                   st === 'TRANSFER_REFUNDED' ||
