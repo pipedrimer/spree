@@ -3,7 +3,7 @@
 > **Target Event:** CoinGecko × Superteam Long Tail Hackathon (Consumer Track)  
 > **Deadline:** December 15, 2026  
 > **Core Thesis (Key Pitch Line):** *"We don't have to wait for TradFi to integrate crypto before we can use crypto to shop on their platforms."*  
-> **Core Tagline:** *Shop your favorite Nigerian sites with crypto — any checkout, instant Naira, zero wallet popups.*
+> **Core Tagline:** *Shop your favorite Nigerian platforms with crypto — any checkout, instant Naira, zero wallet popups.*
 
 ---
 
@@ -48,7 +48,7 @@
 
 ### `0:20 – 0:50` · Branded 10-Second Onboarding + Solana QR Deposit
 - **Visual:** Click the pinned **SPREE** Folded Note icon in Chrome.
-  - Pause 2 seconds on the Electric Lime editorial sign-up card (**"Spend crypto like cash"** / *"Shop your favorite Nigerian sites with crypto"*).
+  - Pause 2 seconds on the Electric Lime editorial sign-up card (**"Spend crypto like cash"** / *"Shop your favorite Nigerian platforms with crypto"*).
   - Type Name + Email → click **Get Started**.
   - Land directly on the **`Add`** tab: show the **scannable Solana QR barcode**, click to copy the Solana address, and highlight the branded **Live Rates (`USDC` / `USDT` / `SOL`)** powered by CoinGecko.
 - **Voiceover:**

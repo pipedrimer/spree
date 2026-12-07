@@ -732,7 +732,7 @@ export default function App() {
 
           <div className="px-0.5 space-y-0.5">
             <h1 className="font-display text-[17px] font-bold tracking-tight leading-snug text-white">
-              Shop your favorite Nigerian sites with crypto.
+              Shop your favorite Nigerian platforms with crypto.
             </h1>
             <p className="text-[11px] text-zinc-400">Any online checkout · Instant Naira</p>
           </div>
