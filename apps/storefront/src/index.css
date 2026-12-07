@@ -1,12 +1,18 @@
 @import "tailwindcss";
 
 :root {
-  color-scheme: light;
+  color-scheme: dark;
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: #09090B;
 }
 
 body {
   font-family: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
 }
 
 .font-brand {
@@ -39,6 +45,16 @@ body {
   color: transparent;
 }
 
+.spree-grid-canvas {
+  background-color: #09090B;
+  background-image:
+    radial-gradient(circle at 80% 14%, rgba(184, 255, 87, 0.14), transparent 38%),
+    radial-gradient(circle at 12% 72%, rgba(184, 255, 87, 0.08), transparent 36%),
+    linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 44px 44px, 44px 44px;
+}
+
 .spree-hero-glow {
   background:
     radial-gradient(120% 90% at 88% 0%, rgba(184, 255, 87, 0.16) 0%, rgba(184, 255, 87, 0) 58%),
@@ -46,12 +62,8 @@ body {
 }
 
 @keyframes spreeCursorBlink {
-  0%, 49% {
-    opacity: 1;
-  }
-  50%, 100% {
-    opacity: 0;
-  }
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
 }
 
 .spree-cursor-blink {
@@ -59,14 +71,89 @@ body {
 }
 
 @keyframes spreeFloat {
-  0%, 100% {
-    transform: translateY(0px);
-  }
-  50% {
-    transform: translateY(-3px);
-  }
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -5px, 0); }
 }
 
 .spree-float {
   animation: spreeFloat 3.4s ease-in-out infinite;
+}
+
+@keyframes spreeMarqueeLeft {
+  0% { transform: translate3d(0, 0, 0); }
+  100% { transform: translate3d(-50%, 0, 0); }
+}
+
+@keyframes spreeMarqueeRight {
+  0% { transform: translate3d(-50%, 0, 0); }
+  100% { transform: translate3d(0, 0, 0); }
+}
+
+.spree-marquee-left {
+  display: flex;
+  width: max-content;
+  animation: spreeMarqueeLeft 30s linear infinite;
+  will-change: transform;
+}
+
+.spree-marquee-right {
+  display: flex;
+  width: max-content;
+  animation: spreeMarqueeRight 34s linear infinite;
+  will-change: transform;
+}
+
+.spree-marquee-wrap:hover .spree-marquee-left,
+.spree-marquee-wrap:hover .spree-marquee-right {
+  animation-play-state: paused;
+}
+
+@keyframes spreeScanBeam {
+  0%, 100% { transform: translateY(8px); opacity: 0.25; }
+  50% { transform: translateY(128px); opacity: 0.95; }
+}
+
+.spree-scan-beam {
+  animation: spreeScanBeam 2.8s ease-in-out infinite;
+}
+
+@keyframes spreeBillBurst {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.45) rotate(0deg);
+  }
+  18% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--tx), var(--ty), 0) scale(1.05) rotate(var(--rot));
+  }
+}
+
+.spree-bill-burst {
+  animation: spreeBillBurst 950ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+@keyframes spreePulseRing {
+  0% { transform: scale(0.96); opacity: 0.55; }
+  70% { transform: scale(1.06); opacity: 0; }
+  100% { transform: scale(1.06); opacity: 0; }
+}
+
+.spree-pulse-ring {
+  animation: spreePulseRing 2.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .spree-float,
+  .spree-marquee-left,
+  .spree-marquee-right,
+  .spree-scan-beam,
+  .spree-pulse-ring,
+  .spree-cursor-blink {
+    animation: none !important;
+  }
 }

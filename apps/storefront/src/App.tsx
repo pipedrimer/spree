@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { Building2, CheckCircle2, Clock, Copy, ShieldAlert, ShoppingBag } from 'lucide-react';
+import { ArrowLeft, Building2, CheckCircle2, Clock, Copy, ShieldAlert, ShoppingBag } from 'lucide-react';
 import { BankTransferRecord, PaymentChannel } from '@spree/shared';
 import { ActivePaymentTarget, SpreePanel } from './components/SpreePanel';
+import { LandingPage } from './components/LandingPage';
+import { PrivacyPage } from './components/PrivacyPage';
 
 interface MerchantPreset {
   id: string;
@@ -55,7 +57,7 @@ const MERCHANT_PRESETS: MerchantPreset[] = [
   },
 ];
 
-export default function App() {
+function CheckoutDemoPage({ onNavigate }: { onNavigate: (path: string) => void }) {
   const [selectedPresetId, setSelectedPresetId] = useState<string>('paystack-store');
   const [extensionDetected, setExtensionDetected] = useState(false);
   const [copiedAccount, setCopiedAccount] = useState(false);
@@ -144,6 +146,13 @@ export default function App() {
       <div className="bg-[#09090B] text-zinc-200 border-b border-white/[0.08]">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3 text-xs">
           <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => onNavigate('/')}
+              className="inline-flex items-center gap-1.5 text-zinc-400 hover:text-[#B8FF57] transition cursor-pointer mr-1"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+            </button>
             <span className="spree-wordmark spree-wordmark-split text-[15px]">
               SPREE
             </span>
@@ -156,9 +165,13 @@ export default function App() {
                 Extension Ready
               </span>
             )}
-            <a href="/privacy.html" className="text-zinc-400 hover:text-white transition text-[11px]">
+            <button
+              type="button"
+              onClick={() => onNavigate('/privacy')}
+              className="text-zinc-400 hover:text-white transition text-[11px] cursor-pointer"
+            >
               Privacy
-            </a>
+            </button>
           </div>
         </div>
       </div>
@@ -348,4 +361,31 @@ export default function App() {
       </main>
     </div>
   );
+}
+
+export default function App() {
+  const [pathname, setPathname] = useState<string>(() => window.location.pathname || '/');
+
+  useEffect(() => {
+    const onPop = () => setPathname(window.location.pathname || '/');
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
+  function navigate(path: string) {
+    if (window.location.pathname !== path) {
+      window.history.pushState({}, '', path);
+    }
+    setPathname(path);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  const normalized = pathname.replace(/\/+$/, '') || '/';
+  if (normalized === '/demo') {
+    return <CheckoutDemoPage onNavigate={navigate} />;
+  }
+  if (normalized === '/privacy' || normalized === '/privacy.html') {
+    return <PrivacyPage onNavigate={navigate} />;
+  }
+  return <LandingPage onNavigate={navigate} />;
 }
