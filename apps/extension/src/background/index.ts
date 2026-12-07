@@ -2,10 +2,16 @@ const DEFAULT_API_URL =
   (import.meta.env.VITE_API_URL as string | undefined) || 'http://localhost:4000';
 
 interface ApiBridgeMessage {
-  type: 'SPREE_API_FETCH' | 'SPREE_GET_SETTINGS' | 'SPREE_TRANSFER_DETECTED';
+  type:
+    | 'SPREE_API_FETCH'
+    | 'SPREE_GET_SETTINGS'
+    | 'SPREE_TRANSFER_DETECTED'
+    | 'SPREE_START_GOOGLE_LOGIN';
   path?: string;
   method?: 'GET' | 'POST';
   body?: unknown;
+  apiUrl?: string;
+  state?: string;
 }
 
 chrome.runtime.onMessage.addListener((message: ApiBridgeMessage, sender, sendResponse) => {
@@ -30,6 +36,54 @@ chrome.runtime.onMessage.addListener((message: ApiBridgeMessage, sender, sendRes
       });
     });
     return true;
+  }
+
+  if (message.type === 'SPREE_START_GOOGLE_LOGIN' && message.state) {
+    const apiUrl = message.apiUrl || DEFAULT_API_URL;
+    const state = message.state;
+    void chrome.tabs.create({
+      url: `${apiUrl}/api/auth/google/start?state=${encodeURIComponent(state)}`,
+    });
+
+    let attempts = 0;
+    const poll = setInterval(async () => {
+      attempts += 1;
+      if (attempts > 150) {
+        clearInterval(poll);
+        return;
+      }
+      try {
+        const res = await fetch(
+          `${apiUrl}/api/auth/google/poll?state=${encodeURIComponent(state)}`
+        );
+        const data = (await res.json().catch(() => ({}))) as {
+          status?: string;
+          account?: { userId: string };
+          token?: string;
+        };
+        if (data.status === 'ready' && data.account?.userId && data.token) {
+          clearInterval(poll);
+          await chrome.storage.local.set({
+            apiUrl,
+            userId: data.account.userId,
+            authToken: data.token,
+            authSession: '',
+          });
+          chrome.action.setBadgeText({ text: 'OK' });
+          chrome.action.setBadgeBackgroundColor({ color: '#B8FF57' });
+          setTimeout(() => {
+            chrome.action.setBadgeText({ text: '' });
+          }, 3500);
+        } else if (data.status === 'error') {
+          clearInterval(poll);
+        }
+      } catch {
+        // Keep polling while user completes Google sign-in
+      }
+    }, 1200);
+
+    sendResponse({ ok: true });
+    return false;
   }
 
   if (message.type === 'SPREE_API_FETCH' && message.path) {

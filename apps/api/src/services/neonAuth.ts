@@ -33,6 +33,10 @@ export class NeonAuthService {
     return Boolean(this.config.neonAuthUrl && this.jwks);
   }
 
+  get authUrl(): string {
+    return this.config.neonAuthUrl;
+  }
+
   private extractCookieHeader(headers: Headers): string {
     const getSetCookie = (headers as unknown as { getSetCookie?: () => string[] }).getSetCookie;
     const rawList =

@@ -27,7 +27,7 @@ import {
   TransferStatus,
   UserAccountSummary,
 } from '@spree/shared';
-import { client, getStoredWebAuth, HealthInfo, saveStoredWebAuth } from '../lib/client';
+import { API_BASE, client, getStoredWebAuth, HealthInfo, saveStoredWebAuth } from '../lib/client';
 
 export interface ActivePaymentTarget {
   merchantName: string;
@@ -47,6 +47,29 @@ interface SpreePanelProps {
     nombaTxRef: string;
     message: string;
   }) => void;
+}
+
+function GoogleGIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        fill="#4285F4"
+        d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.3h6.45a5.52 5.52 0 0 1-2.4 3.62v3h3.88c2.27-2.09 3.56-5.17 3.56-8.65z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 24c3.24 0 5.95-1.07 7.93-2.9l-3.88-3c-1.08.72-2.45 1.15-4.05 1.15-3.12 0-5.76-2.1-6.7-4.93H1.3v3.09A12 12 0 0 0 12 24z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M5.3 14.32A7.2 7.2 0 0 1 4.92 12c0-.8.14-1.58.38-2.32V6.59H1.3A12 12 0 0 0 0 12c0 1.94.46 3.77 1.3 5.41l4-3.09z"
+      />
+      <path
+        fill="#EA4335"
+        d="M12 4.75c1.76 0 3.34.6 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.3 6.59l4 3.09c.94-2.83 3.58-4.93 6.7-4.93z"
+      />
+    </svg>
+  );
 }
 
 function SpreeMark({ size = 34 }: { size?: number }) {
@@ -502,6 +525,72 @@ export function SpreePanel({ target, onTransferOutcome }: SpreePanelProps) {
     return () => clearInterval(interval);
   }, [account?.userId]);
 
+  function handleGoogleSignIn() {
+    setErrorMsg(null);
+    setStatusMsg('Complete Google sign-in in the popup window...');
+    const state = `web_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+    const popup = window.open(
+      `${API_BASE}/api/auth/google/start?state=${encodeURIComponent(state)}`,
+      'spree_google_auth',
+      'width=460,height=620,noopener=no'
+    );
+
+    let done = false;
+    const finish = (acct: UserAccountSummary, token: string) => {
+      if (done) return;
+      done = true;
+      window.removeEventListener('message', onMsg);
+      clearInterval(pollTimer);
+      saveStoredWebAuth({ userId: acct.userId, authToken: token, authSession: '' });
+      setAccount(acct);
+      setStatusMsg(null);
+      void refreshAccount(acct.userId);
+      setTab(acct.availableBalanceUsd > 0 ? 'checkout' : 'add');
+    };
+
+    const onMsg = (ev: MessageEvent) => {
+      const d = ev.data as {
+        type?: string;
+        state?: string;
+        account?: UserAccountSummary;
+        token?: string;
+      };
+      if (d?.type === 'SPREE_GOOGLE_AUTH_DONE' && d.state === state && d.account && d.token) {
+        finish(d.account, d.token);
+      }
+    };
+    window.addEventListener('message', onMsg);
+
+    let tries = 0;
+    const pollTimer = window.setInterval(async () => {
+      tries += 1;
+      if (tries > 120 || (popup && popup.closed && tries > 4)) {
+        clearInterval(pollTimer);
+        window.removeEventListener('message', onMsg);
+        return;
+      }
+      try {
+        const res = await fetch(`${API_BASE}/api/auth/google/poll?state=${encodeURIComponent(state)}`);
+        const data = (await res.json().catch(() => ({}))) as {
+          status?: string;
+          account?: UserAccountSummary;
+          token?: string;
+          error?: string;
+        };
+        if (data.status === 'ready' && data.account && data.token) {
+          finish(data.account, data.token);
+        } else if (data.status === 'error') {
+          clearInterval(pollTimer);
+          window.removeEventListener('message', onMsg);
+          setErrorMsg(data.error || 'Google sign-in failed');
+          setStatusMsg(null);
+        }
+      } catch {
+        // Keep polling
+      }
+    }, 1200);
+  }
+
   async function handleSendOtp(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
@@ -685,30 +774,50 @@ export function SpreePanel({ target, onTransferOutcome }: SpreePanelProps) {
           )}
 
           {otpStep === 'email' ? (
-            <form onSubmit={handleSendOtp} className="space-y-2.5">
-              <input
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                required
-                placeholder="Full name"
-                className="w-full rounded-2xl bg-[#141418] border border-white/[0.1] px-4 py-3 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-[#B8FF57]"
-              />
-              <input
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                type="email"
-                required
-                placeholder="Email"
-                className="w-full rounded-2xl bg-[#141418] border border-white/[0.1] px-4 py-3 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-[#B8FF57]"
-              />
+            <div className="space-y-2.5">
               <button
-                type="submit"
+                type="button"
+                onClick={handleGoogleSignIn}
                 disabled={busy}
-                className="w-full rounded-2xl bg-[#B8FF57] text-[#09090B] border-2 border-[#09090B] py-3.5 text-sm font-display font-bold tracking-tight hover:bg-[#c8ff7a] transition cursor-pointer disabled:opacity-50"
+                className="w-full rounded-2xl bg-white text-[#09090B] py-3 text-xs font-display font-bold tracking-tight hover:bg-zinc-100 active:scale-[0.99] transition cursor-pointer inline-flex items-center justify-center gap-2 disabled:opacity-50"
               >
-                {busy ? 'Sending code...' : 'Continue'}
+                <GoogleGIcon />
+                Continue with Google
               </button>
-            </form>
+
+              <div className="flex items-center gap-2.5 py-0.5">
+                <span className="h-px flex-1 bg-white/[0.08]" />
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
+                  or email code
+                </span>
+                <span className="h-px flex-1 bg-white/[0.08]" />
+              </div>
+
+              <form onSubmit={handleSendOtp} className="space-y-2.5">
+                <input
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  required
+                  placeholder="Full name"
+                  className="w-full rounded-2xl bg-[#141418] border border-white/[0.1] px-4 py-2.5 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-[#B8FF57]"
+                />
+                <input
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  type="email"
+                  required
+                  placeholder="Email"
+                  className="w-full rounded-2xl bg-[#141418] border border-white/[0.1] px-4 py-2.5 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-[#B8FF57]"
+                />
+                <button
+                  type="submit"
+                  disabled={busy}
+                  className="w-full rounded-2xl bg-[#B8FF57] text-[#09090B] border-2 border-[#09090B] py-3 text-sm font-display font-bold tracking-tight hover:bg-[#c8ff7a] transition cursor-pointer disabled:opacity-50"
+                >
+                  {busy ? 'Sending code...' : 'Continue'}
+                </button>
+              </form>
+            </div>
           ) : (
             <form onSubmit={handleVerifyOtp} className="space-y-2.5">
               <input
