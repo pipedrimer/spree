@@ -250,6 +250,7 @@ export function registerTransferRoutes(
         accountNumber: parsed.data.accountNumber,
         ngnAmount: parsed.data.ngnAmount,
         usdAmount: quote.usdEquivalent,
+        feeUsd: quote.feeUsd,
         ngnPerUsdRate: quote.ngnPerUsdRate,
         solPriceAtCheckout: quote.assets.SOL.priceInUsd,
         narration: parsed.data.narration,

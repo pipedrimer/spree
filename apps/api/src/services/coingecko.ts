@@ -1,6 +1,7 @@
 import {
   AssetHealthSignal,
   BankTransferRecord,
+  calculateTransactionFee,
   CheckoutQuoteResponse,
   CoinGeckoAttribution,
   ReceiptThenVsNow,
@@ -160,15 +161,26 @@ export class CoinGeckoService {
     const ngnAmount =
       fiatCurrency === 'NGN' ? roundUsd(fiatAmount) : roundUsd(usdEquivalent * ngnPerUsdRate);
 
+    const feeBps = this.config.platformFeeBps;
+    const usdFee = calculateTransactionFee(usdEquivalent, feeBps);
+    const ngnFee = calculateTransactionFee(ngnAmount, feeBps);
+
     // Traditional cross-border/offramp or bank card FX markup (~3.5% in Nigeria)
     const traditionalCardEstimatedUsd = roundUsd(usdEquivalent * 1.035);
-    const estimatedSavingsUsd = roundUsd(Math.max(0, traditionalCardEstimatedUsd - usdEquivalent));
+    const estimatedSavingsUsd = roundUsd(
+      Math.max(0, traditionalCardEstimatedUsd - usdFee.totalCharge)
+    );
 
     return {
       fiatCurrency,
       fiatAmount: roundUsd(fiatAmount),
       ngnAmount,
       usdEquivalent,
+      feeBps,
+      feeNgn: ngnFee.feeAmount,
+      feeUsd: usdFee.feeAmount,
+      totalNgnWithFee: ngnFee.totalCharge,
+      totalUsdWithFee: usdFee.totalCharge,
       ngnPerUsdRate,
       fxRateToUsd: roundCrypto(fxRateToUsd, 6),
       traditionalCardEstimatedUsd,

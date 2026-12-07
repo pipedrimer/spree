@@ -760,6 +760,11 @@ function mountSpreeTransferOverlay(initial: DetectedNigerianTransfer) {
         }),
         sendBgMessage<{
           usdEquivalent: number;
+          feeBps?: number;
+          feeNgn?: number;
+          feeUsd?: number;
+          totalNgnWithFee?: number;
+          totalUsdWithFee?: number;
           ngnPerUsdRate: number;
           assets: { SOL: { cryptoAmount: number } };
         }>({
@@ -817,8 +822,12 @@ function mountSpreeTransferOverlay(initial: DetectedNigerianTransfer) {
       });
 
       const availableNgn = Math.round(accData.account.availableBalanceUsd * quote.ngnPerUsdRate);
+      const feeNgn = Math.round(quote.feeNgn ?? Math.max(1, active.ngnAmount * 0.01));
+      const totalNgnWithFee = Math.round(quote.totalNgnWithFee ?? active.ngnAmount + feeNgn);
+      const totalUsdRequired =
+        quote.totalUsdWithFee ?? Math.round((quote.usdEquivalent * 1.01) * 100) / 100;
       const isBelowMin = active.ngnAmount < 500;
-      const hasBalance = accData.account.availableBalanceUsd >= quote.usdEquivalent;
+      const hasBalance = accData.account.availableBalanceUsd >= totalUsdRequired;
 
       body.innerHTML = `
         <div class="hero-card">
@@ -827,11 +836,14 @@ function mountSpreeTransferOverlay(initial: DetectedNigerianTransfer) {
             <span class="merchant-name">${lookup.accountName}</span>
           </div>
           <div class="amount-block">
-            <span class="amount-label">Checkout Total</span>
+            <span class="amount-label">Merchant Receives</span>
             <div class="hero-amount">
               <span class="hero-curr">₦</span>
               <span class="hero-num">${parts.whole}</span>
               <span class="hero-dec">${parts.dec || '.00'}</span>
+            </div>
+            <div style="margin-top:6px;font-size:11px;color:#A1A1AA;font-family:'IBM Plex Mono',monospace;">
+              + 1% fee (₦${feeNgn.toLocaleString()}) · Total ₦${totalNgnWithFee.toLocaleString()}
             </div>
           </div>
         </div>
@@ -842,7 +854,7 @@ function mountSpreeTransferOverlay(initial: DetectedNigerianTransfer) {
             ₦${availableNgn.toLocaleString()}
           </span>
         </div>
-        ${isBelowMin ? '<div class="status status-err">Min transaction is ₦500.</div>' : !hasBalance ? '<div class="status status-err">Balance too low.</div>' : ''}
+        ${isBelowMin ? '<div class="status status-err">Min transaction is ₦500.</div>' : !hasBalance ? `<div class="status status-err">Balance too low (need ₦${totalNgnWithFee.toLocaleString()} incl. 1% fee).</div>` : ''}
         <div id="spree-feedback"></div>
         <button class="btn btn-primary" id="spree-send-transfer" ${isBelowMin || !hasBalance ? 'disabled' : ''}>
           ${

@@ -926,8 +926,10 @@ export function SpreePanel({ target, onTransferOutcome }: SpreePanelProps) {
   );
 
   const targetBelowMin = target.ngnAmount < MIN_TRANSFER_NGN;
+  const targetFeeNgn = Math.round(quote?.feeNgn ?? Math.max(1, target.ngnAmount * 0.01));
+  const targetTotalNgn = Math.round(quote?.totalNgnWithFee ?? target.ngnAmount + targetFeeNgn);
   const hasEnoughForTarget =
-    account !== null && quote !== null && account.availableBalanceUsd >= quote.usdEquivalent;
+    account !== null && quote !== null && account.availableBalanceUsd >= quote.totalUsdWithFee;
 
   return (
     <aside className="bg-[#09090B] text-white rounded-[28px] border border-white/[0.1] shadow-2xl shadow-black/25 overflow-hidden flex flex-col p-5 gap-4">
@@ -1202,6 +1204,10 @@ export function SpreePanel({ target, onTransferOutcome }: SpreePanelProps) {
                 </div>
                 <div className="font-display text-2xl font-bold tabular-nums">
                   ₦{target.ngnAmount.toLocaleString()}
+                </div>
+                <div className="text-[10.5px] font-mono-code text-zinc-400">
+                  + 1% fee (₦{targetFeeNgn.toLocaleString()}) · Total ₦
+                  {targetTotalNgn.toLocaleString()}
                 </div>
                 {detectedLookup && (
                   <div className="text-[11px] text-zinc-400 truncate">

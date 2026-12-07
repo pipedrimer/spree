@@ -94,11 +94,44 @@ export interface FeeBreakdown {
   minFeeUsd: number;
 }
 
+export interface TransactionFeeBreakdown {
+  merchantAmount: number;
+  feeAmount: number;
+  totalCharge: number;
+  feeBps: number;
+}
+
 /**
- * Computes explicit funding fee split:
+ * Computes the explicit transaction fee added ON TOP of a merchant checkout.
+ * The merchant always receives 100% of the exact demanded Naira amount;
+ * the 1% platform fee is added on top of the user's debit.
+ */
+export function calculateTransactionFee(
+  merchantAmount: number,
+  feeBps = 100
+): TransactionFeeBreakdown {
+  const cleanMerchant = Math.max(0, roundUsd(merchantAmount));
+  if (cleanMerchant === 0 || feeBps <= 0) {
+    return {
+      merchantAmount: cleanMerchant,
+      feeAmount: 0,
+      totalCharge: cleanMerchant,
+      feeBps: Math.max(0, feeBps),
+    };
+  }
+  const feeAmount = Math.max(0.01, roundUsd((cleanMerchant * feeBps) / 10_000));
+  return {
+    merchantAmount: cleanMerchant,
+    feeAmount: roundUsd(feeAmount),
+    totalCharge: roundUsd(cleanMerchant + feeAmount),
+    feeBps,
+  };
+}
+
+/**
+ * Computes explicit funding fee split (1% deposit fee):
  * When the user funds their generated Solana wallet, netFundingUsd credits
  * their Spree spending balance and platformFeeUsd routes to Spree's treasury wallet.
- * At checkout/transfer time, 100% of the exact NGN amount goes to the merchant/shop.
  */
 export function calculateFundingFee(
   netFundingUsd: number,
@@ -149,6 +182,11 @@ export interface CheckoutQuoteResponse {
   fiatAmount: number;
   ngnAmount: number;
   usdEquivalent: number;
+  feeBps: number;
+  feeNgn: number;
+  feeUsd: number;
+  totalNgnWithFee: number;
+  totalUsdWithFee: number;
   ngnPerUsdRate: number;
   fxRateToUsd: number;
   traditionalCardEstimatedUsd: number;

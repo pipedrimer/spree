@@ -180,6 +180,7 @@ describe('Spree Nigeria: Generated Solana Wallet & Nomba Bank Transfer Engine', 
     expect(lookupRes.json().accountName).toContain('PAYSTACK');
 
     // 5) Send exact ₦80,000 ($50 USD) NIP transfer via Nomba to Paystack checkout
+    //    1% transaction fee ($0.50) is added ON TOP -> total debit $50.50, merchant receives exact ₦80,000
     const payRes = await app.inject({
       method: 'POST',
       url: '/api/transfers/send',
@@ -196,9 +197,14 @@ describe('Spree Nigeria: Generated Solana Wallet & Nomba Bank Transfer Engine', 
     expect(payRes.statusCode).toBe(200);
     const payData = payRes.json();
     expect(payData.transfer.status).toBe('TRANSFER_SUCCESS');
+    expect(payData.transfer.ngnAmount).toBe(80_000);
+    expect(payData.transfer.usdAmount).toBe(50.5);
+    expect(payData.quote.feeUsd).toBe(0.5);
+    expect(payData.quote.totalUsdWithFee).toBe(50.5);
     expect(payData.transfer.senderName).toBe('Chidi Okafor');
-    expect(payData.account.availableBalanceUsd).toBe(50);
+    expect(payData.account.availableBalanceUsd).toBe(49.5);
     expect(payData.account.reservedBalanceUsd).toBe(0);
+    expect(payData.account.totalPlatformFeesPaidUsd).toBe(1.5);
 
     // 6) CoinGecko "Then vs Now" receipt insight works on settled transfer
     const receiptRes = await app.inject({
@@ -206,7 +212,7 @@ describe('Spree Nigeria: Generated Solana Wallet & Nomba Bank Transfer Engine', 
       url: `/api/market/receipt-then-vs-now/${payData.transfer.id}`,
     });
     expect(receiptRes.statusCode).toBe(200);
-    expect(receiptRes.json().solAtPurchase).toBe(0.25);
+    expect(receiptRes.json().solAtPurchase).toBe(0.2525);
   });
 
   it('handles failed Nomba NIP transfers (0000000202) and async payout_refund webhooks without losing crypto', async () => {
@@ -249,7 +255,7 @@ describe('Spree Nigeria: Generated Solana Wallet & Nomba Bank Transfer Engine', 
     expect(failedRes.json().account.availableBalanceUsd).toBe(100);
     expect(failedRes.json().account.reservedBalanceUsd).toBe(0);
 
-    // 2) Async PENDING_BILLING -> keeps $25 reserved -> Nomba payout_refund webhook restores $100
+    // 2) Async PENDING_BILLING -> keeps $25.25 ($25 + 1% fee) reserved -> Nomba payout_refund webhook restores full $100
     const pendingRes = await app.inject({
       method: 'POST',
       url: '/api/transfers/send',
@@ -264,8 +270,9 @@ describe('Spree Nigeria: Generated Solana Wallet & Nomba Bank Transfer Engine', 
       },
     });
     expect(pendingRes.json().transfer.status).toBe('TRANSFER_PENDING');
-    expect(pendingRes.json().account.availableBalanceUsd).toBe(75);
-    expect(pendingRes.json().account.reservedBalanceUsd).toBe(25);
+    expect(pendingRes.json().transfer.ngnAmount).toBe(40_000);
+    expect(pendingRes.json().account.availableBalanceUsd).toBe(74.75);
+    expect(pendingRes.json().account.reservedBalanceUsd).toBe(25.25);
 
     const txRef = pendingRes.json().transfer.nombaTxRef as string;
     const webhookRes = await app.inject({
@@ -305,8 +312,9 @@ describe('Spree Nigeria: Generated Solana Wallet & Nomba Bank Transfer Engine', 
       },
     });
     const orderId = pajPending.json().transfer.nombaOrderId as string;
-    expect(pajPending.json().account.availableBalanceUsd).toBe(90);
-    expect(pajPending.json().account.reservedBalanceUsd).toBe(10);
+    expect(pajPending.json().transfer.ngnAmount).toBe(16_000);
+    expect(pajPending.json().account.availableBalanceUsd).toBe(89.9);
+    expect(pajPending.json().account.reservedBalanceUsd).toBe(10.1);
 
     const pajComplete = await app.inject({
       method: 'POST',
@@ -315,8 +323,9 @@ describe('Spree Nigeria: Generated Solana Wallet & Nomba Bank Transfer Engine', 
     });
     expect(pajComplete.statusCode).toBe(200);
     expect(pajComplete.json().transfer.status).toBe('TRANSFER_SUCCESS');
-    expect(pajComplete.json().account.availableBalanceUsd).toBe(90);
+    expect(pajComplete.json().account.availableBalanceUsd).toBe(89.9);
     expect(pajComplete.json().account.reservedBalanceUsd).toBe(0);
+    expect(pajComplete.json().account.totalPlatformFeesPaidUsd).toBe(1.1);
   });
 
   it('rejects transfers below ₦500 minimum and transfers exceeding user dashboard balance', async () => {

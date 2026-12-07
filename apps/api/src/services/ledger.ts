@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import {
   BankTransferRecord,
   calculateFundingFee,
+  calculateTransactionFee,
   FundingRecord,
   FundingStatus,
   MIN_TRANSFER_NGN,
@@ -363,6 +364,7 @@ export class LedgerService {
     accountNumber: string;
     ngnAmount: number;
     usdAmount: number;
+    feeUsd?: number;
     ngnPerUsdRate: number;
     solPriceAtCheckout: number;
     narration?: string;
@@ -388,18 +390,27 @@ export class LedgerService {
       throw new Error('User account not found. Sign up with your name and email first.');
     }
 
-    const cleanUsd = roundUsd(input.usdAmount);
+    const merchantUsd = roundUsd(input.usdAmount);
     const cleanNgn = roundUsd(input.ngnAmount);
     if (cleanNgn < MIN_TRANSFER_NGN) {
       throw new Error(`Minimum transaction amount is ₦${MIN_TRANSFER_NGN.toLocaleString()}.`);
     }
-    if (cleanUsd <= 0) {
+    if (merchantUsd <= 0) {
       throw new Error('Transfer amount must be greater than zero.');
     }
+    // 1% transaction fee added ON TOP of the user's debit; merchant always receives exact cleanNgn
+    const feeUsd =
+      input.feeUsd !== undefined
+        ? roundUsd(Math.max(0, input.feeUsd))
+        : calculateTransactionFee(merchantUsd, this.config.platformFeeBps).feeAmount;
+    const cleanUsd = roundUsd(merchantUsd + feeUsd);
+    const feeNgn = calculateTransactionFee(cleanNgn, this.config.platformFeeBps).feeAmount;
+    const totalNgnNeeded = roundUsd(cleanNgn + feeNgn);
+
     if (account.availableBalanceUsd < cleanUsd) {
       const availableNgn = Math.floor(account.availableBalanceUsd * input.ngnPerUsdRate);
       throw new Error(
-        `Amount exceeds your Spree balance (₦${availableNgn.toLocaleString()} available, ₦${cleanNgn.toLocaleString()} requested).`
+        `Amount + 1% fee exceeds your Spree balance (₦${availableNgn.toLocaleString()} available, ₦${totalNgnNeeded.toLocaleString()} needed).`
       );
     }
 
@@ -476,7 +487,7 @@ export class LedgerService {
         amountUsd: -cleanUsd,
         balanceBucket: 'AVAILABLE',
         refId: id,
-        note: `Reserved $${cleanUsd.toFixed(2)} for ₦${cleanNgn.toLocaleString()} transfer to ${lookup.accountName}`,
+        note: `Reserved $${cleanUsd.toFixed(2)} ($${merchantUsd.toFixed(2)} + $${feeUsd.toFixed(2)} 1% fee) for exact ₦${cleanNgn.toLocaleString()} transfer to ${lookup.accountName}`,
       });
     });
 
@@ -499,10 +510,11 @@ export class LedgerService {
         await tx.run(
           `UPDATE users
            SET reserved_balance_usd = ROUND(
-             CASE WHEN reserved_balance_usd > ? THEN reserved_balance_usd - ? ELSE 0 END, 2
-           )
+                 CASE WHEN reserved_balance_usd > ? THEN reserved_balance_usd - ? ELSE 0 END, 2
+               ),
+               total_fees_paid_usd = ROUND(total_fees_paid_usd + ?, 2)
            WHERE id = ?`,
-          [cleanUsd, cleanUsd, account.userId]
+          [cleanUsd, cleanUsd, feeUsd, account.userId]
         );
 
         await tx.run(
@@ -515,11 +527,22 @@ export class LedgerService {
         await this.addLedgerEntry(tx, {
           userId: account.userId,
           entryType: 'NOMBA_NIP_SETTLED',
-          amountUsd: -cleanUsd,
+          amountUsd: -merchantUsd,
           balanceBucket: 'RESERVED',
           refId: id,
-          note: `Settled ₦${cleanNgn.toLocaleString()} to ${lookup.bankName} ${lookup.accountNumber} (${nombaTxRef})`,
+          note: `Settled exact ₦${cleanNgn.toLocaleString()} to ${lookup.bankName} ${lookup.accountNumber} (${nombaTxRef})`,
         });
+
+        if (feeUsd > 0) {
+          await this.addLedgerEntry(tx, {
+            userId: account.userId,
+            entryType: 'PLATFORM_FEE_COLLECTED',
+            amountUsd: feeUsd,
+            balanceBucket: 'PLATFORM_TREASURY',
+            refId: id,
+            note: `Spree 1% transaction fee ($${feeUsd.toFixed(2)}) collected on checkout`,
+          });
+        }
       });
     } else if (payout.status === 'TRANSFER_PENDING') {
       await this.db.run(
@@ -610,14 +633,19 @@ export class LedgerService {
     const rowNgn = roundUsd(Number(row.ngn_amount));
 
     if (input.eventType === 'payout_success') {
+      const rate = Number(row.ngn_per_usd_rate) || 1;
+      const estimatedMerchantUsd = roundUsd(rowNgn / rate);
+      const webhookFeeUsd = roundUsd(Math.max(0, rowUsd - estimatedMerchantUsd));
+
       await this.db.transaction(async (tx) => {
         await tx.run(
           `UPDATE users
            SET reserved_balance_usd = ROUND(
-             CASE WHEN reserved_balance_usd > ? THEN reserved_balance_usd - ? ELSE 0 END, 2
-           )
+                 CASE WHEN reserved_balance_usd > ? THEN reserved_balance_usd - ? ELSE 0 END, 2
+               ),
+               total_fees_paid_usd = ROUND(total_fees_paid_usd + ?, 2)
            WHERE id = ?`,
-          [rowUsd, rowUsd, row.user_id]
+          [rowUsd, rowUsd, webhookFeeUsd, row.user_id]
         );
 
         await tx.run(
@@ -630,11 +658,22 @@ export class LedgerService {
         await this.addLedgerEntry(tx, {
           userId: row.user_id,
           entryType: 'NOMBA_WEBHOOK_PAYOUT_SUCCESS',
-          amountUsd: -rowUsd,
+          amountUsd: -roundUsd(rowUsd - webhookFeeUsd),
           balanceBucket: 'RESERVED',
           refId: row.id,
-          note: `Webhook confirmed ₦${rowNgn.toLocaleString()} settled to ${row.account_name}`,
+          note: `Webhook confirmed exact ₦${rowNgn.toLocaleString()} settled to ${row.account_name}`,
         });
+
+        if (webhookFeeUsd > 0) {
+          await this.addLedgerEntry(tx, {
+            userId: row.user_id,
+            entryType: 'PLATFORM_FEE_COLLECTED',
+            amountUsd: webhookFeeUsd,
+            balanceBucket: 'PLATFORM_TREASURY',
+            refId: row.id,
+            note: `Spree 1% transaction fee ($${webhookFeeUsd.toFixed(2)}) collected on checkout`,
+          });
+        }
       });
     } else {
       const reason =

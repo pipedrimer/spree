@@ -1028,11 +1028,19 @@ export default function App() {
   const feePreview = calculateFundingFee(Number(fundUsdAmount) || 0, 100, 0.1);
   const availableNgn = Math.round((account?.availableBalanceUsd ?? 0) * ngnPerUsdRate);
   const checkoutBelowMin = detected !== null && detected.ngnAmount < MIN_TRANSFER_NGN;
+  const checkoutFeeNgn = detected
+    ? Math.round(liveQuote?.feeNgn ?? Math.max(1, detected.ngnAmount * 0.01))
+    : 0;
+  const checkoutTotalNgn = detected
+    ? Math.round(liveQuote?.totalNgnWithFee ?? detected.ngnAmount + checkoutFeeNgn)
+    : 0;
+  const checkoutRequiredUsd =
+    liveQuote !== null ? liveQuote.totalUsdWithFee : null;
   const checkoutExceedsBalance =
     detected !== null &&
     account !== null &&
-    ((liveQuote !== null && liveQuote.usdEquivalent > account.availableBalanceUsd) ||
-      detected.ngnAmount > availableNgn);
+    ((checkoutRequiredUsd !== null && checkoutRequiredUsd > account.availableBalanceUsd) ||
+      checkoutTotalNgn > availableNgn);
   const checkoutGuardError = checkoutBelowMin
     ? `Min ₦${MIN_TRANSFER_NGN.toLocaleString()}`
     : checkoutExceedsBalance
@@ -1341,6 +1349,11 @@ export default function App() {
 
                       <div className="font-display text-2xl font-bold tabular-nums">
                         ₦{detected.ngnAmount.toLocaleString()}
+                      </div>
+
+                      <div className="text-[10.5px] font-mono-code text-zinc-400">
+                        + 1% fee (₦{checkoutFeeNgn.toLocaleString()}) · Total ₦
+                        {checkoutTotalNgn.toLocaleString()}
                       </div>
 
                       {verifiedStore && (
