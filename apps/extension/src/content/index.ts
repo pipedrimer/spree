@@ -265,7 +265,8 @@ function mountSpreeTransferOverlay(initial: DetectedNigerianTransfer) {
   let active = initial;
 
   const styles = `
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700&family=Space+Grotesk:wght@600;700&display=swap');
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-font-smoothing: antialiased; }
 
     /* Floating Pill Wrapper + 3D Money Spray Stage (No Money Gun Icon — Pure 3D Bills) */
     .pill-wrap {
@@ -387,36 +388,65 @@ function mountSpreeTransferOverlay(initial: DetectedNigerianTransfer) {
       .bill, .burst-bill { animation: none !important; opacity: 0 !important; }
     }
 
-    /* Branded Floating Pill */
+    /* Branded Floating Pill — Editorial Typographic Lockup */
     .pill {
       position: relative;
       z-index: 3;
-      display: flex; align-items: center; gap: 9px;
-      background: #09090B; color: #FFFFFF;
+      display: flex; align-items: center; gap: 11px;
+      background: linear-gradient(180deg, #17171D 0%, #09090B 100%);
+      color: #FFFFFF;
       border: 2px solid #B8FF57;
-      padding: 8px 10px 8px 10px; border-radius: 999px; cursor: pointer;
-      box-shadow: 0 4px 0 #09090B, 0 18px 38px rgba(0,0,0,0.45);
-      font-size: 13px; font-weight: 700; letter-spacing: -0.01em;
+      padding: 8px 9px 8px 10px; border-radius: 999px; cursor: pointer;
+      box-shadow: 0 5px 0 #09090B, 0 18px 40px rgba(0,0,0,0.48), inset 0 1px 0 rgba(255,255,255,0.08);
+      font-family: "Plus Jakarta Sans", Inter, system-ui, sans-serif;
+      text-align: left;
       transition: transform 0.16s ease, box-shadow 0.16s ease;
     }
     .pill:hover {
       transform: translateY(-2px);
-      box-shadow: 0 6px 0 #09090B, 0 22px 46px rgba(0,0,0,0.52), 0 0 20px rgba(184,255,87,0.25);
+      box-shadow: 0 7px 0 #09090B, 0 24px 48px rgba(0,0,0,0.55), 0 0 24px rgba(184,255,87,0.26);
+    }
+    .pill:hover .pill-arrow svg {
+      transform: translateX(2px);
     }
     .pill:hover ~ .money-stage .bill {
-      filter: drop-shadow(0 8px 12px rgba(184,255,87,0.22));
+      filter: drop-shadow(0 8px 12px rgba(184,255,87,0.24));
     }
-    .pill-amt { color: #B8FF57; font-variant-numeric: tabular-nums; font-weight: 800; }
-    .pill-brand-chip {
+    .pill-copy {
+      display: flex; flex-direction: column; gap: 1px; padding-right: 4px;
+    }
+    .pill-eyebrow {
+      font-size: 9px; font-weight: 700; letter-spacing: 0.11em;
+      text-transform: uppercase; color: #A1A1AA; line-height: 1.1;
+    }
+    .pill-amount-row {
+      display: inline-flex; align-items: baseline; gap: 2px; line-height: 1;
+      font-family: "Space Grotesk", "Plus Jakarta Sans", system-ui, sans-serif;
+    }
+    .pill-curr {
+      font-size: 13px; font-weight: 700; color: #B8FF57;
+      transform: translateY(-1px);
+    }
+    .pill-num {
+      font-size: 19px; font-weight: 700; letter-spacing: -0.04em;
+      color: #FFFFFF; font-variant-numeric: tabular-nums;
+    }
+    .pill-arrow {
+      width: 32px; height: 32px; border-radius: 999px;
       background: #B8FF57; color: #09090B;
-      font-size: 11px; font-weight: 800; letter-spacing: -0.02em;
-      padding: 4px 9px; border-radius: 999px;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+      box-shadow: inset 0 -1px 0 rgba(9,9,11,0.18);
+    }
+    .pill-arrow svg {
+      transition: transform 0.16s ease;
     }
 
     /* Compact Branded Checkout Modal */
     .drawer-wrap {
       position: relative;
       overflow: visible;
+      font-family: "Plus Jakarta Sans", Inter, system-ui, sans-serif;
     }
     .drawer {
       position: relative;
@@ -424,23 +454,25 @@ function mountSpreeTransferOverlay(initial: DetectedNigerianTransfer) {
       width: 344px; max-width: calc(100vw - 24px);
       background: #09090B; color: #FAFAFA; border-radius: 24px;
       border: 2px solid #09090B;
-      box-shadow: 0 8px 0 #09090B, 0 28px 64px rgba(0,0,0,0.55);
+      box-shadow: 0 8px 0 #09090B, 0 28px 64px rgba(0,0,0,0.58);
       overflow: hidden;
     }
     .header {
       position: relative;
       background: #B8FF57;
       color: #09090B;
-      padding: 13px 16px;
+      padding: 12px 16px;
       border-bottom: 2px solid #09090B;
       display: flex; justify-content: space-between; align-items: center;
     }
     .brand {
-      font-size: 15px; font-weight: 800; letter-spacing: -0.03em;
+      font-family: "Space Grotesk", "Plus Jakarta Sans", system-ui, sans-serif;
+      font-size: 16px; font-weight: 700; letter-spacing: -0.03em;
       display: flex; align-items: center; gap: 8px; color: #09090B;
     }
     .tag {
-      font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em;
+      font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+      font-size: 9.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em;
       color: #09090B; border: 1.5px solid #09090B; padding: 2px 7px; border-radius: 999px;
     }
     .close {
@@ -450,16 +482,87 @@ function mountSpreeTransferOverlay(initial: DetectedNigerianTransfer) {
       transition: transform 0.14s ease;
     }
     .close:hover { transform: scale(1.08); }
-    .body { padding: 15px 16px 16px; display: flex; flex-direction: column; gap: 11px; font-size: 13px; }
-    .card { background: #141418; border: 1px solid rgba(255,255,255,0.08); border-radius: 16px; padding: 12px 14px; }
-    .row { display: flex; justify-content: space-between; align-items: center; margin-top: 7px; gap: 10px; }
-    .row:first-child { margin-top: 0; }
+    .body { padding: 16px; display: flex; flex-direction: column; gap: 11px; font-size: 13px; }
+
+    /* Hero Amount Centerpiece Card */
+    .hero-card {
+      position: relative;
+      background:
+        radial-gradient(120% 95% at 95% 0%, rgba(184,255,87,0.14) 0%, rgba(184,255,87,0) 60%),
+        linear-gradient(180deg, #16161C 0%, #111115 100%);
+      border: 1px solid rgba(255,255,255,0.09);
+      border-radius: 18px;
+      padding: 16px 16px 15px;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .merchant-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      max-width: 100%;
+    }
+    .merchant-dot {
+      width: 7px; height: 7px; border-radius: 999px;
+      background: #B8FF57; box-shadow: 0 0 8px rgba(184,255,87,0.7);
+      flex-shrink: 0;
+    }
+    .merchant-name {
+      font-size: 12px; font-weight: 600; color: #D4D4D8;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      letter-spacing: -0.01em;
+    }
+    .amount-block {
+      display: flex; flex-direction: column; gap: 3px;
+    }
+    .amount-label {
+      font-size: 9.5px; font-weight: 700; letter-spacing: 0.1em;
+      text-transform: uppercase; color: #71717A;
+    }
+    .hero-amount {
+      display: inline-flex; align-items: baseline; gap: 3px;
+      font-family: "Space Grotesk", "Plus Jakarta Sans", system-ui, sans-serif;
+      line-height: 0.98;
+    }
+    .hero-curr {
+      font-size: 22px; font-weight: 700; color: #B8FF57;
+      transform: translateY(-2px);
+    }
+    .hero-num {
+      font-size: 38px; font-weight: 700; letter-spacing: -0.045em;
+      color: #FFFFFF; font-variant-numeric: tabular-nums;
+    }
+    .hero-dec {
+      font-size: 17px; font-weight: 600; letter-spacing: -0.02em;
+      color: #52525B; font-variant-numeric: tabular-nums;
+    }
+
+    /* Clean Balance Pill Strip */
+    .balance-strip {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      background: #141418; border: 1px solid rgba(255,255,255,0.07);
+      border-radius: 14px; padding: 10px 14px;
+    }
+    .balance-label {
+      font-size: 11.5px; font-weight: 600; color: #A1A1AA;
+    }
+    .balance-val {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-family: "Space Grotesk", "Plus Jakarta Sans", system-ui, sans-serif;
+      font-size: 15px; font-weight: 700; letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+    }
+    .balance-val.ok { color: #B8FF57; }
+    .balance-val.low { color: #FCA5A5; }
+    .balance-dot {
+      width: 6px; height: 6px; border-radius: 999px;
+    }
+    .balance-dot.ok { background: #34D399; }
+    .balance-dot.low { background: #F87171; }
+
     .muted { color: #A1A1AA; font-size: 12px; }
-    .strong { font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; color: #FFFFFF; }
-    .lime { color: #B8FF57; font-weight: 700; font-variant-numeric: tabular-nums; }
     .btn {
-      width: 100%; border: 2px solid #09090B; border-radius: 14px; padding: 13px 16px;
-      font-size: 13px; font-weight: 800; letter-spacing: -0.01em; cursor: pointer;
+      width: 100%; border: 2px solid #09090B; border-radius: 15px; padding: 13px 16px;
+      font-family: "Space Grotesk", "Plus Jakarta Sans", system-ui, sans-serif;
+      font-size: 15px; font-weight: 700; letter-spacing: -0.02em; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
       transition: background 0.15s ease, transform 0.1s ease;
     }
     .btn-primary { background: #B8FF57; color: #09090B; }
@@ -470,7 +573,7 @@ function mountSpreeTransferOverlay(initial: DetectedNigerianTransfer) {
     .status-ok { background: rgba(16,185,129,0.12); color: #A7F3D0; border: 1px solid rgba(16,185,129,0.28); }
     .status-err { background: rgba(239,68,68,0.12); color: #FECACA; border: 1px solid rgba(239,68,68,0.28); }
     .status-warn { background: rgba(184,255,87,0.1); color: #E4FFA8; border: 1px solid rgba(184,255,87,0.25); }
-    .attr { font-size: 11px; color: #71717A; text-align: center; padding-top: 2px; }
+    .attr { font-size: 10.5px; color: #71717A; text-align: center; padding-top: 2px; }
     .attr a { color: #A1A1AA; text-decoration: none; font-weight: 600; }
     .attr a:hover { color: #B8FF57; }
   `;
@@ -502,14 +605,31 @@ function mountSpreeTransferOverlay(initial: DetectedNigerianTransfer) {
     }, 1750);
   }
 
+  function formatNairaParts(amount: number): { whole: string; dec: string } {
+    const fixed = amount.toFixed(2);
+    const [w, d] = fixed.split('.');
+    return { whole: Number(w).toLocaleString(), dec: d === '00' ? '' : `.${d}` };
+  }
+
   function renderPill() {
+    const parts = formatNairaParts(active.ngnAmount);
     shadow.innerHTML = `
       <style>${styles}</style>
       <div class="pill-wrap">
         <button class="pill" id="open-spree">
           ${SPREE_SVG_MARK}
-          <span>Pay <span class="pill-amt">₦${active.ngnAmount.toLocaleString()}</span></span>
-          <span class="pill-brand-chip">spree</span>
+          <span class="pill-copy">
+            <span class="pill-eyebrow">Pay with Spree</span>
+            <span class="pill-amount-row">
+              <span class="pill-curr">₦</span>
+              <span class="pill-num">${parts.whole}${parts.dec}</span>
+            </span>
+          </span>
+          <span class="pill-arrow" aria-hidden="true">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>
+            </svg>
+          </span>
         </button>
         <div class="money-stage" aria-hidden="true">
           ${buildContinuousMoneySprayHtml(false)}
@@ -591,11 +711,23 @@ function mountSpreeTransferOverlay(initial: DetectedNigerianTransfer) {
         }),
       ]);
 
+      const parts = formatNairaParts(active.ngnAmount);
+
       if (!settings.userId) {
         body.innerHTML = `
-          <div class="card">
-            <div class="row"><span class="muted">Merchant</span><span class="strong">${lookup.accountName}</span></div>
-            <div class="row"><span class="muted">Total</span><span class="strong">₦${active.ngnAmount.toLocaleString()}</span></div>
+          <div class="hero-card">
+            <div class="merchant-pill">
+              <span class="merchant-dot"></span>
+              <span class="merchant-name">${lookup.accountName}</span>
+            </div>
+            <div class="amount-block">
+              <span class="amount-label">Checkout Total</span>
+              <div class="hero-amount">
+                <span class="hero-curr">₦</span>
+                <span class="hero-num">${parts.whole}</span>
+                <span class="hero-dec">${parts.dec || '.00'}</span>
+              </div>
+            </div>
           </div>
           <div class="status status-warn">
             Open <strong>Spree</strong> in Chrome to sign up &amp; pay.
@@ -617,15 +749,37 @@ function mountSpreeTransferOverlay(initial: DetectedNigerianTransfer) {
       const hasBalance = accData.account.availableBalanceUsd >= quote.usdEquivalent;
 
       body.innerHTML = `
-        <div class="card">
-          <div class="row"><span class="muted">Merchant</span><span class="strong">${lookup.accountName}</span></div>
-          <div class="row"><span class="muted">Total</span><span class="strong">₦${active.ngnAmount.toLocaleString()}</span></div>
-          <div class="row"><span class="muted">Balance</span><span class="lime">₦${availableNgn.toLocaleString()}</span></div>
+        <div class="hero-card">
+          <div class="merchant-pill">
+            <span class="merchant-dot"></span>
+            <span class="merchant-name">${lookup.accountName}</span>
+          </div>
+          <div class="amount-block">
+            <span class="amount-label">Checkout Total</span>
+            <div class="hero-amount">
+              <span class="hero-curr">₦</span>
+              <span class="hero-num">${parts.whole}</span>
+              <span class="hero-dec">${parts.dec || '.00'}</span>
+            </div>
+          </div>
+        </div>
+        <div class="balance-strip">
+          <span class="balance-label">Spree Balance</span>
+          <span class="balance-val ${hasBalance ? 'ok' : 'low'}">
+            <span class="balance-dot ${hasBalance ? 'ok' : 'low'}"></span>
+            ₦${availableNgn.toLocaleString()}
+          </span>
         </div>
         ${isBelowMin ? '<div class="status status-err">Min transaction is ₦500.</div>' : !hasBalance ? '<div class="status status-err">Balance too low.</div>' : ''}
         <div id="spree-feedback"></div>
         <button class="btn btn-primary" id="spree-send-transfer" ${isBelowMin || !hasBalance ? 'disabled' : ''}>
-          ${isBelowMin ? 'Min ₦500' : !hasBalance ? 'Balance Too Low' : `Pay ₦${active.ngnAmount.toLocaleString()}`}
+          ${
+            isBelowMin
+              ? 'Min ₦500'
+              : !hasBalance
+                ? 'Balance Too Low'
+                : `<span>Pay ₦${parts.whole}${parts.dec}</span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>`
+          }
         </button>
         <div class="attr">Data provided by <a href="https://www.coingecko.com/en/api" target="_blank">CoinGecko</a></div>
       `;
