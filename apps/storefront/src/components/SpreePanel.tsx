@@ -53,10 +53,8 @@ function SpreeMark({ size = 28 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" fill="none" aria-hidden="true">
       <rect width="64" height="64" rx="18" fill="#09090B" stroke="#B8FF57" strokeWidth="3" />
-      <path
-        d="M45 17H23c-3.3 0-6 2.7-6 6v5.5c0 3.3 2.7 6 6 6h18c1.1 0 2 .9 2 2v4c0 1.1-.9 2-2 2H19v7.5h22c3.3 0 6-2.7 6-6v-5.5c0-3.3-2.7-6-6-6H23c-1.1 0-2-.9-2-2v-4c0-1.1.9-2 2-2h22V17z"
-        fill="#B8FF57"
-      />
+      <path d="M16 26L38 14L48 26L26 38L16 26Z" fill="#B8FF57" />
+      <path d="M16 38L38 26L48 38L26 50L16 38Z" fill="#FFFFFF" />
     </svg>
   );
 }
@@ -180,11 +178,9 @@ function SolanaQrCard({ address }: { address: string }) {
         )}
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
           <div className="w-8 h-8 rounded-lg bg-[#09090B] border-2 border-white flex items-center justify-center shadow-md">
-            <svg width="16" height="16" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-              <path
-                d="M45 17H23c-3.3 0-6 2.7-6 6v5.5c0 3.3 2.7 6 6 6h18c1.1 0 2 .9 2 2v4c0 1.1-.9 2-2 2H19v7.5h22c3.3 0 6-2.7 6-6v-5.5c0-3.3-2.7-6-6-6H23c-1.1 0-2-.9-2-2v-4c0-1.1.9-2 2-2h22V17z"
-                fill="#B8FF57"
-              />
+            <svg width="18" height="18" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+              <path d="M16 26L38 14L48 26L26 38L16 26Z" fill="#B8FF57" />
+              <path d="M16 38L38 26L48 38L26 50L16 38Z" fill="#FFFFFF" />
             </svg>
           </div>
         </div>
@@ -219,11 +215,9 @@ function SpreeSignupIllustration() {
       <div className="px-4 pt-3.5 pb-1 flex items-center justify-between relative z-10">
         <div className="flex items-center gap-2">
           <div className="w-7 h-7 rounded-full bg-[#09090B] flex items-center justify-center">
-            <svg width="16" height="16" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-              <path
-                d="M45 17H23c-3.3 0-6 2.7-6 6v5.5c0 3.3 2.7 6 6 6h18c1.1 0 2 .9 2 2v4c0 1.1-.9 2-2 2H19v7.5h22c3.3 0 6-2.7 6-6v-5.5c0-3.3-2.7-6-6-6H23c-1.1 0-2-.9-2-2v-4c0-1.1.9-2 2-2h22V17z"
-                fill="#B8FF57"
-              />
+            <svg width="18" height="18" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+              <path d="M16 26L38 14L48 26L26 38L16 26Z" fill="#B8FF57" />
+              <path d="M16 38L38 26L48 38L26 50L16 38Z" fill="#FFFFFF" />
             </svg>
           </div>
           <SpreeWordmark dark size="md" />
