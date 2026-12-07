@@ -41,10 +41,9 @@ interface DetectedCheckout {
   merchantUrl?: string;
 }
 
-function SpreeMark({ size = 28 }: { size?: number }) {
+function SpreeMark({ size = 34 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 64 64" fill="none" aria-hidden="true">
-      <rect width="64" height="64" rx="18" fill="#09090B" stroke="#B8FF57" strokeWidth="3" />
+    <svg width={size} height={size} viewBox="12 10 40 44" fill="none" aria-hidden="true">
       <path d="M16 26L38 14L48 26L26 38L16 26Z" fill="#B8FF57" />
       <path d="M16 38L38 26L48 38L26 50L16 38Z" fill="#FFFFFF" />
     </svg>
@@ -170,7 +169,7 @@ function SolanaQrCard({ address }: { address: string }) {
         )}
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
           <div className="w-8 h-8 rounded-lg bg-[#09090B] border-2 border-white flex items-center justify-center shadow-md">
-            <svg width="18" height="18" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+            <svg width="20" height="20" viewBox="12 10 40 44" fill="none" aria-hidden="true">
               <path d="M16 26L38 14L48 26L26 38L16 26Z" fill="#B8FF57" />
               <path d="M16 38L38 26L48 38L26 50L16 38Z" fill="#FFFFFF" />
             </svg>
@@ -207,7 +206,7 @@ function SpreeSignupIllustration() {
       <div className="px-4 pt-3.5 pb-1 flex items-center justify-between relative z-10">
         <div className="flex items-center gap-2">
           <div className="w-7 h-7 rounded-full bg-[#09090B] flex items-center justify-center">
-            <svg width="18" height="18" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+            <svg width="20" height="20" viewBox="12 10 40 44" fill="none" aria-hidden="true">
               <path d="M16 26L38 14L48 26L26 38L16 26Z" fill="#B8FF57" />
               <path d="M16 38L38 26L48 38L26 50L16 38Z" fill="#FFFFFF" />
             </svg>
@@ -736,7 +735,7 @@ export default function App() {
         <>
           <header className="flex items-center justify-between mb-3.5">
             <div className="flex items-center gap-2">
-              <SpreeMark size={28} />
+              <SpreeMark size={34} />
               <SpreeWordmark size="lg" />
             </div>
             <div className="flex items-center gap-1.5">

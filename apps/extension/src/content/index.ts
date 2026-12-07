@@ -59,7 +59,7 @@ const KNOWN_NIGERIAN_BANKS: Array<{ label: string; patterns: RegExp[] }> = [
   { label: 'Nomba MFB', patterns: [/\bnomba\b/i] },
 ];
 
-const SPREE_SVG_MARK = `<svg width="24" height="24" viewBox="0 0 64 64" fill="none"><rect width="64" height="64" rx="18" fill="#141418" stroke="rgba(184,255,87,0.45)" stroke-width="3"/><path d="M16 26L38 14L48 26L26 38L16 26Z" fill="#B8FF57"/><path d="M16 38L38 26L48 38L26 50L16 38Z" fill="#FFFFFF"/></svg>`;
+const SPREE_SVG_MARK = `<svg width="28" height="30" viewBox="12 10 40 44" fill="none"><path d="M16 26L38 14L48 26L26 38L16 26Z" fill="#B8FF57"/><path d="M16 38L38 26L48 38L26 50L16 38Z" fill="#FFFFFF"/></svg>`;
 
 function extractNgnAmount(text: string): number | null {
   const patterns = [
@@ -248,10 +248,10 @@ const BILL_WHITE_SVG = `<svg width="36" height="20" viewBox="0 0 38 21" fill="no
   <circle cx="30.8" cy="10.5" r="1.3" fill="#09090B"/>
 </svg>`;
 
-const SPREE_BLACK_CIRCLE_MARK = `<svg width="24" height="24" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+const SPREE_BLACK_CIRCLE_MARK = `<svg width="26" height="26" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
   <circle cx="32" cy="32" r="32" fill="#09090B"/>
-  <path d="M16 26L38 14L48 26L26 38L16 26Z" fill="#B8FF57"/>
-  <path d="M16 38L38 26L48 38L26 50L16 38Z" fill="#FFFFFF"/>
+  <path d="M12 25L39 10L52 25L25 40L12 25Z" fill="#B8FF57"/>
+  <path d="M12 39L39 24L52 39L25 54L12 39Z" fill="#FFFFFF"/>
 </svg>`;
 
 function buildContinuousMoneySprayHtml(compact = false): string {
