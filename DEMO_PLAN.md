@@ -3,7 +3,7 @@
 > **Target Event:** CoinGecko × Superteam Long Tail Hackathon (Consumer Track)  
 > **Deadline:** December 15, 2026  
 > **Core Thesis (Key Pitch Line):** *"We don't have to wait for TradFi to integrate crypto before we can use crypto to shop on their platforms."*  
-> **Core Tagline:** *Shop your favorite Nigerian platforms with crypto — any checkout, instant Naira, zero wallet popups.*
+> **Core Tagline:** *Shop your favorite Nigerian platforms with crypto — any online checkout, instant crypto payment, zero wallet popups.*
 
 ---
 

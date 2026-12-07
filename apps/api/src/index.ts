@@ -13,7 +13,7 @@ async function main() {
   watcher.start(12_000);
 
   console.log(
-    `[spree-api] listening on http://localhost:${config.port} | db=${db.dialect} | auth=${neonAuth.enabled ? 'neon-better-auth' : 'local-dev'} | nomba=${nomba.providerName} | solana=${config.solanaNetwork} | coingecko=${config.coingeckoApiKey ? config.coingeckoPlan : 'public-demo'}`
+    `[spree-api] listening on ${config.host}:${config.port} | db=${db.dialect} | auth=${neonAuth.enabled ? 'neon-better-auth' : 'local-dev'} | nomba=${nomba.providerName} | solana=${config.solanaNetwork} | coingecko=${config.coingeckoApiKey ? config.coingeckoPlan : 'public-demo'}`
   );
 }
 

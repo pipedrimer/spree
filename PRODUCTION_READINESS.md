@@ -29,13 +29,8 @@ These core pillars are **not mocks** — they are already wired to live producti
 1. ~~**Real User Authentication (CRITICAL SECURITY BLOCKER)**~~ — **DONE!**
    - Wired **Neon Better Auth** Passwordless 6-Digit Email OTP (`POST /api/auth/otp/send` → `POST /api/auth/otp/verify`) with real **Ed25519 JWKS cryptographic JWT verification** (`jose`), automatic token refresh, and strict per-user account ownership enforcement (`401`/`403`) across API, Chrome extension, checkout overlay, and web app.
 
-2. **Cloud Hosting on HTTPS (Required for Chrome Extension Beyond Localhost)**
-   - **Current state:** API runs on `http://localhost:4000`, storefront runs on `http://localhost:5173`.
-   - **Required fix:**
-     - Deploy `apps/api` via Docker (`apps/api/Dockerfile`) to **Render**, **Railway**, or **Fly.io** (`https://api.getspree.app`).
-     - Deploy `apps/storefront` + `/privacy.html` to **Netlify** (`netlify.toml` already configured) or **Vercel**.
-     - Build production extension zip with `npm run pack:cws` pointed at the `https://` API URL.
-   - **Effort:** ~1–2 hours.
+2. ~~**Cloud Hosting on HTTPS (Required for Chrome Extension Beyond Localhost)**~~ — **DONE!**
+   - Live on **Railway** at `https://spree-api-production.up.railway.app` (24/7 Docker container with Neon Postgres + Neon Better Auth + CoinGecko Pro + PAJ Cash Production + Solana Mainnet watcher). All `localhost` origins removed from Neon Auth and Chrome extension manifest.
 
 3. ~~**Persistent Database Migration (SQLite → Managed Postgres)**~~ — **DONE!**
    - Migrated to **Neon Managed Postgres** (`round-rain-74828894`, `production` branch) with `pg.Pool`, exact `NUMERIC` precision, `FOR UPDATE` row locks, and full indexes. All existing Mainnet user wallets & PAJ operator session migrated cleanly.

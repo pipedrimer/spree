@@ -13,7 +13,16 @@ import type {
 } from '@spree/shared';
 
 export const DEFAULT_API_URL =
-  (import.meta.env.VITE_API_URL as string | undefined) || 'http://localhost:4000';
+  (import.meta.env.VITE_API_URL as string | undefined) ||
+  'https://spree-api-production.up.railway.app';
+
+function normalizeApiUrl(raw: unknown): string {
+  const s = typeof raw === 'string' ? raw.trim() : '';
+  if (!s || /^https?:\/\/(?:localhost|127\.0\.0\.1)/i.test(s)) {
+    return DEFAULT_API_URL;
+  }
+  return s.replace(/\/+$/, '');
+}
 
 export interface StoredSettings {
   apiUrl: string;
@@ -25,15 +34,21 @@ export interface StoredSettings {
 export async function getStoredSettings(): Promise<StoredSettings> {
   if (typeof chrome !== 'undefined' && chrome.storage?.local) {
     const res = await chrome.storage.local.get(['apiUrl', 'userId', 'authToken', 'authSession']);
+    const apiUrl = normalizeApiUrl(res.apiUrl);
+    if (res.apiUrl && res.apiUrl !== apiUrl) {
+      await chrome.storage.local.set({ apiUrl });
+    }
     return {
-      apiUrl: (res.apiUrl as string) || DEFAULT_API_URL,
+      apiUrl,
       userId: (res.userId as string) || '',
       authToken: (res.authToken as string) || '',
       authSession: (res.authSession as string) || '',
     };
   }
+  const apiUrl = normalizeApiUrl(localStorage.getItem('spree_api_url'));
+  localStorage.setItem('spree_api_url', apiUrl);
   return {
-    apiUrl: localStorage.getItem('spree_api_url') || DEFAULT_API_URL,
+    apiUrl,
     userId: localStorage.getItem('spree_user_id') || '',
     authToken: localStorage.getItem('spree_auth_token') || '',
     authSession: localStorage.getItem('spree_auth_session') || '',

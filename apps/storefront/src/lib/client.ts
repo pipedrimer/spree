@@ -15,7 +15,8 @@ import type {
 } from '@spree/shared';
 
 export const API_BASE =
-  (import.meta.env.VITE_API_URL as string | undefined) || 'http://localhost:4000';
+  (import.meta.env.VITE_API_URL as string | undefined) ||
+  'https://spree-api-production.up.railway.app';
 
 export interface LedgerEntryItem {
   id: string;

@@ -1,5 +1,14 @@
 const DEFAULT_API_URL =
-  (import.meta.env.VITE_API_URL as string | undefined) || 'http://localhost:4000';
+  (import.meta.env.VITE_API_URL as string | undefined) ||
+  'https://spree-api-production.up.railway.app';
+
+function normalizeApiUrl(raw: unknown): string {
+  const s = typeof raw === 'string' ? raw.trim() : '';
+  if (!s || /^https?:\/\/(?:localhost|127\.0\.0\.1)/i.test(s)) {
+    return DEFAULT_API_URL;
+  }
+  return s.replace(/\/+$/, '');
+}
 
 interface ApiBridgeMessage {
   type:
@@ -26,10 +35,14 @@ chrome.runtime.onMessage.addListener((message: ApiBridgeMessage, sender, sendRes
 
   if (message.type === 'SPREE_GET_SETTINGS') {
     chrome.storage.local.get(['apiUrl', 'userId', 'authToken', 'authSession']).then((res) => {
+      const apiUrl = normalizeApiUrl(res.apiUrl);
+      if (res.apiUrl && res.apiUrl !== apiUrl) {
+        void chrome.storage.local.set({ apiUrl });
+      }
       sendResponse({
         ok: true,
         data: {
-          apiUrl: (res.apiUrl as string) || DEFAULT_API_URL,
+          apiUrl,
           userId: (res.userId as string) || '',
           hasAuth: Boolean(res.authToken || res.authSession),
         },
@@ -39,7 +52,7 @@ chrome.runtime.onMessage.addListener((message: ApiBridgeMessage, sender, sendRes
   }
 
   if (message.type === 'SPREE_START_GOOGLE_LOGIN' && message.state) {
-    const apiUrl = message.apiUrl || DEFAULT_API_URL;
+    const apiUrl = normalizeApiUrl(message.apiUrl);
     const state = message.state;
     void chrome.tabs.create({
       url: `${apiUrl}/api/auth/google/start?state=${encodeURIComponent(state)}`,
@@ -90,7 +103,10 @@ chrome.runtime.onMessage.addListener((message: ApiBridgeMessage, sender, sendRes
     chrome.storage.local
       .get(['apiUrl', 'authToken', 'authSession'])
       .then(async (res) => {
-        const apiUrl = (res.apiUrl as string) || DEFAULT_API_URL;
+        const apiUrl = normalizeApiUrl(res.apiUrl);
+        if (res.apiUrl && res.apiUrl !== apiUrl) {
+          void chrome.storage.local.set({ apiUrl });
+        }
         const headers: Record<string, string> = { 'Content-Type': 'application/json' };
         if (res.authToken) headers.Authorization = `Bearer ${res.authToken as string}`;
         if (res.authSession) headers['X-Spree-Session'] = res.authSession as string;

@@ -759,7 +759,7 @@ export function SpreePanel({ target, onTransferOutcome }: SpreePanelProps) {
             <h1 className="font-display text-[17px] font-bold tracking-tight leading-snug text-white">
               Shop your favorite Nigerian platforms with crypto.
             </h1>
-            <p className="text-[11px] text-zinc-400">Any online checkout · Instant Naira</p>
+            <p className="text-[11px] text-zinc-400">Any online checkout · Instant Crypto payment</p>
           </div>
 
           {errorMsg && (
