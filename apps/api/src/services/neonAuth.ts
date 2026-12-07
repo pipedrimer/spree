@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 import { AppConfig } from '../config.js';
 
@@ -23,6 +24,7 @@ export interface NeonOtpVerifyResult {
  */
 export class NeonAuthService {
   private readonly jwks: ReturnType<typeof createRemoteJWKSet> | null;
+  private cachedJwkList: Array<{ kid?: string; [key: string]: unknown }> = [];
 
   constructor(private readonly config: AppConfig) {
     this.jwks =
@@ -182,5 +184,63 @@ export class NeonAuthService {
     }
 
     return null;
+  }
+
+  private async findJwkByKid(kid: string): Promise<{ kid?: string; [key: string]: unknown } | null> {
+    const hit = this.cachedJwkList.find((k) => k.kid === kid);
+    if (hit) return hit;
+
+    if (!this.config.neonAuthJwksUrl) return null;
+    const res = await fetch(this.config.neonAuthJwksUrl, {
+      signal: AbortSignal.timeout(8_000),
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as { keys?: Array<{ kid?: string; [key: string]: unknown }> };
+    this.cachedJwkList = Array.isArray(data.keys) ? data.keys : [];
+    return this.cachedJwkList.find((k) => k.kid === kid) ?? null;
+  }
+
+  async verifyWebhookSignature(
+    rawBody: string,
+    headers: Record<string, string | string[] | undefined>
+  ): Promise<boolean> {
+    const readHeader = (name: string): string => {
+      const val = headers[name] ?? headers[name.toLowerCase()];
+      return Array.isArray(val) ? (val[0] ?? '') : (val ?? '');
+    };
+
+    const signature = readHeader('neon-better-auth-signature').trim();
+    const kid = readHeader('neon-better-auth-signature-kid').trim();
+    const timestamp = readHeader('neon-better-auth-timestamp').trim();
+    if (!signature || !kid || !timestamp) return false;
+
+    const tsNum = Number.parseInt(timestamp, 10);
+    if (!Number.isFinite(tsNum) || Math.abs(Date.now() - tsNum) > 5 * 60_000) {
+      return false;
+    }
+
+    const parts = signature.split('.');
+    if (parts.length !== 3 || parts[1] !== '') return false;
+    const [headerB64, , signatureB64] = parts;
+
+    const jwk = await this.findJwkByKid(kid);
+    if (!jwk) return false;
+
+    const publicKey = crypto.createPublicKey({
+      key: jwk as crypto.JsonWebKey,
+      format: 'jwk',
+    });
+
+    const payloadB64 = Buffer.from(rawBody, 'utf8').toString('base64url');
+    const signaturePayload = `${timestamp}.${payloadB64}`;
+    const signaturePayloadB64 = Buffer.from(signaturePayload, 'utf8').toString('base64url');
+    const signingInput = `${headerB64}.${signaturePayloadB64}`;
+
+    return crypto.verify(
+      null,
+      Buffer.from(signingInput),
+      publicKey,
+      Buffer.from(signatureB64, 'base64url')
+    );
   }
 }

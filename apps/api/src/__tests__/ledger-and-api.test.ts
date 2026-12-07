@@ -519,5 +519,17 @@ describe('Spree Nigeria: Generated Solana Wallet & Nomba Bank Transfer Engine', 
     });
     expect(ok.statusCode).toBe(200);
     expect(ok.json().matchedWallets).toBe(1);
+
+    // 3) Unsigned Neon Auth email webhook -> 401
+    const badEmailHook = await ctx.app.inject({
+      method: 'POST',
+      url: '/api/webhooks/neon-auth',
+      payload: {
+        event_type: 'send.otp',
+        user: { email: 'helius@spree.ng' },
+        event_data: { otp_code: '123456' },
+      },
+    });
+    expect(badEmailHook.statusCode).toBe(401);
   });
 });

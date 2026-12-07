@@ -8,6 +8,7 @@ import { createNombaAdapter, LocalNombaSimulatorAdapter, NombaTransferAdapter } 
 import { PajCashAdapter } from './services/paj.js';
 import { LedgerService } from './services/ledger.js';
 import { NeonAuthService } from './services/neonAuth.js';
+import { BrandedEmailService } from './services/email.js';
 import { BackgroundWatcher } from './services/watcher.js';
 import { registerMarketRoutes } from './routes/market.js';
 import { registerAccountRoutes } from './routes/account.js';
@@ -48,6 +49,7 @@ export async function buildServer(overrides: BuildServerOverrides = {}) {
 
   const ledger = new LedgerService(db, config, payoutAdapter);
   const neonAuth = overrides.neonAuth ?? new NeonAuthService(config);
+  const email = new BrandedEmailService(config);
   const helius = new HeliusWebhookService(config);
   const watcher = new BackgroundWatcher(config, coingecko, ledger, paj);
 
@@ -144,6 +146,7 @@ export async function buildServer(overrides: BuildServerOverrides = {}) {
     service: 'spree-api',
     databaseEngine: db.dialect,
     authProvider: neonAuth.enabled ? 'neon-better-auth' : 'local-dev',
+    brandedEmail: email.enabled ? 'resend' : 'neon-default',
     market: 'Nigeria (NGN Bank Transfers via PAJ Cash / Nomba)',
     solanaNetwork: config.solanaNetwork,
     heliusWebhook: helius.status,
@@ -161,7 +164,7 @@ export async function buildServer(overrides: BuildServerOverrides = {}) {
   }));
 
   registerMarketRoutes(app, { coingecko, ledger, neonAuth });
-  registerAccountRoutes(app, { ledger, neonAuth, helius });
+  registerAccountRoutes(app, { ledger, neonAuth, helius, email });
   registerFundingRoutes(app, {
     config,
     coingecko,

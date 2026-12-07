@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { LedgerService } from '../services/ledger.js';
 import { HeliusWebhookService } from '../services/helius.js';
 import { NeonAuthService, VerifiedNeonUser } from '../services/neonAuth.js';
+import { BrandedEmailService } from '../services/email.js';
 
 export async function requireAuthenticatedUser(
   req: FastifyRequest,
@@ -40,8 +41,95 @@ export async function requireAuthenticatedUser(
 
 export function registerAccountRoutes(
   app: FastifyInstance,
-  deps: { ledger: LedgerService; neonAuth: NeonAuthService; helius?: HeliusWebhookService }
+  deps: {
+    ledger: LedgerService;
+    neonAuth: NeonAuthService;
+    helius?: HeliusWebhookService;
+    email?: BrandedEmailService;
+  }
 ) {
+  // Neon Better Auth Email Webhook (receives send.otp / send.magic_link with Ed25519 signature)
+  app.register(async (webhookApp) => {
+    webhookApp.addContentTypeParser(
+      'application/json',
+      { parseAs: 'string' },
+      (_req, body, done) => {
+        try {
+          const rawBody = typeof body === 'string' ? body : body.toString('utf8');
+          done(null, { rawBody, parsed: JSON.parse(rawBody) });
+        } catch (err) {
+          done(err as Error);
+        }
+      }
+    );
+
+    webhookApp.post('/api/webhooks/neon-auth', async (req, reply) => {
+      const envelope = req.body as {
+        rawBody?: string;
+        parsed?: {
+          event_type?: string;
+          user?: { email?: string; name?: string };
+          event_data?: { otp_code?: string; otp_type?: string; link_url?: string };
+        };
+      };
+
+      const rawBody = envelope?.rawBody ?? '';
+      if (!rawBody) {
+        return reply.code(400).send({ error: 'Empty webhook body' });
+      }
+
+      const valid = await deps.neonAuth
+        .verifyWebhookSignature(rawBody, req.headers)
+        .catch(() => false);
+      if (!valid) {
+        return reply.code(401).send({ error: 'Invalid Neon Auth webhook signature' });
+      }
+
+      const payload = envelope.parsed ?? {};
+      const recipientEmail = payload.user?.email?.trim();
+      const recipientName = payload.user?.name?.trim() || undefined;
+
+      if (!recipientEmail) {
+        return reply.code(400).send({ error: 'Missing recipient email' });
+      }
+
+      if (!deps.email?.enabled) {
+        return reply.code(503).send({ error: 'Branded email sender is not configured' });
+      }
+
+      try {
+        if (payload.event_type === 'send.otp' && payload.event_data?.otp_code) {
+          const sent = await deps.email.sendOtpEmail({
+            to: recipientEmail,
+            otpCode: payload.event_data.otp_code,
+            recipientName,
+            otpType: payload.event_data.otp_type,
+          });
+          console.log(`[spree-email] sent branded OTP to ${recipientEmail} (resend=${sent.id})`);
+          return reply.send({ success: true, id: sent.id });
+        }
+
+        if (payload.event_type === 'send.magic_link' && payload.event_data?.link_url) {
+          const sent = await deps.email.sendMagicLinkEmail({
+            to: recipientEmail,
+            linkUrl: payload.event_data.link_url,
+            recipientName,
+          });
+          console.log(
+            `[spree-email] sent branded magic link to ${recipientEmail} (resend=${sent.id})`
+          );
+          return reply.send({ success: true, id: sent.id });
+        }
+
+        return reply.send({ success: true, ignored: true });
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Email delivery failed';
+        console.error('[spree-email] send failed:', msg);
+        return reply.code(502).send({ error: msg });
+      }
+    });
+  });
+
   // Step 1: Send 6-digit passwordless verification code via Neon Better Auth
   app.post('/api/auth/otp/send', async (req, reply) => {
     const schema = z.object({

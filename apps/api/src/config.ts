@@ -29,6 +29,8 @@ export interface AppConfig {
   databaseUrl: string;
   neonAuthUrl: string;
   neonAuthJwksUrl: string;
+  resendApiKey: string;
+  resendFromEmail: string;
   sqlitePath: string;
   walletEncryptionSecret: string;
   coingeckoApiKey: string;
@@ -91,6 +93,9 @@ export function loadConfig(): AppConfig {
       (process.env.NEON_AUTH_URL?.trim()
         ? `${process.env.NEON_AUTH_URL.trim().replace(/\/+$/, '')}/.well-known/jwks.json`
         : ''),
+    resendApiKey: process.env.RESEND_API_KEY?.trim() ?? '',
+    resendFromEmail:
+      process.env.RESEND_FROM_EMAIL?.trim() || 'SPREE <onboarding@resend.dev>',
     sqlitePath: process.env.SQLITE_PATH ?? path.resolve(__dirname, '../data/spree.db'),
     walletEncryptionSecret:
       process.env.WALLET_ENCRYPTION_SECRET?.trim() || 'spree-dev-local-wallet-key-32bytes',
