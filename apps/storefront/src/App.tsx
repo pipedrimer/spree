@@ -144,11 +144,8 @@ export default function App() {
       <div className="bg-[#09090B] text-zinc-200 border-b border-white/[0.08]">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3 text-xs">
           <div className="flex items-center gap-2.5">
-            <span className="spree-wordmark text-[16px] text-white">
-              SPREE
-              <svg width="11" height="11" viewBox="0 0 16 16" fill="none" className="ml-0.5 -mt-1.5" aria-hidden="true">
-                <path d="M8 1L9.9 6.1L15 8L9.9 9.9L8 15L6.1 9.9L1 8L6.1 6.1L8 1Z" fill="#B8FF57" />
-              </svg>
+            <span className="spree-wordmark text-[15px] text-white">
+              SPRE<span className="text-[#B8FF57]">E</span>
             </span>
             <span className="text-zinc-600">|</span>
             <span className="text-zinc-400">Merchant Checkout Playground</span>

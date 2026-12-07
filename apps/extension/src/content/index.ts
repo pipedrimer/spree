@@ -298,7 +298,7 @@ function mountSpreeTransferOverlay(initial: DetectedNigerianTransfer) {
   const host = document.createElement('div');
   host.id = 'spree-extension-host';
   host.style.cssText =
-    'position:fixed;bottom:22px;right:22px;z-index:2147483647;font-family:"Outfit",Inter,system-ui,-apple-system,sans-serif;';
+    'position:fixed;bottom:22px;right:22px;z-index:2147483647;font-family:"DM Sans",Inter,system-ui,-apple-system,sans-serif;';
   document.body.appendChild(host);
 
   const shadow = host.attachShadow({ mode: 'open' });
@@ -306,7 +306,7 @@ function mountSpreeTransferOverlay(initial: DetectedNigerianTransfer) {
   let active = initial;
 
   const styles = `
-    @import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Outfit:wght@500;600;700&family=Syne:wght@700;800&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=DM+Sans:opsz,wght@9..40,500;9..40,600;9..40,700&family=Unbounded:wght@800;900&display=swap');
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-font-smoothing: antialiased; }
 
     /* Floating Pill Wrapper + 3D Money Spray Stage (No Money Gun Icon — Pure 3D Bills) */
@@ -439,7 +439,7 @@ function mountSpreeTransferOverlay(initial: DetectedNigerianTransfer) {
       border: 2px solid #B8FF57;
       padding: 8px 9px 8px 10px; border-radius: 999px; cursor: pointer;
       box-shadow: 0 5px 0 #09090B, 0 18px 40px rgba(0,0,0,0.48), inset 0 1px 0 rgba(255,255,255,0.08);
-      font-family: "Outfit", Inter, system-ui, sans-serif;
+      font-family: "DM Sans", Inter, system-ui, sans-serif;
       text-align: left;
       transition: transform 0.16s ease, box-shadow 0.16s ease;
     }
@@ -457,14 +457,13 @@ function mountSpreeTransferOverlay(initial: DetectedNigerianTransfer) {
       display: flex; flex-direction: column; gap: 1px; padding-right: 4px;
     }
     .pill-eyebrow {
-      font-family: "Syne", "Outfit", sans-serif;
-      font-size: 9px; font-weight: 800; letter-spacing: 0.08em;
-      text-transform: uppercase; color: #A1A1AA; line-height: 1.15;
+      font-family: "Unbounded", "DM Sans", sans-serif;
+      font-size: 8.5px; font-weight: 800; letter-spacing: 0.04em;
+      text-transform: uppercase; color: #A1A1AA; line-height: 1.2;
     }
     .pill-eyebrow-brand {
       color: #B8FF57;
-      display: inline-block;
-      transform: skewX(-6deg);
+      font-weight: 900;
     }
     .pill-amount-row {
       display: inline-flex; align-items: baseline; gap: 2px; line-height: 1;
@@ -493,7 +492,7 @@ function mountSpreeTransferOverlay(initial: DetectedNigerianTransfer) {
     .drawer-wrap {
       position: relative;
       overflow: visible;
-      font-family: "Outfit", Inter, system-ui, sans-serif;
+      font-family: "DM Sans", Inter, system-ui, sans-serif;
     }
     .drawer {
       position: relative;
@@ -516,14 +515,13 @@ function mountSpreeTransferOverlay(initial: DetectedNigerianTransfer) {
       display: flex; align-items: center; gap: 8px; color: #09090B;
     }
     .brand-word {
-      font-family: "Syne", "Bricolage Grotesque", sans-serif;
-      font-size: 17px; font-weight: 800; letter-spacing: -0.04em;
+      font-family: "Unbounded", "Bricolage Grotesque", sans-serif;
+      font-size: 15px; font-weight: 900; letter-spacing: -0.055em;
       text-transform: uppercase; line-height: 1;
-      display: inline-flex; align-items: center;
-      transform: skewX(-6deg);
+      display: inline-flex; align-items: baseline;
     }
     .tag {
-      font-family: "Outfit", system-ui, sans-serif;
+      font-family: "DM Sans", system-ui, sans-serif;
       font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
       color: #09090B; border: 1.5px solid #09090B; padding: 2px 7px; border-radius: 999px;
     }
@@ -735,7 +733,7 @@ function mountSpreeTransferOverlay(initial: DetectedNigerianTransfer) {
         <div class="burst-stage" id="spree-burst-stage" aria-hidden="true"></div>
         <div class="drawer">
           <div class="header">
-            <div class="brand">${SPREE_BLACK_CIRCLE_MARK}<span class="brand-word">SPREE<svg width="11" height="11" viewBox="0 0 16 16" fill="none" style="margin-left:2px;margin-top:-6px;"><path d="M8 1L9.9 6.1L15 8L9.9 9.9L8 15L6.1 9.9L1 8L6.1 6.1L8 1Z" fill="#09090B"/></svg></span><span class="tag">1-Tap</span></div>
+            <div class="brand">${SPREE_BLACK_CIRCLE_MARK}<span class="brand-word">SPREE</span><span class="tag">1-Tap</span></div>
             <button class="close" id="close-spree">&times;</button>
           </div>
           <div class="body" id="spree-body">

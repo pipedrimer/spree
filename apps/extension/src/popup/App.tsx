@@ -193,25 +193,11 @@ function SpreeWordmark({
   size?: 'sm' | 'md' | 'lg';
 }) {
   const sizeClass =
-    size === 'sm' ? 'text-[12px]' : size === 'lg' ? 'text-[20px]' : 'text-[17px]';
+    size === 'sm' ? 'text-[11px]' : size === 'lg' ? 'text-[18px]' : 'text-[15px]';
   return (
-    <span
-      className={`spree-wordmark ${sizeClass} ${dark ? 'text-[#09090B]' : 'text-white'}`}
-    >
-      SPREE
-      <svg
-        width={size === 'sm' ? 9 : 12}
-        height={size === 'sm' ? 9 : 12}
-        viewBox="0 0 16 16"
-        fill="none"
-        className="ml-0.5 -mt-1.5"
-        aria-hidden="true"
-      >
-        <path
-          d="M8 1L9.9 6.1L15 8L9.9 9.9L8 15L6.1 9.9L1 8L6.1 6.1L8 1Z"
-          fill={dark ? '#09090B' : '#B8FF57'}
-        />
-      </svg>
+    <span className={`spree-wordmark ${sizeClass} ${dark ? 'text-[#09090B]' : 'text-white'}`}>
+      SPRE
+      <span className={dark ? 'text-[#09090B]' : 'text-[#B8FF57]'}>E</span>
     </span>
   );
 }
