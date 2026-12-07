@@ -29,11 +29,22 @@ export interface StoredSettings {
   userId: string;
   authToken: string;
   authSession: string;
+  pendingOtpEmail: string;
+  pendingOtpName: string;
+  pendingOtpSentAt: number;
 }
 
 export async function getStoredSettings(): Promise<StoredSettings> {
   if (typeof chrome !== 'undefined' && chrome.storage?.local) {
-    const res = await chrome.storage.local.get(['apiUrl', 'userId', 'authToken', 'authSession']);
+    const res = await chrome.storage.local.get([
+      'apiUrl',
+      'userId',
+      'authToken',
+      'authSession',
+      'pendingOtpEmail',
+      'pendingOtpName',
+      'pendingOtpSentAt',
+    ]);
     const apiUrl = normalizeApiUrl(res.apiUrl);
     if (res.apiUrl && res.apiUrl !== apiUrl) {
       await chrome.storage.local.set({ apiUrl });
@@ -43,6 +54,9 @@ export async function getStoredSettings(): Promise<StoredSettings> {
       userId: (res.userId as string) || '',
       authToken: (res.authToken as string) || '',
       authSession: (res.authSession as string) || '',
+      pendingOtpEmail: (res.pendingOtpEmail as string) || '',
+      pendingOtpName: (res.pendingOtpName as string) || '',
+      pendingOtpSentAt: Number(res.pendingOtpSentAt) || 0,
     };
   }
   const apiUrl = normalizeApiUrl(localStorage.getItem('spree_api_url'));
@@ -52,6 +66,9 @@ export async function getStoredSettings(): Promise<StoredSettings> {
     userId: localStorage.getItem('spree_user_id') || '',
     authToken: localStorage.getItem('spree_auth_token') || '',
     authSession: localStorage.getItem('spree_auth_session') || '',
+    pendingOtpEmail: localStorage.getItem('spree_pending_otp_email') || '',
+    pendingOtpName: localStorage.getItem('spree_pending_otp_name') || '',
+    pendingOtpSentAt: Number(localStorage.getItem('spree_pending_otp_sent_at')) || 0,
   };
 }
 
@@ -65,6 +82,15 @@ export async function saveStoredSettings(partial: Partial<StoredSettings>): Prom
   if (partial.authToken !== undefined) localStorage.setItem('spree_auth_token', partial.authToken);
   if (partial.authSession !== undefined) {
     localStorage.setItem('spree_auth_session', partial.authSession);
+  }
+  if (partial.pendingOtpEmail !== undefined) {
+    localStorage.setItem('spree_pending_otp_email', partial.pendingOtpEmail);
+  }
+  if (partial.pendingOtpName !== undefined) {
+    localStorage.setItem('spree_pending_otp_name', partial.pendingOtpName);
+  }
+  if (partial.pendingOtpSentAt !== undefined) {
+    localStorage.setItem('spree_pending_otp_sent_at', String(partial.pendingOtpSentAt));
   }
 }
 

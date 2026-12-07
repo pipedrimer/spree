@@ -675,7 +675,24 @@ export default function App() {
     void (async () => {
       const saved = await getStoredSettings();
       setApiUrl(saved.apiUrl);
-      if (saved.userId) setUserId(saved.userId);
+      if (saved.userId) {
+        setUserId(saved.userId);
+        return;
+      }
+      // Restore pending OTP screen if user switched to Gmail/email tab to copy their 6-digit code
+      const otpFresh =
+        Boolean(saved.pendingOtpEmail) &&
+        Date.now() - saved.pendingOtpSentAt < 15 * 60_000;
+      if (otpFresh) {
+        setEmail(saved.pendingOtpEmail);
+        setFullName(saved.pendingOtpName);
+        setOtpStep('code');
+        setNotice(`Enter the 6-digit code sent to ${saved.pendingOtpEmail}`);
+      } else if (saved.pendingOtpEmail || saved.pendingOtpName) {
+        // Keep last entered name/email as draft if expired
+        if (saved.pendingOtpEmail) setEmail(saved.pendingOtpEmail);
+        if (saved.pendingOtpName) setFullName(saved.pendingOtpName);
+      }
     })();
   }, []);
 
@@ -800,11 +817,19 @@ export default function App() {
     setLoading(true);
     setError(null);
     setNotice(null);
+    const cleanEmail = email.trim().toLowerCase();
+    const cleanName = fullName.trim();
     try {
-      await spreeApi.sendOtp(apiUrl, email);
+      await spreeApi.sendOtp(apiUrl, cleanEmail);
+      await saveStoredSettings({
+        pendingOtpEmail: cleanEmail,
+        pendingOtpName: cleanName,
+        pendingOtpSentAt: Date.now(),
+      });
+      setEmail(cleanEmail);
       setOtpStep('code');
       setOtpCode('');
-      setNotice(`Code sent to ${email.trim().toLowerCase()}`);
+      setNotice(`Code sent to ${cleanEmail}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not send code');
     } finally {
@@ -828,6 +853,9 @@ export default function App() {
         apiUrl,
         authToken: res.token,
         authSession: res.sessionCookie,
+        pendingOtpEmail: '',
+        pendingOtpName: '',
+        pendingOtpSentAt: 0,
       });
       setUserId(res.account.userId);
       setAccount(res.account);
@@ -966,18 +994,39 @@ export default function App() {
           )}
 
           {otpStep === 'email' ? (
-            <form onSubmit={handleSendOtp} className="space-y-2.5 flex-1 flex flex-col">
+            <form
+              onSubmit={handleSendOtp}
+              autoComplete="on"
+              className="space-y-2.5 flex-1 flex flex-col"
+            >
               <input
+                id="spree-full-name"
+                name="name"
+                type="text"
+                autoComplete="name"
                 value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setFullName(val);
+                  void saveStoredSettings({ pendingOtpName: val });
+                }}
                 placeholder="Full name"
                 required
                 className="w-full rounded-2xl bg-[#141418] border border-white/[0.1] px-4 py-3 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-[#B8FF57]"
               />
               <input
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                id="spree-email"
+                name="email"
                 type="email"
+                inputMode="email"
+                autoComplete="email"
+                spellCheck={false}
+                value={email}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setEmail(val);
+                  void saveStoredSettings({ pendingOtpEmail: val });
+                }}
                 placeholder="Email address"
                 required
                 className="w-full rounded-2xl bg-[#141418] border border-white/[0.1] px-4 py-3 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-[#B8FF57]"
@@ -993,9 +1042,20 @@ export default function App() {
           ) : (
             <form onSubmit={handleVerifyOtp} className="space-y-2.5 flex-1 flex flex-col">
               <input
+                id="spree-otp-code"
+                name="one-time-code"
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
                 value={otpCode}
                 onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                inputMode="numeric"
+                onPaste={(e) => {
+                  const pasted = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6);
+                  if (pasted) {
+                    e.preventDefault();
+                    setOtpCode(pasted);
+                  }
+                }}
                 placeholder="6-digit code"
                 maxLength={6}
                 required
@@ -1014,8 +1074,10 @@ export default function App() {
                   type="button"
                   onClick={() => {
                     setOtpStep('email');
+                    setOtpCode('');
                     setError(null);
                     setNotice(null);
+                    void saveStoredSettings({ pendingOtpSentAt: 0 });
                   }}
                   className="hover:text-white cursor-pointer"
                 >
@@ -1023,7 +1085,12 @@ export default function App() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => void spreeApi.sendOtp(apiUrl, email).then(() => setNotice('New code sent'))}
+                  onClick={() =>
+                    void spreeApi.sendOtp(apiUrl, email).then(() => {
+                      void saveStoredSettings({ pendingOtpSentAt: Date.now() });
+                      setNotice('New code sent');
+                    })
+                  }
                   className="text-[#B8FF57] hover:underline cursor-pointer"
                 >
                   Resend code
