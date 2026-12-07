@@ -67,7 +67,7 @@ describe('Spree Nigeria — Generated Solana Wallet & Nomba Bank Transfer Engine
       ...loadConfig(),
       sqlitePath: ':memory:',
       solanaNetwork: 'devnet' as const,
-      platformFeeBps: 50,
+      platformFeeBps: 100,
       platformMinFeeUsd: 0.1,
     };
     const coingecko = new StubCoinGeckoService(config);
@@ -79,15 +79,15 @@ describe('Spree Nigeria — Generated Solana Wallet & Nomba Bank Transfer Engine
     return ctx;
   }
 
-  it('computes explicit funding fee split with 0.5% rate and minimum floor', () => {
-    const small = calculateFundingFee(10, 50, 0.1);
+  it('computes explicit funding fee split with 1% rate and minimum floor', () => {
+    const small = calculateFundingFee(5, 100, 0.1);
     expect(small.platformFeeUsd).toBe(0.1);
-    expect(small.totalChargeUsd).toBe(10.1);
+    expect(small.totalChargeUsd).toBe(5.1);
 
-    const standard = calculateFundingFee(100, 50, 0.1);
+    const standard = calculateFundingFee(100, 100, 0.1);
     expect(standard.netFundingUsd).toBe(100);
-    expect(standard.platformFeeUsd).toBe(0.5);
-    expect(standard.totalChargeUsd).toBe(100.5);
+    expect(standard.platformFeeUsd).toBe(1);
+    expect(standard.totalChargeUsd).toBe(101);
   });
 
   it('parses messy Nigerian WhatsApp / Instagram vendor texts via Smart Paste', () => {
@@ -149,7 +149,7 @@ describe('Spree Nigeria — Generated Solana Wallet & Nomba Bank Transfer Engine
     });
     expect(dep1.statusCode).toBe(200);
     expect(dep1.json().funding.netFundingUsd).toBe(100);
-    expect(dep1.json().funding.platformFeeUsd).toBe(0.5);
+    expect(dep1.json().funding.platformFeeUsd).toBe(1);
     expect(dep1.json().account.availableBalanceUsd).toBe(100);
 
     // Replay same deposit signature -> idempotent, never double credits

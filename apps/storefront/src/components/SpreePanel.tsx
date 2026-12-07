@@ -611,7 +611,7 @@ export function SpreePanel({ target, onTransferOutcome }: SpreePanelProps) {
   const availableNgn = Math.round((account?.availableBalanceUsd ?? 0) * ngnPerUsd);
   const feePreview = calculateFundingFee(
     Number(fundUsdAmount) || 0,
-    health?.platformFeeBps ?? 50,
+    health?.platformFeeBps ?? 100,
     health?.platformMinFeeUsd ?? 0.1
   );
 
@@ -904,9 +904,21 @@ export function SpreePanel({ target, onTransferOutcome }: SpreePanelProps) {
 
               <LiveRateBoard signals={guard?.signals ?? []} />
 
-              <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/20 px-3 py-2 text-[11px] text-emerald-200 flex items-center gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#B8FF57] animate-pulse shrink-0" />
-                <span>Auto-credits · 0.5% fee</span>
+              <div className="rounded-xl bg-white/[0.04] border border-white/[0.09] px-3 py-2.5 text-[11px] text-zinc-300 leading-relaxed space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-white">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#B8FF57]" />
+                    Solana Network Only
+                  </span>
+                  <span className="shrink-0 font-mono-code text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#B8FF57]/15 text-[#B8FF57] border border-[#B8FF57]/25">
+                    1% fee
+                  </span>
+                </div>
+                <p>
+                  Deposit <strong className="text-white">SOL, USDC, or USDT</strong> on the{' '}
+                  <strong className="text-[#B8FF57]">Solana network</strong> to this address to fund
+                  your Spree account.
+                </p>
               </div>
 
               {account.solanaNetwork === 'devnet' && (

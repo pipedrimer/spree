@@ -102,7 +102,7 @@ export interface FeeBreakdown {
  */
 export function calculateFundingFee(
   netFundingUsd: number,
-  feeBps = 50,
+  feeBps = 100,
   minFeeUsd = 0.1
 ): FeeBreakdown {
   const cleanNet = Math.max(0, roundUsd(netFundingUsd));

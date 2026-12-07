@@ -85,7 +85,7 @@
 |---|---|
 | **How does the merchant receive Naira without integrating SPREE?** | Every Nigerian checkout gateway (Paystack, Flutterwave, Korapay, Squad, Interswitch, etc.) generates a one-time 10-digit NUBAN bank transfer account. SPREE reads it inside the checkout iframe, verifies the merchant account name, settles exact Naira instantly over Nigerian bank rails, and clicks `"I've sent the money"` automatically. |
 | **What happens if a bank transfer fails or times out?** | SPREE uses an atomic double-entry ledger (`AVAILABLE → RESERVED → SETTLED / REFUNDED`). If the payout fails or reverses via webhook, 100% of the user's balance is restored automatically so users never lose crypto. |
-| **What is the business model?** | A transparent **0.5% flat top-up fee** (`min $0.10`) when users fund their SPREE balance, and **0% markup at checkout** so spending feels as frictionless as cash. |
+| **What is the business model?** | A transparent **1% flat top-up fee** (`min $0.10`) when users fund their SPREE balance, and **0% markup at checkout** so spending feels as frictionless as cash. |
 | **Why CoinGecko API instead of a basic single price feed?** | CoinGecko Pro powers four distinct features: live multi-asset NGN checkout quotes (`SOL`/`USDC`/`USDT`), our branded Live Rate Board, Solana DEX pool peg/volatility monitoring, and post-purchase `"SOL Then vs Now"` receipt insights. |
 | **How do you scale this safely to thousands of users?** | Our immediate post-hackathon roadmap (documented in `PRODUCTION_READINESS.md`) moves SQLite to Postgres, adds Email OTP + JWT sessions, swaps `SOL → USDC` via Jupiter on deposit, and replaces 12s polling with Helius webhooks. |
 

@@ -82,7 +82,7 @@ export function loadConfig(): AppConfig {
       process.env.SOLANA_USDC_MINT ?? '4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU',
     usdtMint:
       process.env.SOLANA_USDT_MINT ?? 'EJwZgeZrdC8TXTQbQBoL6bfuAnFUUy1PVCMB4DYPzVaS',
-    platformFeeBps: Number(process.env.PLATFORM_FEE_BPS ?? 50),
+    platformFeeBps: Number(process.env.PLATFORM_FEE_BPS ?? 100),
     platformMinFeeUsd: Number(process.env.PLATFORM_MIN_FEE_USD ?? 0.1),
     payoutProvider,
     pajEnv: process.env.PAJ_ENV === 'production' ? 'production' : 'staging',

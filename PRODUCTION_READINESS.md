@@ -14,7 +14,7 @@ These core pillars are **not mocks** — they are already wired to live producti
 | Pillar | Current Implementation | Status |
 |---|---|---|
 | **Solana Mainnet Deposit Wallets** | Per-user generated Base58 Solana keypairs encrypted at rest (`AES-256-GCM`) in SQLite | Live on `mainnet-beta` |
-| **Automatic Onchain Watcher & Gas Sponsorship** | Polls every 12s for `USDC`, `USDT`, and `SOL` deposits (`>= $0.50`), auto-sweeps to hot wallet (`tx.feePayer = hotWallet`), takes `0.5%` fee (`50 bps`, min `$0.10`), credits Naira spending balance | Live & verified on Mainnet |
+| **Automatic Onchain Watcher & Gas Sponsorship** | Polls every 12s for `USDC`, `USDT`, and `SOL` deposits (`>= $0.50`), auto-sweeps to hot wallet (`tx.feePayer = hotWallet`), takes `1%` fee (`100 bps`, min `$0.10`), credits Naira spending balance | Live & verified on Mainnet |
 | **Real Naira Bank Settlement** | PAJ Cash Production integration with persistent Operator OTP session (0 shopper OTPs, 711+ live Nigerian banks, verified real transfer) | Live & verified on Production |
 | **CoinGecko Analyst Pro Intelligence** | Live `NGN ↔ USD/SOL/USDC/USDT` quotes, Solana DEX pool Health Guard, 7d SOL sparkline, "Then vs Now" receipt insights, coalesced caching + attribution | Live on Pro API |
 | **Double-Entry Ledger & Guardrails** | Atomic reservation/settlement/auto-refund ledger, idempotency keys, `₦500` minimum transaction, strict max-balance enforcement | Verified (5/5 Vitest passing) |
