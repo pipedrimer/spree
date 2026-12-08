@@ -108,10 +108,13 @@ export const client = {
   },
 
   sendOtp(email: string) {
-    return apiFetch<{ sent: boolean; email: string }>('/api/auth/otp/send', {
-      method: 'POST',
-      body: JSON.stringify({ email }),
-    });
+    return apiFetch<{ sent: boolean; email: string; isExistingUser?: boolean }>(
+      '/api/auth/otp/send',
+      {
+        method: 'POST',
+        body: JSON.stringify({ email }),
+      }
+    );
   },
 
   verifyOtp(payload: { email: string; otp: string; fullName?: string }) {

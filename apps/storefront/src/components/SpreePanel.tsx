@@ -681,6 +681,7 @@ export function SpreePanel({ target, onTransferOutcome }: SpreePanelProps) {
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [otpStep, setOtpStep] = useState<'email' | 'code'>('email');
+  const [otpIsExistingUser, setOtpIsExistingUser] = useState(false);
   const [otpCode, setOtpCode] = useState('');
   const [account, setAccount] = useState<UserAccountSummary | null>(null);
   const [fundings, setFundings] = useState<FundingRecord[]>([]);
@@ -796,7 +797,10 @@ export function SpreePanel({ target, onTransferOutcome }: SpreePanelProps) {
     setErrorMsg(null);
     setStatusMsg(null);
     try {
-      await client.sendOtp(email);
+      const res = await client.sendOtp(email);
+      const isExisting = Boolean(res.isExistingUser);
+      setOtpIsExistingUser(isExisting);
+      if (isExisting) setFullName('');
       setOtpStep('code');
       setOtpCode('');
       setStatusMsg(`Code sent to ${email.trim().toLowerCase()}`);
@@ -809,6 +813,10 @@ export function SpreePanel({ target, onTransferOutcome }: SpreePanelProps) {
 
   async function handleVerifyOtp(e: React.FormEvent) {
     e.preventDefault();
+    if (!otpIsExistingUser && !fullName.trim()) {
+      setErrorMsg('Enter your full name to create your account');
+      return;
+    }
     setBusy(true);
     setErrorMsg(null);
     setStatusMsg(null);
@@ -816,7 +824,7 @@ export function SpreePanel({ target, onTransferOutcome }: SpreePanelProps) {
       const res = await client.verifyOtp({
         email,
         otp: otpCode,
-        fullName: fullName.trim() || undefined,
+        fullName: otpIsExistingUser ? undefined : fullName.trim() || undefined,
       });
       saveStoredWebAuth({
         userId: res.account.userId,
@@ -986,13 +994,6 @@ export function SpreePanel({ target, onTransferOutcome }: SpreePanelProps) {
           {otpStep === 'email' ? (
             <form onSubmit={handleSendOtp} className="space-y-2.5">
               <input
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                required
-                placeholder="Full name"
-                className="w-full rounded-2xl bg-[#141418] border border-white/[0.1] px-4 py-3 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-[#B8FF57]"
-              />
-              <input
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 type="email"
@@ -1010,6 +1011,15 @@ export function SpreePanel({ target, onTransferOutcome }: SpreePanelProps) {
             </form>
           ) : (
             <form onSubmit={handleVerifyOtp} className="space-y-2.5">
+              {!otpIsExistingUser && (
+                <input
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  required
+                  placeholder="Full name"
+                  className="w-full rounded-2xl bg-[#141418] border border-white/[0.1] px-4 py-3 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-[#B8FF57]"
+                />
+              )}
               <input
                 value={otpCode}
                 onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
@@ -1017,12 +1027,12 @@ export function SpreePanel({ target, onTransferOutcome }: SpreePanelProps) {
                 placeholder="6-digit code"
                 maxLength={6}
                 required
-                autoFocus
+                autoFocus={otpIsExistingUser}
                 className="w-full rounded-2xl bg-[#141418] border border-[#B8FF57]/50 px-4 py-3 text-center font-mono-code text-base tracking-[0.35em] text-white placeholder:text-zinc-500 placeholder:tracking-normal focus:outline-none focus:border-[#B8FF57]"
               />
               <button
                 type="submit"
-                disabled={busy || otpCode.length < 6}
+                disabled={busy || otpCode.length < 6 || (!otpIsExistingUser && !fullName.trim())}
                 className="w-full rounded-2xl bg-[#B8FF57] text-[#09090B] border-2 border-[#09090B] py-3.5 text-sm font-display font-bold tracking-tight hover:bg-[#c8ff7a] transition cursor-pointer disabled:opacity-50"
               >
                 {busy ? 'Verifying...' : 'Verify & Enter'}
@@ -1032,6 +1042,7 @@ export function SpreePanel({ target, onTransferOutcome }: SpreePanelProps) {
                   type="button"
                   onClick={() => {
                     setOtpStep('email');
+                    setOtpIsExistingUser(false);
                     setErrorMsg(null);
                     setStatusMsg(null);
                   }}

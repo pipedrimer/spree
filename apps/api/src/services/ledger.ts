@@ -150,7 +150,11 @@ export class LedgerService {
       : await this.db.get<UserRow>('SELECT * FROM users WHERE email = ?', [normalizedEmail]);
 
     if (existing) {
-      if (input.fullName.trim() && cleanName !== existing.full_name) {
+      const existingName = (existing.full_name ?? '').trim();
+      if (
+        input.fullName.trim() &&
+        (!existingName || existingName.toLowerCase() === 'spree user')
+      ) {
         await this.db.run('UPDATE users SET full_name = ? WHERE id = ?', [cleanName, existing.id]);
       }
       if (input.authUserId && existing.auth_user_id !== input.authUserId) {
@@ -202,6 +206,13 @@ export class LedgerService {
 
   async getUserRow(userId: string): Promise<UserRow | null> {
     const row = await this.db.get<UserRow>('SELECT * FROM users WHERE id = ?', [userId]);
+    return row ?? null;
+  }
+
+  async getUserByEmail(email: string): Promise<UserRow | null> {
+    const row = await this.db.get<UserRow>('SELECT * FROM users WHERE email = ?', [
+      email.trim().toLowerCase(),
+    ]);
     return row ?? null;
   }
 

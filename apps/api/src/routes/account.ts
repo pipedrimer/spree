@@ -143,8 +143,14 @@ export function registerAccountRoutes(
       return reply.code(400).send({ error: 'Neon Auth is not enabled on this server.' });
     }
     try {
-      const result = await deps.neonAuth.sendEmailOtp(parsed.data.email);
-      return reply.send(result);
+      const [result, existingUser] = await Promise.all([
+        deps.neonAuth.sendEmailOtp(parsed.data.email),
+        deps.ledger.getUserByEmail(parsed.data.email),
+      ]);
+      return reply.send({
+        ...result,
+        isExistingUser: Boolean(existingUser),
+      });
     } catch (err) {
       return reply.code(400).send({
         error: err instanceof Error ? err.message : 'Unable to send verification code.',

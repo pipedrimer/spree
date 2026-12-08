@@ -648,4 +648,27 @@ describe('Spree Nigeria: Generated Solana Wallet & Nomba Bank Transfer Engine', 
       expect(res.json().transfer.channel).toBe(ch);
     }
   });
+
+  it('preserves an existing user fullName on subsequent sign-ins without overwriting it', async () => {
+    const { app } = await createTestApp();
+
+    const first = await app.inject({
+      method: 'POST',
+      url: '/api/auth/signup',
+      payload: { fullName: 'Ada Lovelace', email: 'ada@spree.ng' },
+    });
+    expect(first.statusCode).toBe(200);
+    expect(first.json().isNewUser).toBe(true);
+    expect(first.json().account.fullName).toBe('Ada Lovelace');
+
+    // Returning user signs in again with a different or empty name -> original DB name stays intact
+    const second = await app.inject({
+      method: 'POST',
+      url: '/api/auth/signup',
+      payload: { fullName: 'Wrong Overwrite Name', email: 'ada@spree.ng' },
+    });
+    expect(second.statusCode).toBe(200);
+    expect(second.json().isNewUser).toBe(false);
+    expect(second.json().account.fullName).toBe('Ada Lovelace');
+  });
 });

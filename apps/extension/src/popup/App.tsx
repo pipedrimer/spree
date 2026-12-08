@@ -755,6 +755,7 @@ export default function App() {
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [otpStep, setOtpStep] = useState<'email' | 'code'>('email');
+  const [otpIsExistingUser, setOtpIsExistingUser] = useState(false);
   const [otpCode, setOtpCode] = useState('');
 
   const [account, setAccount] = useState<UserAccountSummary | null>(() => initialSnap?.account ?? null);
@@ -822,10 +823,11 @@ export default function App() {
       if (otpFresh) {
         setEmail(saved.pendingOtpEmail);
         setFullName(saved.pendingOtpName);
+        setOtpIsExistingUser(saved.pendingOtpIsExistingUser);
         setOtpStep('code');
         setNotice(`Enter the 6-digit code sent to ${saved.pendingOtpEmail}`);
       } else if (saved.pendingOtpEmail || saved.pendingOtpName) {
-        // Keep last entered name/email as draft if expired
+        // Keep last entered email as draft if expired
         if (saved.pendingOtpEmail) setEmail(saved.pendingOtpEmail);
         if (saved.pendingOtpName) setFullName(saved.pendingOtpName);
       }
@@ -993,15 +995,18 @@ export default function App() {
     setError(null);
     setNotice(null);
     const cleanEmail = email.trim().toLowerCase();
-    const cleanName = fullName.trim();
     try {
-      await spreeApi.sendOtp(apiUrl, cleanEmail);
+      const res = await spreeApi.sendOtp(apiUrl, cleanEmail);
+      const isExisting = Boolean(res.isExistingUser);
       await saveStoredSettings({
         pendingOtpEmail: cleanEmail,
-        pendingOtpName: cleanName,
+        pendingOtpName: isExisting ? '' : fullName.trim(),
         pendingOtpSentAt: Date.now(),
+        pendingOtpIsExistingUser: isExisting,
       });
       setEmail(cleanEmail);
+      setOtpIsExistingUser(isExisting);
+      if (isExisting) setFullName('');
       setOtpStep('code');
       setOtpCode('');
       setNotice(`Code sent to ${cleanEmail}`);
@@ -1014,6 +1019,10 @@ export default function App() {
 
   async function handleVerifyOtp(e: React.FormEvent) {
     e.preventDefault();
+    if (!otpIsExistingUser && !fullName.trim()) {
+      setError('Enter your full name to create your account');
+      return;
+    }
     setLoading(true);
     setError(null);
     setNotice(null);
@@ -1021,7 +1030,7 @@ export default function App() {
       const res = await spreeApi.verifyOtp(apiUrl, {
         email,
         otp: otpCode,
-        fullName: fullName.trim() || undefined,
+        fullName: otpIsExistingUser ? undefined : fullName.trim() || undefined,
       });
       await saveStoredSettings({
         userId: res.account.userId,
@@ -1031,6 +1040,7 @@ export default function App() {
         pendingOtpEmail: '',
         pendingOtpName: '',
         pendingOtpSentAt: 0,
+        pendingOtpIsExistingUser: false,
       });
       setUserId(res.account.userId);
       setAccount(res.account);
@@ -1192,21 +1202,6 @@ export default function App() {
               className="space-y-2.5 flex-1 flex flex-col"
             >
               <input
-                id="spree-full-name"
-                name="name"
-                type="text"
-                autoComplete="name"
-                value={fullName}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  setFullName(val);
-                  void saveStoredSettings({ pendingOtpName: val });
-                }}
-                placeholder="Full name"
-                required
-                className="w-full rounded-2xl bg-[#141418] border border-white/[0.1] px-4 py-3 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-[#B8FF57]"
-              />
-              <input
                 id="spree-email"
                 name="email"
                 type="email"
@@ -1232,7 +1227,24 @@ export default function App() {
               </button>
             </form>
           ) : (
-            <form onSubmit={handleVerifyOtp} className="space-y-2.5 flex-1 flex flex-col">
+            <form onSubmit={handleVerifyOtp} autoComplete="on" className="space-y-2.5 flex-1 flex flex-col">
+              {!otpIsExistingUser && (
+                <input
+                  id="spree-full-name"
+                  name="name"
+                  type="text"
+                  autoComplete="name"
+                  value={fullName}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setFullName(val);
+                    void saveStoredSettings({ pendingOtpName: val });
+                  }}
+                  placeholder="Full name"
+                  required
+                  className="w-full rounded-2xl bg-[#141418] border border-white/[0.1] px-4 py-3 text-xs text-white placeholder:text-zinc-500 focus:outline-none focus:border-[#B8FF57]"
+                />
+              )}
               <input
                 id="spree-otp-code"
                 name="one-time-code"
@@ -1251,12 +1263,12 @@ export default function App() {
                 placeholder="6-digit code"
                 maxLength={6}
                 required
-                autoFocus
+                autoFocus={otpIsExistingUser}
                 className="w-full rounded-2xl bg-[#141418] border border-[#B8FF57]/50 px-4 py-3 text-center font-mono-code text-base tracking-[0.35em] text-white placeholder:text-zinc-500 placeholder:tracking-normal focus:outline-none focus:border-[#B8FF57]"
               />
               <button
                 type="submit"
-                disabled={loading || otpCode.length < 6}
+                disabled={loading || otpCode.length < 6 || (!otpIsExistingUser && !fullName.trim())}
                 className="w-full rounded-2xl bg-[#B8FF57] text-[#09090B] border-2 border-[#09090B] py-3.5 text-sm font-display font-bold tracking-tight hover:bg-[#c8ff7a] active:scale-[0.99] transition cursor-pointer disabled:opacity-50"
               >
                 {loading ? 'Verifying...' : 'Verify & Enter'}
@@ -1267,9 +1279,10 @@ export default function App() {
                   onClick={() => {
                     setOtpStep('email');
                     setOtpCode('');
+                    setOtpIsExistingUser(false);
                     setError(null);
                     setNotice(null);
-                    void saveStoredSettings({ pendingOtpSentAt: 0 });
+                    void saveStoredSettings({ pendingOtpSentAt: 0, pendingOtpIsExistingUser: false });
                   }}
                   className="hover:text-white cursor-pointer"
                 >

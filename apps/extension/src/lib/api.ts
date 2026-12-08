@@ -32,6 +32,7 @@ export interface StoredSettings {
   pendingOtpEmail: string;
   pendingOtpName: string;
   pendingOtpSentAt: number;
+  pendingOtpIsExistingUser: boolean;
 }
 
 export async function getStoredSettings(): Promise<StoredSettings> {
@@ -44,6 +45,7 @@ export async function getStoredSettings(): Promise<StoredSettings> {
       'pendingOtpEmail',
       'pendingOtpName',
       'pendingOtpSentAt',
+      'pendingOtpIsExistingUser',
     ]);
     const apiUrl = normalizeApiUrl(res.apiUrl);
     if (res.apiUrl && res.apiUrl !== apiUrl) {
@@ -57,6 +59,7 @@ export async function getStoredSettings(): Promise<StoredSettings> {
       pendingOtpEmail: (res.pendingOtpEmail as string) || '',
       pendingOtpName: (res.pendingOtpName as string) || '',
       pendingOtpSentAt: Number(res.pendingOtpSentAt) || 0,
+      pendingOtpIsExistingUser: Boolean(res.pendingOtpIsExistingUser),
     };
   }
   const apiUrl = normalizeApiUrl(localStorage.getItem('spree_api_url'));
@@ -69,6 +72,7 @@ export async function getStoredSettings(): Promise<StoredSettings> {
     pendingOtpEmail: localStorage.getItem('spree_pending_otp_email') || '',
     pendingOtpName: localStorage.getItem('spree_pending_otp_name') || '',
     pendingOtpSentAt: Number(localStorage.getItem('spree_pending_otp_sent_at')) || 0,
+    pendingOtpIsExistingUser: localStorage.getItem('spree_pending_otp_existing') === '1',
   };
 }
 
@@ -91,6 +95,12 @@ export async function saveStoredSettings(partial: Partial<StoredSettings>): Prom
   }
   if (partial.pendingOtpSentAt !== undefined) {
     localStorage.setItem('spree_pending_otp_sent_at', String(partial.pendingOtpSentAt));
+  }
+  if (partial.pendingOtpIsExistingUser !== undefined) {
+    localStorage.setItem(
+      'spree_pending_otp_existing',
+      partial.pendingOtpIsExistingUser ? '1' : '0'
+    );
   }
 }
 
@@ -265,10 +275,14 @@ async function request<T>(apiUrl: string, path: string, init?: RequestInit): Pro
 
 export const spreeApi = {
   sendOtp(apiUrl: string, email: string) {
-    return request<{ sent: boolean; email: string }>(apiUrl, '/api/auth/otp/send', {
-      method: 'POST',
-      body: JSON.stringify({ email }),
-    });
+    return request<{ sent: boolean; email: string; isExistingUser?: boolean }>(
+      apiUrl,
+      '/api/auth/otp/send',
+      {
+        method: 'POST',
+        body: JSON.stringify({ email }),
+      }
+    );
   },
 
   verifyOtp(apiUrl: string, payload: { email: string; otp: string; fullName?: string }) {
