@@ -254,6 +254,7 @@ export class LedgerService {
     userId: string;
     asset: SupportedAsset;
     netFundingUsd: number;
+    platformFeeUsd?: number;
     assetPriceUsd: number;
     depositSignature: string;
     explorerUrl: string;
@@ -274,11 +275,18 @@ export class LedgerService {
       };
     }
 
-    const fees = calculateFundingFee(
-      input.netFundingUsd,
-      this.config.platformFeeBps,
-      this.config.platformMinFeeUsd
-    );
+    const fees =
+      input.platformFeeUsd !== undefined
+        ? {
+            netFundingUsd: roundUsd(input.netFundingUsd),
+            platformFeeUsd: roundUsd(input.platformFeeUsd),
+            totalChargeUsd: roundUsd(input.netFundingUsd + input.platformFeeUsd),
+          }
+        : calculateFundingFee(
+            input.netFundingUsd,
+            this.config.platformFeeBps,
+            this.config.platformMinFeeUsd
+          );
     const cryptoAmount = roundCrypto(fees.totalChargeUsd / input.assetPriceUsd, 6);
     const id = `fund_${crypto.randomBytes(6).toString('hex')}`;
     const now = new Date().toISOString();

@@ -159,20 +159,26 @@ export async function sweepGeneratedWalletSplit(
       tx.feePayer = hotWallet.publicKey;
       signers.unshift(hotWallet);
     }
-    const netLamports = Math.max(1, Math.round(params.netCryptoAmount * LAMPORTS_PER_SOL));
-    const feeLamports = Math.max(1, Math.round(params.feeCryptoAmount * LAMPORTS_PER_SOL));
-    tx.add(
-      SystemProgram.transfer({
-        fromPubkey: depositKeypair.publicKey,
-        toPubkey: vault,
-        lamports: netLamports,
-      }),
-      SystemProgram.transfer({
-        fromPubkey: depositKeypair.publicKey,
-        toPubkey: treasury,
-        lamports: feeLamports,
-      })
-    );
+    const netLamports = Math.max(0, Math.floor(params.netCryptoAmount * LAMPORTS_PER_SOL));
+    const feeLamports = Math.max(0, Math.floor(params.feeCryptoAmount * LAMPORTS_PER_SOL));
+    if (netLamports > 0) {
+      tx.add(
+        SystemProgram.transfer({
+          fromPubkey: depositKeypair.publicKey,
+          toPubkey: vault,
+          lamports: netLamports,
+        })
+      );
+    }
+    if (feeLamports > 0) {
+      tx.add(
+        SystemProgram.transfer({
+          fromPubkey: depositKeypair.publicKey,
+          toPubkey: treasury,
+          lamports: feeLamports,
+        })
+      );
+    }
   } else {
     const feePayer = hotWallet ?? depositKeypair;
     if (hotWallet) {
@@ -182,29 +188,45 @@ export async function sweepGeneratedWalletSplit(
 
     const mint = new PublicKey(params.asset === 'USDC' ? config.usdcMint : config.usdtMint);
     const decimals = 6;
-    const netRaw = BigInt(Math.max(1, Math.round(params.netCryptoAmount * 10 ** decimals)));
-    const feeRaw = BigInt(Math.max(1, Math.round(params.feeCryptoAmount * 10 ** decimals)));
-
     const senderAta = getAssociatedTokenAddressSync(mint, depositKeypair.publicKey);
     const vaultAta = getAssociatedTokenAddressSync(mint, vault);
     const treasuryAta = getAssociatedTokenAddressSync(mint, treasury);
 
-    tx.add(
-      createAssociatedTokenAccountIdempotentInstruction(
-        feePayer.publicKey,
-        vaultAta,
-        vault,
-        mint
-      ),
-      createAssociatedTokenAccountIdempotentInstruction(
-        feePayer.publicKey,
-        treasuryAta,
-        treasury,
-        mint
-      ),
-      createTransferInstruction(senderAta, vaultAta, depositKeypair.publicKey, netRaw),
-      createTransferInstruction(senderAta, treasuryAta, depositKeypair.publicKey, feeRaw)
-    );
+    // Clamp to exact on-chain raw token units so rounding never causes insufficient funds
+    const senderBal = await conn.getTokenAccountBalance(senderAta);
+    const availableRaw = BigInt(senderBal.value.amount);
+    if (availableRaw <= 0n) {
+      throw new Error(`No ${params.asset} token balance available to sweep`);
+    }
+
+    const requestedFeeRaw = BigInt(Math.max(0, Math.floor(params.feeCryptoAmount * 10 ** decimals)));
+    const feeRaw = requestedFeeRaw > availableRaw ? availableRaw : requestedFeeRaw;
+    const requestedNetRaw = BigInt(Math.max(0, Math.floor(params.netCryptoAmount * 10 ** decimals)));
+    const maxNetRaw = availableRaw - feeRaw;
+    const netRaw = feeRaw === 0n ? availableRaw : requestedNetRaw > maxNetRaw ? maxNetRaw : requestedNetRaw;
+
+    if (netRaw > 0n) {
+      tx.add(
+        createAssociatedTokenAccountIdempotentInstruction(
+          feePayer.publicKey,
+          vaultAta,
+          vault,
+          mint
+        ),
+        createTransferInstruction(senderAta, vaultAta, depositKeypair.publicKey, netRaw)
+      );
+    }
+    if (feeRaw > 0n) {
+      tx.add(
+        createAssociatedTokenAccountIdempotentInstruction(
+          feePayer.publicKey,
+          treasuryAta,
+          treasury,
+          mint
+        ),
+        createTransferInstruction(senderAta, treasuryAta, depositKeypair.publicKey, feeRaw)
+      );
+    }
   }
 
   const signature = await sendAndConfirmTransaction(conn, tx, signers, {

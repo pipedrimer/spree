@@ -155,6 +155,7 @@ export class BackgroundWatcher {
           userId: user.id,
           asset: item.asset,
           netFundingUsd,
+          platformFeeUsd,
           assetPriceUsd: item.priceUsd,
           depositSignature: swept.signature,
           explorerUrl: swept.explorerUrl,
