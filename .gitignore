@@ -15,3 +15,7 @@ Thumbs.db
 .neon
 
 .netlify
+mobile/.expo/
+mobile/android/
+mobile/ios/
+mobile/web-build/
