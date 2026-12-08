@@ -6,5 +6,8 @@ node_modules
 apps/api/data
 apps/storefront
 apps/extension
+mobile
+cws-assets
+.netlify
 *.zip
 *.log
