@@ -30,7 +30,16 @@ import {
   TransferStatus,
   UserAccountSummary,
 } from '@spree/shared';
-import { DEFAULT_API_URL, getStoredSettings, saveStoredSettings, spreeApi } from '../lib/api';
+import {
+  clearCachedAccountSnapshot,
+  DEFAULT_API_URL,
+  getCachedAccountSnapshot,
+  getStoredSettings,
+  readCachedAccountSnapshotSync,
+  saveCachedAccountSnapshot,
+  saveStoredSettings,
+  spreeApi,
+} from '../lib/api';
 
 type TabKey = 'checkout' | 'add' | 'activity';
 
@@ -711,8 +720,9 @@ export default function App() {
       return 'NGN';
     }
   });
+  const [initialSnap] = useState(() => readCachedAccountSnapshotSync());
   const [apiUrl, setApiUrl] = useState(DEFAULT_API_URL);
-  const [userId, setUserId] = useState('');
+  const [userId, setUserId] = useState(() => initialSnap?.userId ?? '');
 
   // Auth fields (Neon Better Auth Passwordless Email OTP)
   const [fullName, setFullName] = useState('');
@@ -720,12 +730,14 @@ export default function App() {
   const [otpStep, setOtpStep] = useState<'email' | 'code'>('email');
   const [otpCode, setOtpCode] = useState('');
 
-  const [account, setAccount] = useState<UserAccountSummary | null>(null);
-  const [fundings, setFundings] = useState<FundingRecord[]>([]);
-  const [transfers, setTransfers] = useState<BankTransferRecord[]>([]);
-  const [banks, setBanks] = useState<NigerianBank[]>([]);
-  const [healthSignals, setHealthSignals] = useState<AssetHealthSignal[]>([]);
-  const [ngnPerUsdRate, setNgnPerUsdRate] = useState<number>(1360);
+  const [account, setAccount] = useState<UserAccountSummary | null>(() => initialSnap?.account ?? null);
+  const [fundings, setFundings] = useState<FundingRecord[]>(() => initialSnap?.fundings ?? []);
+  const [transfers, setTransfers] = useState<BankTransferRecord[]>(() => initialSnap?.transfers ?? []);
+  const [banks, setBanks] = useState<NigerianBank[]>(() => initialSnap?.banks ?? []);
+  const [healthSignals, setHealthSignals] = useState<AssetHealthSignal[]>(
+    () => initialSnap?.healthSignals ?? []
+  );
+  const [ngnPerUsdRate, setNgnPerUsdRate] = useState<number>(() => initialSnap?.ngnPerUsdRate ?? 1360);
 
   // Detected merchant site checkout
   const [detected, setDetected] = useState<DetectedCheckout | null>(null);
@@ -747,8 +759,34 @@ export default function App() {
       const saved = await getStoredSettings();
       setApiUrl(saved.apiUrl);
       if (saved.userId) {
+        const cached = await getCachedAccountSnapshot(saved.userId);
+        if (cached) {
+          if (
+            !initialSnap ||
+            initialSnap.userId !== cached.userId ||
+            cached.cachedAt > initialSnap.cachedAt
+          ) {
+            setAccount(cached.account);
+            setFundings(cached.fundings);
+            setTransfers(cached.transfers);
+            if (cached.banks.length > 0) setBanks(cached.banks);
+            if (cached.healthSignals.length > 0) setHealthSignals(cached.healthSignals);
+            if (cached.ngnPerUsdRate > 0) setNgnPerUsdRate(cached.ngnPerUsdRate);
+          }
+        } else if (initialSnap && initialSnap.userId !== saved.userId) {
+          setAccount(null);
+          setFundings([]);
+          setTransfers([]);
+        }
         setUserId(saved.userId);
         return;
+      }
+      if (initialSnap) {
+        setUserId('');
+        setAccount(null);
+        setFundings([]);
+        setTransfers([]);
+        void clearCachedAccountSnapshot();
       }
       // Restore pending OTP screen if user switched to Gmail/email tab to copy their 6-digit code
       const otpFresh =
@@ -771,18 +809,49 @@ export default function App() {
     if (!targetUserId) return;
     setLoading(true);
     setError(null);
+    // Refresh banks & market guard independently so slower endpoints never delay the balance
+    const banksPromise = spreeApi
+      .listBanks(apiUrl)
+      .then((bankRes) => {
+        setBanks(bankRes.banks);
+        return bankRes.banks;
+      })
+      .catch(() => null);
+
+    const guardPromise = spreeApi
+      .getHealthGuard(apiUrl)
+      .then((guardRes) => {
+        setHealthSignals(guardRes.signals);
+        setNgnPerUsdRate(guardRes.ngnPerUsdRate);
+        return guardRes;
+      })
+      .catch(() => null);
+
     try {
-      const [accRes, guardRes, bankRes] = await Promise.all([
-        spreeApi.getAccount(apiUrl, targetUserId),
-        spreeApi.getHealthGuard(apiUrl),
-        spreeApi.listBanks(apiUrl),
-      ]);
+      const accRes = await spreeApi.getAccount(apiUrl, targetUserId);
       setAccount(accRes.account);
       setFundings(accRes.fundings);
       setTransfers(accRes.transfers);
-      setHealthSignals(guardRes.signals);
-      setNgnPerUsdRate(guardRes.ngnPerUsdRate);
-      setBanks(bankRes.banks);
+      void saveCachedAccountSnapshot(targetUserId, {
+        account: accRes.account,
+        fundings: accRes.fundings,
+        transfers: accRes.transfers,
+      });
+      void guardPromise.then((guardRes) => {
+        if (!guardRes) return;
+        void saveCachedAccountSnapshot(targetUserId, {
+          account: accRes.account,
+          healthSignals: guardRes.signals,
+          ngnPerUsdRate: guardRes.ngnPerUsdRate,
+        });
+      });
+      void banksPromise.then((freshBanks) => {
+        if (!freshBanks) return;
+        void saveCachedAccountSnapshot(targetUserId, {
+          account: accRes.account,
+          banks: freshBanks,
+        });
+      });
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Unable to reach Spree';
       if (/not found|please sign in|forbidden/i.test(msg)) {
@@ -790,7 +859,10 @@ export default function App() {
         setAccount(null);
         setFundings([]);
         setTransfers([]);
-        await saveStoredSettings({ userId: '', authToken: '', authSession: '' });
+        await Promise.all([
+          saveStoredSettings({ userId: '', authToken: '', authSession: '' }),
+          clearCachedAccountSnapshot(),
+        ]);
         return;
       }
       setError(msg);
@@ -809,6 +881,11 @@ export default function App() {
           setAccount(res.account);
           setFundings(res.fundings);
           setTransfers(res.transfers);
+          void saveCachedAccountSnapshot(userId, {
+            account: res.account,
+            fundings: res.fundings,
+            transfers: res.transfers,
+          });
         })
         .catch(() => null);
     }, 8_000);
@@ -930,6 +1007,10 @@ export default function App() {
       });
       setUserId(res.account.userId);
       setAccount(res.account);
+      void saveCachedAccountSnapshot(res.account.userId, {
+        account: res.account,
+        ngnPerUsdRate,
+      });
       setOtpStep('email');
       setOtpCode('');
       setTab(res.account.availableBalanceUsd > 0 ? 'checkout' : 'add');
@@ -957,6 +1038,7 @@ export default function App() {
         narration: `Spree · ${detected.merchantName || verifiedStore.accountName}`,
       });
       setAccount(res.account);
+      void saveCachedAccountSnapshot(res.account.userId, { account: res.account });
       if (res.transfer.status === 'TRANSFER_SUCCESS') {
         setNotice(`Paid ₦${detected.ngnAmount.toLocaleString()}`);
       } else if (res.transfer.status === 'TRANSFER_PENDING') {
@@ -986,6 +1068,7 @@ export default function App() {
         useDevnetDemo: true,
       });
       setAccount(res.account);
+      void saveCachedAccountSnapshot(res.account.userId, { account: res.account });
       setNotice(`Added ₦${Math.round(res.funding.netFundingUsd * ngnPerUsdRate).toLocaleString()}`);
       await refreshAll();
     } catch (err) {
@@ -1006,7 +1089,10 @@ export default function App() {
     setOtpCode('');
     setNotice(null);
     setError(null);
-    await saveStoredSettings({ userId: '', authToken: '', authSession: '' });
+    await Promise.all([
+      saveStoredSettings({ userId: '', authToken: '', authSession: '' }),
+      clearCachedAccountSnapshot(),
+    ]);
   }
 
   function completeOnboarding() {
@@ -1229,31 +1315,42 @@ export default function App() {
           {/* BALANCE BAR WITH NGN / USDC SWITCHER */}
           <div className="spree-hero-glow rounded-3xl border border-white/[0.09] p-4 mb-3.5">
             <div className="flex items-center justify-between text-[11px] text-zinc-400">
-              <span className="truncate max-w-[180px]">{account?.fullName}</span>
+              {account ? (
+                <span className="truncate max-w-[180px]">{account.fullName}</span>
+              ) : (
+                <span className="inline-block h-3 w-24 rounded bg-white/[0.08] animate-pulse" />
+              )}
               <span className="font-mono-code text-[10px] text-zinc-400">
                 ₦{ngnPerUsdRate.toLocaleString()}/$1
               </span>
             </div>
 
             <div className="mt-2 flex items-center justify-between gap-2">
-              <div className="font-display text-[32px] font-bold tracking-tight tabular-nums leading-none">
-                {balanceUnit === 'NGN' ? (
-                  <>
-                    <span className="text-[#B8FF57] mr-0.5">₦</span>
-                    {availableNgn.toLocaleString()}
-                  </>
-                ) : (
-                  <>
-                    {(account?.availableBalanceUsd ?? 0).toLocaleString(undefined, {
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 2,
-                    })}
-                    <span className="text-[14px] font-brand font-extrabold text-[#B8FF57] ml-1.5">
-                      USDC
-                    </span>
-                  </>
-                )}
-              </div>
+              {account === null ? (
+                <div
+                  className="h-8 w-36 rounded-xl bg-white/[0.08] animate-pulse"
+                  aria-label="Loading balance"
+                />
+              ) : (
+                <div className="font-display text-[32px] font-bold tracking-tight tabular-nums leading-none">
+                  {balanceUnit === 'NGN' ? (
+                    <>
+                      <span className="text-[#B8FF57] mr-0.5">₦</span>
+                      {availableNgn.toLocaleString()}
+                    </>
+                  ) : (
+                    <>
+                      {account.availableBalanceUsd.toLocaleString(undefined, {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                      })}
+                      <span className="text-[14px] font-brand font-extrabold text-[#B8FF57] ml-1.5">
+                        USDC
+                      </span>
+                    </>
+                  )}
+                </div>
+              )}
 
               <div className="inline-flex rounded-full bg-black/55 border border-white/[0.1] p-0.5 shrink-0">
                 {(['NGN', 'USDC'] as const).map((unit) => {

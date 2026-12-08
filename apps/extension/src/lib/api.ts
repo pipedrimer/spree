@@ -94,6 +94,145 @@ export async function saveStoredSettings(partial: Partial<StoredSettings>): Prom
   }
 }
 
+export interface CachedAccountSnapshot {
+  userId: string;
+  account: UserAccountSummary;
+  fundings: FundingRecord[];
+  transfers: BankTransferRecord[];
+  banks: NigerianBank[];
+  healthSignals: AssetHealthSignal[];
+  ngnPerUsdRate: number;
+  cachedAt: number;
+}
+
+const SNAPSHOT_STORAGE_KEY = 'spreeAccountSnapshot';
+let snapshotWriteQueue: Promise<void> = Promise.resolve();
+
+export function readCachedAccountSnapshotSync(): CachedAccountSnapshot | null {
+  try {
+    const raw = localStorage.getItem(SNAPSHOT_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<CachedAccountSnapshot> | null;
+    if (!parsed || typeof parsed.userId !== 'string' || !parsed.userId || !parsed.account) {
+      return null;
+    }
+    return {
+      userId: parsed.userId,
+      account: parsed.account,
+      fundings: Array.isArray(parsed.fundings) ? parsed.fundings : [],
+      transfers: Array.isArray(parsed.transfers) ? parsed.transfers : [],
+      banks: Array.isArray(parsed.banks) ? parsed.banks : [],
+      healthSignals: Array.isArray(parsed.healthSignals) ? parsed.healthSignals : [],
+      ngnPerUsdRate:
+        typeof parsed.ngnPerUsdRate === 'number' && parsed.ngnPerUsdRate > 0
+          ? parsed.ngnPerUsdRate
+          : 1360,
+      cachedAt: Number(parsed.cachedAt) || 0,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function getCachedAccountSnapshot(
+  expectedUserId?: string
+): Promise<CachedAccountSnapshot | null> {
+  let snap: CachedAccountSnapshot | null = null;
+  if (typeof chrome !== 'undefined' && chrome.storage?.local) {
+    try {
+      const res = await chrome.storage.local.get([SNAPSHOT_STORAGE_KEY]);
+      const raw = res[SNAPSHOT_STORAGE_KEY] as Partial<CachedAccountSnapshot> | undefined;
+      if (raw && typeof raw.userId === 'string' && raw.userId && raw.account) {
+        snap = {
+          userId: raw.userId,
+          account: raw.account,
+          fundings: Array.isArray(raw.fundings) ? raw.fundings : [],
+          transfers: Array.isArray(raw.transfers) ? raw.transfers : [],
+          banks: Array.isArray(raw.banks) ? raw.banks : [],
+          healthSignals: Array.isArray(raw.healthSignals) ? raw.healthSignals : [],
+          ngnPerUsdRate:
+            typeof raw.ngnPerUsdRate === 'number' && raw.ngnPerUsdRate > 0
+              ? raw.ngnPerUsdRate
+              : 1360,
+          cachedAt: Number(raw.cachedAt) || 0,
+        };
+      }
+    } catch {
+      // fall back to localStorage below
+    }
+  }
+  if (!snap) {
+    snap = readCachedAccountSnapshotSync();
+  }
+  if (!snap) return null;
+  if (expectedUserId && snap.userId !== expectedUserId) return null;
+  return snap;
+}
+
+export function saveCachedAccountSnapshot(
+  userId: string,
+  patch: Partial<Omit<CachedAccountSnapshot, 'userId' | 'cachedAt'>>
+): Promise<void> {
+  if (!userId) return Promise.resolve();
+  snapshotWriteQueue = snapshotWriteQueue
+    .catch(() => undefined)
+    .then(async () => {
+      const stored = await getStoredSettings();
+      if (stored.userId !== userId) return;
+      const prev = (await getCachedAccountSnapshot(userId)) ?? null;
+      const account = patch.account ?? prev?.account;
+      if (!account) return;
+
+      const next: CachedAccountSnapshot = {
+        userId,
+        account,
+        fundings: patch.fundings ?? prev?.fundings ?? [],
+        transfers: patch.transfers ?? prev?.transfers ?? [],
+        banks: patch.banks ?? prev?.banks ?? [],
+        healthSignals: patch.healthSignals ?? prev?.healthSignals ?? [],
+        ngnPerUsdRate:
+          typeof patch.ngnPerUsdRate === 'number' && patch.ngnPerUsdRate > 0
+            ? patch.ngnPerUsdRate
+            : prev?.ngnPerUsdRate || 1360,
+        cachedAt: Date.now(),
+      };
+
+      try {
+        localStorage.setItem(SNAPSHOT_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // ignore storage quota errors
+      }
+      if (typeof chrome !== 'undefined' && chrome.storage?.local) {
+        try {
+          await chrome.storage.local.set({ [SNAPSHOT_STORAGE_KEY]: next });
+        } catch {
+          // ignore storage errors
+        }
+      }
+    });
+  return snapshotWriteQueue;
+}
+
+export function clearCachedAccountSnapshot(): Promise<void> {
+  snapshotWriteQueue = snapshotWriteQueue
+    .catch(() => undefined)
+    .then(async () => {
+      try {
+        localStorage.removeItem(SNAPSHOT_STORAGE_KEY);
+      } catch {
+        // ignore storage errors
+      }
+      if (typeof chrome !== 'undefined' && chrome.storage?.local) {
+        try {
+          await chrome.storage.local.remove(SNAPSHOT_STORAGE_KEY);
+        } catch {
+          // ignore storage errors
+        }
+      }
+    });
+  return snapshotWriteQueue;
+}
+
 async function request<T>(apiUrl: string, path: string, init?: RequestInit): Promise<T> {
   const stored = await getStoredSettings();
   const headers: Record<string, string> = {
