@@ -684,6 +684,33 @@ function OnboardingSlides({ onFinish }: { onFinish: () => void }) {
   );
 }
 
+function formatActivityTime(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  const now = new Date();
+  const sameDay =
+    date.getFullYear() === now.getFullYear() &&
+    date.getMonth() === now.getMonth() &&
+    date.getDate() === now.getDate();
+  const timeStr = date.toLocaleTimeString(undefined, {
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+  if (sameDay) return `Today, ${timeStr}`;
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+  const isYesterday =
+    date.getFullYear() === yesterday.getFullYear() &&
+    date.getMonth() === yesterday.getMonth() &&
+    date.getDate() === yesterday.getDate();
+  if (isYesterday) return `Yesterday, ${timeStr}`;
+  const dateStr = date.toLocaleDateString(undefined, {
+    month: 'short',
+    day: 'numeric',
+  });
+  return `${dateStr}, ${timeStr}`;
+}
+
 function FooterBar() {
   return (
     <footer className="mt-auto pt-3 border-t border-white/[0.08] flex items-center justify-between gap-2">
@@ -1600,82 +1627,114 @@ export default function App() {
           )}
 
           {/* TAB 3: ACTIVITY */}
-          {tab === 'activity' && (
-            <div className="space-y-2 flex-1 overflow-y-auto max-h-[300px] pr-0.5">
-              {thenVsNow && (
-                <div className="rounded-2xl bg-[#B8FF57]/10 border border-[#B8FF57]/25 p-3 text-[11px] space-y-1">
-                  <div className="flex justify-between font-bold text-[#B8FF57]">
-                    <span>SOL Then vs Now</span>
-                    <button
-                      onClick={() => setThenVsNow(null)}
-                      className="text-zinc-300 underline cursor-pointer"
-                    >
-                      Close
-                    </button>
-                  </div>
-                  <p className="text-zinc-200 leading-relaxed">{thenVsNow.plainEnglishSummary}</p>
-                </div>
-              )}
+          {tab === 'activity' && (() => {
+            const activityItems = [
+              ...transfers.map((t) => ({
+                kind: 'transfer' as const,
+                id: t.id,
+                ts: Date.parse(t.createdAt) || 0,
+                transfer: t,
+              })),
+              ...fundings.map((f) => ({
+                kind: 'funding' as const,
+                id: f.id,
+                ts: Date.parse(f.createdAt) || 0,
+                funding: f,
+              })),
+            ].sort((a, b) => b.ts - a.ts);
 
-              {transfers.length === 0 && fundings.length === 0 && (
-                <div className="rounded-3xl bg-[#121216] border border-white/[0.08] p-8 text-center text-xs text-zinc-500">
-                  No activity yet
-                </div>
-              )}
-
-              {transfers.map((t) => {
-                const badge = formatStatus(t.status);
-                return (
-                  <div
-                    key={t.id}
-                    className="rounded-2xl bg-[#121216] border border-white/[0.07] p-3 text-xs space-y-1.5"
-                  >
-                    <div className="flex justify-between items-center gap-2">
-                      <span className="font-semibold text-white truncate">{t.merchantName}</span>
-                      <span className="font-display font-bold tabular-nums shrink-0">
-                        ₦{t.ngnAmount.toLocaleString()}
-                      </span>
-                    </div>
-                    <div className="flex justify-between items-center text-[11px]">
+            return (
+              <div className="space-y-2 flex-1 overflow-y-auto max-h-[300px] pr-0.5">
+                {thenVsNow && (
+                  <div className="rounded-2xl bg-[#B8FF57]/10 border border-[#B8FF57]/25 p-3 text-[11px] space-y-1">
+                    <div className="flex justify-between font-bold text-[#B8FF57]">
+                      <span>SOL Then vs Now</span>
                       <button
-                        onClick={() =>
-                          void spreeApi.getThenVsNow(apiUrl, t.id).then(setThenVsNow).catch(() => null)
-                        }
-                        className="text-[#B8FF57] hover:underline cursor-pointer"
+                        onClick={() => setThenVsNow(null)}
+                        className="text-zinc-300 underline cursor-pointer"
                       >
-                        SOL value →
+                        Close
                       </button>
-                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${badge.style}`}>
-                        {badge.label}
-                      </span>
                     </div>
+                    <p className="text-zinc-200 leading-relaxed">{thenVsNow.plainEnglishSummary}</p>
                   </div>
-                );
-              })}
+                )}
 
-              {fundings.map((f) => (
-                <div
-                  key={f.id}
-                  className="rounded-2xl bg-[#121216] border border-white/[0.07] p-3 text-xs flex justify-between items-center"
-                >
-                  <div>
-                    <div className="font-semibold text-white">Added {f.asset}</div>
-                    <a
-                      href={f.explorerUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-[11px] text-zinc-500 hover:text-[#B8FF57] inline-flex items-center gap-0.5"
+                {activityItems.length === 0 && (
+                  <div className="rounded-3xl bg-[#121216] border border-white/[0.08] p-8 text-center text-xs text-zinc-500">
+                    No activity yet
+                  </div>
+                )}
+
+                {activityItems.map((item) => {
+                  if (item.kind === 'transfer') {
+                    const t = item.transfer;
+                    const badge = formatStatus(t.status);
+                    const timeLabel = formatActivityTime(t.createdAt);
+                    return (
+                      <div
+                        key={t.id}
+                        className="rounded-2xl bg-[#121216] border border-white/[0.07] p-3 text-xs space-y-1.5"
+                      >
+                        <div className="flex justify-between items-start gap-2">
+                          <div className="min-w-0">
+                            <div className="font-semibold text-white truncate">{t.merchantName}</div>
+                            {timeLabel && (
+                              <div className="text-[10px] text-zinc-500 mt-0.5">{timeLabel}</div>
+                            )}
+                          </div>
+                          <span className="font-display font-bold tabular-nums shrink-0">
+                            ₦{t.ngnAmount.toLocaleString()}
+                          </span>
+                        </div>
+                        <div className="flex justify-between items-center text-[11px]">
+                          <button
+                            onClick={() =>
+                              void spreeApi.getThenVsNow(apiUrl, t.id).then(setThenVsNow).catch(() => null)
+                            }
+                            className="text-[#B8FF57] hover:underline cursor-pointer"
+                          >
+                            SOL value →
+                          </button>
+                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${badge.style}`}>
+                            {badge.label}
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  }
+
+                  const f = item.funding;
+                  const timeLabel = formatActivityTime(f.createdAt);
+                  return (
+                    <div
+                      key={f.id}
+                      className="rounded-2xl bg-[#121216] border border-white/[0.07] p-3 text-xs flex justify-between items-center gap-2"
                     >
-                      Receipt <ExternalLink className="w-2.5 h-2.5" />
-                    </a>
-                  </div>
-                  <div className="font-display font-bold text-[#B8FF57] tabular-nums">
-                    +₦{Math.round(f.netFundingUsd * ngnPerUsdRate).toLocaleString()}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
+                      <div className="min-w-0">
+                        <div className="font-semibold text-white">Added {f.asset}</div>
+                        <div className="mt-0.5 flex items-center gap-1.5 text-[10px] text-zinc-500 flex-wrap">
+                          {timeLabel && <span>{timeLabel}</span>}
+                          {timeLabel && <span>·</span>}
+                          <a
+                            href={f.explorerUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-[11px] text-zinc-400 hover:text-[#B8FF57] inline-flex items-center gap-0.5"
+                          >
+                            Receipt <ExternalLink className="w-2.5 h-2.5" />
+                          </a>
+                        </div>
+                      </div>
+                      <div className="font-display font-bold text-[#B8FF57] tabular-nums shrink-0">
+                        +₦{Math.round(f.netFundingUsd * ngnPerUsdRate).toLocaleString()}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            );
+          })()}
 
           <FooterBar />
         </>
