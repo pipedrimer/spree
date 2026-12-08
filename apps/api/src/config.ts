@@ -58,6 +58,7 @@ export interface AppConfig {
   nombaClientSecret: string;
   nombaAccountId: string;
   nombaWebhookSecret: string;
+  adminApiKey: string;
 }
 
 function extractHeliusApiKey(rpcUrl: string): string {
@@ -137,5 +138,6 @@ export function loadConfig(): AppConfig {
     nombaClientSecret: process.env.NOMBA_CLIENT_SECRET?.trim() ?? '',
     nombaAccountId: process.env.NOMBA_ACCOUNT_ID?.trim() ?? '',
     nombaWebhookSecret: process.env.NOMBA_WEBHOOK_SECRET?.trim() ?? '',
+    adminApiKey: process.env.ADMIN_API_KEY?.trim() ?? '',
   };
 }

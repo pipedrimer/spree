@@ -68,6 +68,9 @@ describe('Spree Nigeria: Generated Solana Wallet & Nomba Bank Transfer Engine', 
       databaseUrl: '',
       neonAuthUrl: '',
       neonAuthJwksUrl: '',
+      pajApiKey: '',
+      nombaWebhookSecret: '',
+      adminApiKey: '',
       sqlitePath: ':memory:',
       solanaNetwork: 'devnet' as const,
       platformFeeBps: 100,
@@ -567,5 +570,82 @@ describe('Spree Nigeria: Generated Solana Wallet & Nomba Bank Transfer Engine', 
     const guard = guardRes.json();
     expect(guard.ngnPerUsdRate).toBe(1680);
     expect(guard.signals.find((s: { asset: string }) => s.asset === 'USDC').priceNgn).toBe(1680);
+  }, 15_000);
+
+  it('guards admin PAJ routes, verifies payout webhooks, and accepts bumpa/selar/squad channels', async () => {
+    const { app } = await createTestApp({
+      adminApiKey: 'super-secret-admin-key',
+      nombaWebhookSecret: 'nomba-hmac-secret',
+    });
+
+    // 1) PAJ operator routes reject missing/wrong admin key
+    const unauthStatus = await app.inject({ method: 'GET', url: '/api/paj/status' });
+    expect(unauthStatus.statusCode).toBe(401);
+
+    const unauthOtp = await app.inject({
+      method: 'POST',
+      url: '/api/paj/initiate-otp',
+      payload: { email: 'ops@spree.ng' },
+    });
+    expect(unauthOtp.statusCode).toBe(401);
+
+    const authedStatus = await app.inject({
+      method: 'GET',
+      url: '/api/paj/status',
+      headers: { 'x-spree-admin-key': 'super-secret-admin-key' },
+    });
+    expect(authedStatus.statusCode).toBe(200);
+
+    // 2) Payout webhooks reject unverified requests
+    const badNomba = await app.inject({
+      method: 'POST',
+      url: '/api/webhooks/nomba',
+      payload: { eventType: 'payout_success', nombaTxRef: 'ref_123' },
+    });
+    expect(badNomba.statusCode).toBe(401);
+
+    const badPaj = await app.inject({
+      method: 'POST',
+      url: '/api/webhooks/paj',
+      payload: { id: 'paj_fake_order', status: 'COMPLETED' },
+    });
+    expect(badPaj.statusCode).toBe(401);
+
+    // 3) Bumpa, Selar, and Squad channels are accepted by /api/transfers/send
+    const signup = await app.inject({
+      method: 'POST',
+      url: '/api/auth/signup',
+      payload: { fullName: 'Tunde Store', email: 'tunde@spree.ng' },
+    });
+    const userId = signup.json().account.userId as string;
+
+    await app.inject({
+      method: 'POST',
+      url: '/api/funding/claim',
+      payload: {
+        userId,
+        asset: 'USDC',
+        netFundingUsd: 50,
+        depositSignature: 'devnet_demo_channel_test_001',
+        useDevnetDemo: true,
+      },
+    });
+
+    for (const ch of ['bumpa', 'selar', 'squad'] as const) {
+      const res = await app.inject({
+        method: 'POST',
+        url: '/api/transfers/send',
+        payload: {
+          userId,
+          merchantName: `${ch} merchant`,
+          channel: ch,
+          bankCode: '100039',
+          accountNumber: '0000000201',
+          ngnAmount: 1600,
+        },
+      });
+      expect(res.statusCode).toBe(200);
+      expect(res.json().transfer.channel).toBe(ch);
+    }
   });
 });

@@ -190,7 +190,7 @@ export async function buildServer(overrides: BuildServerOverrides = {}) {
     helius,
     onWebhookDepositAddress: (addr) => watcher.scanDepositAddress(addr),
   });
-  registerTransferRoutes(app, { coingecko, ledger, nomba: payoutAdapter, paj, neonAuth });
+  registerTransferRoutes(app, { config, coingecko, ledger, nomba: payoutAdapter, paj, neonAuth });
 
   app.addHook('onClose', async () => {
     watcher.stop();

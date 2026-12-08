@@ -1,6 +1,8 @@
-import { FastifyInstance } from 'fastify';
+import crypto from 'node:crypto';
+import { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { MIN_TRANSFER_NGN, PaymentChannel } from '@spree/shared';
+import { AppConfig } from '../config.js';
 import { CoinGeckoService } from '../services/coingecko.js';
 import { LedgerService } from '../services/ledger.js';
 import { NeonAuthService } from '../services/neonAuth.js';
@@ -13,15 +15,77 @@ const channelEnum = z.enum([
   'flutterwave',
   'korapay',
   'monnify',
+  'squad',
+  'bumpa',
+  'selar',
   'restaurant',
   'supermarket',
   'shop',
   'manual',
 ]);
 
+function safeEqual(a: string, b: string): boolean {
+  const bufA = Buffer.from(a);
+  const bufB = Buffer.from(b);
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
+function requireAdminKey(
+  req: FastifyRequest,
+  reply: FastifyReply,
+  config: AppConfig
+): boolean {
+  const expected = config.adminApiKey.trim();
+  // Fail-closed in production (mainnet-beta) or whenever ADMIN_API_KEY is configured
+  if (!expected) {
+    if (config.solanaNetwork === 'mainnet-beta') {
+      void reply.code(401).send({ error: 'Admin key required on production' });
+      return false;
+    }
+    return true;
+  }
+  const headerKey = String(req.headers['x-spree-admin-key'] ?? '').trim();
+  const authHeader = String(req.headers.authorization ?? '').trim();
+  const bearer = authHeader.toLowerCase().startsWith('bearer ')
+    ? authHeader.slice(7).trim()
+    : '';
+  const supplied = headerKey || bearer;
+  if (!supplied || !safeEqual(supplied, expected)) {
+    void reply.code(401).send({ error: 'Invalid or missing admin key' });
+    return false;
+  }
+  return true;
+}
+
+function verifyNombaWebhookAuth(req: FastifyRequest, config: AppConfig): boolean {
+  const secret = config.nombaWebhookSecret.trim();
+  if (!secret) {
+    return config.solanaNetwork !== 'mainnet-beta';
+  }
+  const sigHeader = String(
+    req.headers['x-nomba-signature'] ??
+      req.headers['nomba-signature'] ??
+      req.headers['x-webhook-signature'] ??
+      ''
+  ).trim();
+  const authHeader = String(req.headers.authorization ?? '').trim();
+  const bearer = authHeader.toLowerCase().startsWith('bearer ')
+    ? authHeader.slice(7).trim()
+    : '';
+  if (bearer && safeEqual(bearer, secret)) return true;
+  if (!sigHeader) return false;
+  if (safeEqual(sigHeader, secret)) return true;
+  const payloadStr = typeof req.body === 'string' ? req.body : JSON.stringify(req.body ?? {});
+  const computedHex = crypto.createHmac('sha256', secret).update(payloadStr).digest('hex');
+  const computedB64 = crypto.createHmac('sha256', secret).update(payloadStr).digest('base64');
+  return safeEqual(sigHeader.toLowerCase(), computedHex) || safeEqual(sigHeader, computedB64);
+}
+
 export function registerTransferRoutes(
   app: FastifyInstance,
   deps: {
+    config: AppConfig;
     coingecko: CoinGeckoService;
     ledger: LedgerService;
     nomba: NombaTransferAdapter;
@@ -29,8 +93,9 @@ export function registerTransferRoutes(
     neonAuth: NeonAuthService;
   }
 ) {
-  // PAJ Cash Operator Session Setup (verify 1 email OTP once so shoppers see 0 OTPs)
-  app.get('/api/paj/status', async (_req, reply) => {
+  // PAJ Cash Operator Session Setup (admin-only: protected by ADMIN_API_KEY)
+  app.get('/api/paj/status', async (req, reply) => {
+    if (!requireAdminKey(req, reply, deps.config)) return;
     if (!deps.paj) {
       return reply.send({ configured: false, activeProvider: deps.nomba.providerName });
     }
@@ -41,6 +106,7 @@ export function registerTransferRoutes(
   });
 
   app.post('/api/paj/initiate-otp', async (req, reply) => {
+    if (!requireAdminKey(req, reply, deps.config)) return;
     if (!deps.paj) {
       return reply.code(400).send({ error: 'PAJ_API_KEY is not configured in .env' });
     }
@@ -56,6 +122,7 @@ export function registerTransferRoutes(
   });
 
   app.post('/api/paj/verify-otp', async (req, reply) => {
+    if (!requireAdminKey(req, reply, deps.config)) return;
     if (!deps.paj) {
       return reply.code(400).send({ error: 'PAJ_API_KEY is not configured in .env' });
     }
@@ -77,7 +144,7 @@ export function registerTransferRoutes(
     }
   });
 
-  // PAJ Cash Offramp Webhook (`INIT` | `PAID` | `COMPLETED` | `FAILED`)
+  // PAJ Cash Offramp Webhook: ALWAYS re-verifies live order status directly from PAJ before reconciling
   app.post('/api/webhooks/paj', async (req, reply) => {
     const body = (req.body ?? {}) as {
       id?: string;
@@ -85,30 +152,50 @@ export function registerTransferRoutes(
       transactionType?: string;
       error_message?: string;
     };
-    const status = (body.status || '').toUpperCase();
     if (!body.id) {
       return reply.code(400).send({ error: 'Missing PAJ order id in webhook payload' });
     }
     if (body.transactionType && body.transactionType !== 'OFF_RAMP') {
       return reply.send({ ignored: true });
     }
-    if (status === 'INIT' || status === 'PAID' || status === 'PROCESSING') {
-      return reply.send({ received: true, status, pending: true });
+    let verifiedStatus: string;
+    if (deps.paj) {
+      try {
+        const live = await deps.paj.fetchOrderStatus(body.id);
+        verifiedStatus = (live.status || '').toUpperCase();
+      } catch (err) {
+        return reply.code(401).send({
+          error: err instanceof Error ? err.message : 'Unable to verify PAJ order status',
+        });
+      }
+    } else if (deps.config.solanaNetwork === 'mainnet-beta' || deps.config.adminApiKey) {
+      return reply.code(401).send({ error: 'PAJ adapter is not active' });
+    } else {
+      verifiedStatus = (body.status || '').toUpperCase();
     }
-    if (status !== 'COMPLETED' && status !== 'FAILED' && status !== 'ERROR') {
-      return reply.code(400).send({ error: `Unsupported PAJ webhook status: ${body.status}` });
+
+    if (
+      verifiedStatus === 'INIT' ||
+      verifiedStatus === 'PAID' ||
+      verifiedStatus === 'PROCESSING' ||
+      verifiedStatus === 'PENDING'
+    ) {
+      return reply.send({ received: true, status: verifiedStatus, pending: true });
+    }
+    if (verifiedStatus !== 'COMPLETED' && verifiedStatus !== 'FAILED' && verifiedStatus !== 'ERROR') {
+      return reply.code(400).send({ error: `Unsupported PAJ status: ${verifiedStatus}` });
     }
 
     try {
       const result = await deps.ledger.reconcileNombaWebhook({
         nombaTxRef: body.id,
-        eventType: status === 'COMPLETED' ? 'payout_success' : 'payout_refund',
+        eventType: verifiedStatus === 'COMPLETED' ? 'payout_success' : 'payout_refund',
         reason:
-          status === 'COMPLETED'
+          verifiedStatus === 'COMPLETED'
             ? undefined
             : body.error_message || 'PAJ Cash offramp failed: USD balance restored automatically',
       });
-      return reply.send({ received: true, ...result });
+      return reply.send({ received: true, verified: true, ...result });
     } catch (err) {
       return reply.code(404).send({
         error: err instanceof Error ? err.message : 'PAJ webhook reconciliation failed',
@@ -271,6 +358,9 @@ export function registerTransferRoutes(
 
   // Nomba Async Payout Webhook Receiver (`payout_success`, `payout_failed`, `payout_refund`)
   app.post('/api/webhooks/nomba', async (req, reply) => {
+    if (!verifyNombaWebhookAuth(req, deps.config)) {
+      return reply.code(401).send({ error: 'Invalid or missing webhook signature' });
+    }
     const body = (req.body ?? {}) as {
       event_type?: string;
       eventType?: string;
