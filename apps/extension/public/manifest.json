@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "SPREE",
   "version": "2.0.1",
-  "description": "Pay online merchant checkouts in one tap with your Spree balance.",
+  "description": "Pay online merchant checkouts in one tap with crypto in your Spree balance.",
   "icons": {
     "16": "icons/icon16.png",
     "48": "icons/icon48.png",
