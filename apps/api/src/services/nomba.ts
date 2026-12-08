@@ -5,6 +5,7 @@ import { AppConfig } from '../config.js';
 export const NIGERIAN_FALLBACK_BANKS: NigerianBank[] = [
   { code: '100039', name: 'Paystack-Titan', aliases: ['paystack titan', 'titan-paystack', 'titan trust'] },
   { code: '035', name: 'Wema Bank', aliases: ['wema', 'alat', 'paystack wema', 'flutterwave wema'] },
+  { code: '090567', name: 'Orokam Microfinance Bank Ltd', aliases: ['orokam', 'orokam mfb', 'ok mfb', 'flutterwave mfb'] },
   { code: '090315', name: 'Flutterwave Technology Solutions', aliases: ['flutterwave', 'flutterwave bank', 'rave'] },
   { code: '090360', name: 'CashConnect Microfinance Bank', aliases: ['cashconnect', 'cash connect'] },
   { code: '101', name: 'Providus Bank', aliases: ['providus', 'korapay providus'] },

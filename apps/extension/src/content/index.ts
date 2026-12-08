@@ -19,12 +19,12 @@ interface DetectedNigerianTransfer {
 const KNOWN_NIGERIAN_BANKS: Array<{ label: string; patterns: RegExp[] }> = [
   { label: 'Paystack-Titan', patterns: [/paystack[\s-]*titan/i, /titan[\s-]*paystack/i, /titan trust/i] },
   {
+    label: 'Orokam Microfinance Bank Ltd',
+    patterns: [/\borokam\b/i, /\bok\s*mfb\b/i, /flutterwave\s*mfb/i],
+  },
+  {
     label: 'Flutterwave Technology Solutions Limited',
-    patterns: [
-      /flutterwave\s*(?:mfb|technology|bank)/i,
-      /\bok\s*mfb\b/i,
-      /bank\s*name[\s:\n\r]+flutterwave\b/i,
-    ],
+    patterns: [/flutterwave\s*(?:technology|bank)/i, /bank\s*name[\s:\n\r]+flutterwave\b/i],
   },
   { label: 'Nomba Financial Services Limited', patterns: [/\bnomba\b/i] },
   { label: 'CashConnect Microfinance Bank', patterns: [/cash\s*connect/i] },
@@ -89,9 +89,9 @@ function extractNgnAmount(text: string): number | null {
 
 function extractNubanAccount(text: string): string | null {
   const contextual = text.match(
-    /(?:account\s*(?:number|no\.?)?|nuban|transfer\s*to)[\s:#-]{0,30}(\d{10})\b/i
+    /(?:account\s*(?:number|no\.?)?|nuban|transfer\s*to)(?:[\s:#-]|copy){0,40}(\d{10}|\d{3}[\s-]\d{3}[\s-]\d{4})\b/i
   );
-  if (contextual?.[1]) return contextual[1];
+  if (contextual?.[1]) return contextual[1].replace(/\D/g, '');
 
   const matches = text.match(/\b(\d{10})\b/g) ?? [];
   for (const candidate of matches) {
@@ -110,6 +110,9 @@ function extractBankNearCheckout(
     const snippet = labeled[1].trim();
     const matchLabeled = KNOWN_NIGERIAN_BANKS.find((b) => b.patterns.some((p) => p.test(snippet)));
     if (matchLabeled) return matchLabeled;
+    if (/orokam|ok\s*mfb|flutterwave\s*mfb/i.test(snippet)) {
+      return { label: 'Orokam Microfinance Bank Ltd', patterns: [] };
+    }
     if (/flutterwave/i.test(snippet)) {
       return { label: 'Flutterwave Technology Solutions Limited', patterns: [] };
     }
@@ -350,8 +353,19 @@ function mountSpreeTransferOverlay(initial: DetectedNigerianTransfer) {
   const host = document.createElement('div');
   host.id = 'spree-extension-host';
   host.style.cssText =
-    'position:fixed;bottom:22px;right:22px;z-index:2147483647;font-family:"DM Sans",Inter,system-ui,-apple-system,sans-serif;';
-  document.body.appendChild(host);
+    'position:fixed !important;inset:auto 22px 22px auto !important;margin:0 !important;padding:0 !important;border:none !important;background:transparent !important;overflow:visible !important;z-index:2147483647 !important;pointer-events:auto !important;font-family:"DM Sans",Inter,system-ui,-apple-system,sans-serif;';
+  // Promote into Chrome Top Layer so secured <dialog> / Radix / MUI modals with body{pointer-events:none} cannot block clicks
+  try {
+    host.setAttribute('popover', 'manual');
+  } catch {
+    // ignore if browser does not support popover
+  }
+  (document.documentElement || document.body).appendChild(host);
+  try {
+    (host as HTMLElement & { showPopover?: () => void }).showPopover?.();
+  } catch {
+    // fallback to fixed z-index positioning
+  }
 
   const shadow = host.attachShadow({ mode: 'open' });
   let isOpen = false;

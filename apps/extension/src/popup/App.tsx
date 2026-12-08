@@ -770,6 +770,8 @@ export default function App() {
   // Detected merchant site checkout
   const [detected, setDetected] = useState<DetectedCheckout | null>(null);
   const [verifiedStore, setVerifiedStore] = useState<BankAccountLookupResult | null>(null);
+  const [verifyingStore, setVerifyingStore] = useState(false);
+  const [lookupError, setLookupError] = useState<string | null>(null);
   const [liveQuote, setLiveQuote] = useState<CheckoutQuoteResponse | null>(null);
   const [scanning, setScanning] = useState(false);
 
@@ -931,24 +933,48 @@ export default function App() {
   useEffect(() => {
     if (!userId || !detected) {
       setVerifiedStore(null);
+      setVerifyingStore(false);
+      setLookupError(null);
       setLiveQuote(null);
       return;
     }
-    void Promise.all([
-      spreeApi.getQuote(apiUrl, detected.ngnAmount),
-      spreeApi.lookupAccount(apiUrl, {
+    let cancelled = false;
+    setVerifyingStore(true);
+    setLookupError(null);
+    setVerifiedStore(null);
+    void spreeApi
+      .getQuote(apiUrl, detected.ngnAmount)
+      .then((q) => {
+        if (!cancelled) setLiveQuote(q);
+      })
+      .catch(() => null);
+
+    void spreeApi
+      .lookupAccount(apiUrl, {
         accountNumber: detected.accountNumber,
         bankCode: detected.bankCode,
         merchantHint: detected.merchantName,
-      }),
-    ])
-      .then(([q, l]) => {
-        setLiveQuote(q);
-        setVerifiedStore(l);
       })
-      .catch(() => {
+      .then((l) => {
+        if (cancelled) return;
+        setVerifiedStore(l);
+        setLookupError(null);
+      })
+      .catch((err) => {
+        if (cancelled) return;
         setVerifiedStore(null);
+        setLookupError(
+          err instanceof Error
+            ? err.message
+            : `Could not verify ${detected.bankName} (${detected.accountNumber})`
+        );
+      })
+      .finally(() => {
+        if (!cancelled) setVerifyingStore(false);
       });
+    return () => {
+      cancelled = true;
+    };
   }, [detected, userId, apiUrl]);
 
   async function scanActiveTab(silent = false) {
@@ -1493,16 +1519,24 @@ export default function App() {
                         {checkoutTotalNgn.toLocaleString()}
                       </div>
 
-                      {verifiedStore && (
+                      {verifiedStore ? (
                         <div className="text-[11px] text-zinc-400 truncate">
-                          {verifiedStore.accountName}
+                          {verifiedStore.accountName} · {verifiedStore.bankName}
+                        </div>
+                      ) : verifyingStore ? (
+                        <div className="text-[11px] text-zinc-400">
+                          Verifying {detected.bankName} ({detected.accountNumber})...
+                        </div>
+                      ) : (
+                        <div className="text-[11px] text-zinc-500 truncate">
+                          {detected.bankName} · {detected.accountNumber}
                         </div>
                       )}
                     </div>
 
-                    {checkoutGuardError && (
+                    {(checkoutGuardError || lookupError) && (
                       <div className="rounded-xl bg-red-500/12 border border-red-500/25 px-3 py-2 text-xs text-red-200 font-medium">
-                        {checkoutGuardError}
+                        {checkoutGuardError || lookupError}
                       </div>
                     )}
                   </div>
@@ -1510,10 +1544,14 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => void handlePayCheckout()}
-                    disabled={loading || !verifiedStore || Boolean(checkoutGuardError)}
+                    disabled={loading || verifyingStore || !verifiedStore || Boolean(checkoutGuardError)}
                     className="w-full rounded-2xl bg-[#B8FF57] text-[#09090B] py-3.5 text-sm font-display font-bold hover:bg-[#c8ff7a] active:scale-[0.99] transition cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
                   >
-                    {loading ? 'Paying...' : `Pay ₦${detected.ngnAmount.toLocaleString()}`}
+                    {loading
+                      ? 'Paying...'
+                      : verifyingStore
+                        ? 'Verifying account...'
+                        : `Pay ₦${detected.ngnAmount.toLocaleString()}`}
                   </button>
                 </>
               ) : (

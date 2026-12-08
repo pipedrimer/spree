@@ -239,20 +239,25 @@ export class PajCashAdapter implements NombaTransferAdapter {
       (b) => typeof b?.code === 'string' && typeof b?.name === 'string' && b.name.trim().length > 0
     );
     const clean = (bankNameOrCode ?? '').trim().toLowerCase();
-    const byId = banks.find((b) => b.code.toLowerCase() === clean);
+    // Flutterwave MFB (formerly OK MFB) settles over NIP as Orokam Microfinance Bank Ltd
+    const normalizedClean =
+      /flutterwave\s*mfb|\bok\s*mfb\b|\borokam\b/i.test(clean)
+        ? 'orokam microfinance bank ltd'
+        : clean;
+    const byId = banks.find((b) => b.code.toLowerCase() === normalizedClean);
     if (byId) return byId;
 
-    const exact = banks.find((b) => b.name.toLowerCase() === clean);
+    const exact = banks.find((b) => b.name.toLowerCase() === normalizedClean);
     if (exact) return exact;
 
     const fuzzy = banks.find(
       (b) =>
-        b.name.toLowerCase().includes(clean) ||
-        clean.includes(b.name.toLowerCase()) ||
+        b.name.toLowerCase().includes(normalizedClean) ||
+        normalizedClean.includes(b.name.toLowerCase()) ||
         (b.aliases ?? []).some(
           (a) =>
             typeof a === 'string' &&
-            (clean.includes(a.toLowerCase()) || a.toLowerCase().includes(clean))
+            (normalizedClean.includes(a.toLowerCase()) || a.toLowerCase().includes(normalizedClean))
         )
     );
     if (fuzzy) return fuzzy;
@@ -323,15 +328,18 @@ export class PajCashAdapter implements NombaTransferAdapter {
     // If a gateway page sidebar (e.g. "Pay with OPay" on Flutterwave) caused the wrong bank
     // to be picked, probe the common Nigerian virtual-account issuer banks in parallel.
     const virtualIssuerQueries = [
+      'Orokam Microfinance Bank Ltd',
       'Wema Bank',
       'Flutterwave Technology Solutions Limited',
       'Nomba Financial Services Limited',
+      'Nombank MFB',
       'STERLING BANK',
       'PROVIDUS BANK',
       'PAYSTACK-TITAN',
       'Safe Haven MFB',
       'Globus Bank',
       'Cashconnect',
+      'Parallex Bank',
       '9Payment Service Bank',
       'VFD Microfinance',
       'Moniepoint',
@@ -355,6 +363,10 @@ export class PajCashAdapter implements NombaTransferAdapter {
     if (recovered) {
       return recovered;
     }
+
+    console.warn(
+      `[spree-lookup] unverified account=${cleanAccount} requestedBank=${input.bankCode} resolvedPrimary=${primaryBank.name} hint=${input.merchantHint ?? ''}`
+    );
 
     throw new Error(
       `Could not verify account ${cleanAccount} (${primaryBank.name}). Check that the bank transfer details are still active.`
