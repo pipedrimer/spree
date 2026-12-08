@@ -46,6 +46,7 @@ export interface AppConfig {
   usdtMint: string;
   platformFeeBps: number;
   platformMinFeeUsd: number;
+  ngnRateMarkup: number;
   payoutProvider: 'auto' | 'paj' | 'nomba' | 'simulator';
   pajEnv: 'staging' | 'production';
   pajApiKey: string;
@@ -120,6 +121,10 @@ export function loadConfig(): AppConfig {
       process.env.SOLANA_USDT_MINT ?? 'EJwZgeZrdC8TXTQbQBoL6bfuAnFUUy1PVCMB4DYPzVaS',
     platformFeeBps: Number(process.env.PLATFORM_FEE_BPS ?? 100),
     platformMinFeeUsd: Number(process.env.PLATFORM_MIN_FEE_USD ?? 0.1),
+    ngnRateMarkup:
+      process.env.NGN_RATE_MARKUP?.trim() && Number.isFinite(Number(process.env.NGN_RATE_MARKUP))
+        ? Number(process.env.NGN_RATE_MARKUP)
+        : 80,
     payoutProvider,
     pajEnv: process.env.PAJ_ENV === 'production' ? 'production' : 'staging',
     pajApiKey: process.env.PAJ_API_KEY?.trim() ?? '',

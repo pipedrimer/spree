@@ -62,7 +62,7 @@ describe('Spree Nigeria: Generated Solana Wallet & Nomba Bank Transfer Engine', 
     }
   });
 
-  async function createTestApp() {
+  async function createTestApp(overrides: Partial<ReturnType<typeof loadConfig>> = {}) {
     const config = {
       ...loadConfig(),
       databaseUrl: '',
@@ -72,6 +72,8 @@ describe('Spree Nigeria: Generated Solana Wallet & Nomba Bank Transfer Engine', 
       solanaNetwork: 'devnet' as const,
       platformFeeBps: 100,
       platformMinFeeUsd: 0.1,
+      ngnRateMarkup: 0,
+      ...overrides,
     };
     const coingecko = new StubCoinGeckoService(config);
     const nomba = new LocalNombaSimulatorAdapter();
@@ -540,5 +542,30 @@ describe('Spree Nigeria: Generated Solana Wallet & Nomba Bank Transfer Engine', 
       },
     });
     expect(badEmailHook.statusCode).toBe(401);
+  });
+
+  it('adds +80 Naira markup on top of CoinGecko NGN rate in quotes and health guard', async () => {
+    const { app } = await createTestApp({ ngnRateMarkup: 80 });
+
+    // Stub CoinGecko returns ₦1,600/$1 -> effective rate must be ₦1,680/$1
+    const quoteRes = await app.inject({
+      method: 'GET',
+      url: '/api/market/quote?amount=16800&currency=NGN',
+    });
+    expect(quoteRes.statusCode).toBe(200);
+    const quote = quoteRes.json();
+    expect(quote.ngnPerUsdRate).toBe(1680);
+    expect(quote.usdEquivalent).toBe(10);
+    expect(quote.assets.USDC.priceInNgn).toBe(1680);
+    expect(quote.assets.SOL.priceInNgn).toBe(336000);
+
+    const guardRes = await app.inject({
+      method: 'GET',
+      url: '/api/market/health-guard',
+    });
+    expect(guardRes.statusCode).toBe(200);
+    const guard = guardRes.json();
+    expect(guard.ngnPerUsdRate).toBe(1680);
+    expect(guard.signals.find((s: { asset: string }) => s.asset === 'USDC').priceNgn).toBe(1680);
   });
 });

@@ -133,10 +133,18 @@ export class CoinGeckoService {
     return Number(data[id]?.usd ?? (asset === 'SOL' ? 180 : 1));
   }
 
+  private getEffectiveNgnPerUsd(data: SimplePriceMap): number {
+    const rawUsdcNgn = Number(data['usd-coin']?.ngn ?? 1580);
+    const rawUsdcUsd = Number(data['usd-coin']?.usd ?? 1) || 1;
+    const rawNgnPerUsd = rawUsdcNgn / rawUsdcUsd;
+    const markup = Number.isFinite(this.config.ngnRateMarkup) ? this.config.ngnRateMarkup : 80;
+    return roundUsd(rawNgnPerUsd + markup);
+  }
+
   /**
    * Feature 1: Nigerian Naira (NGN) & Multi-Fiat Checkout FX Engine
    * Converts exact Naira checkout total (e.g. Paystack/Flutterwave/Korapay transfer)
-   * into live USD spending balance + SOL/USDC/USDT equivalents with zero FX markup.
+   * into live USD spending balance + SOL/USDC/USDT equivalents.
    */
   async getCheckoutQuote(
     fiatAmount: number,
@@ -145,17 +153,22 @@ export class CoinGeckoService {
     const { data, plan } = await this.getSimplePrices();
     const fiatKey = fiatCurrency.toLowerCase();
 
-    const usdcInFiat = Number(data['usd-coin']?.[fiatKey] ?? 1);
+    const ngnPerUsdRate = this.getEffectiveNgnPerUsd(data);
     const usdcInUsd = Number(data['usd-coin']?.usd ?? 1);
-    const usdcInNgn = Number(data['usd-coin']?.ngn ?? 1580);
-    const usdtInFiat = Number(data.tether?.[fiatKey] ?? usdcInFiat);
     const usdtInUsd = Number(data.tether?.usd ?? 1);
-    const usdtInNgn = Number(data.tether?.ngn ?? usdcInNgn);
-    const solInFiat = Number(data.solana?.[fiatKey] ?? 180);
     const solInUsd = Number(data.solana?.usd ?? 180);
-    const solInNgn = Number(data.solana?.ngn ?? solInUsd * usdcInNgn);
 
-    const ngnPerUsdRate = roundUsd(usdcInNgn / usdcInUsd);
+    const usdcInNgn = roundUsd(usdcInUsd * ngnPerUsdRate);
+    const usdtInNgn = roundUsd(usdtInUsd * ngnPerUsdRate);
+    const solInNgn = roundUsd(solInUsd * ngnPerUsdRate);
+
+    const usdcInFiat =
+      fiatCurrency === 'NGN' ? usdcInNgn : Number(data['usd-coin']?.[fiatKey] ?? 1);
+    const usdtInFiat =
+      fiatCurrency === 'NGN' ? usdtInNgn : Number(data.tether?.[fiatKey] ?? usdcInFiat);
+    const solInFiat =
+      fiatCurrency === 'NGN' ? solInNgn : Number(data.solana?.[fiatKey] ?? 180);
+
     const fxRateToUsd = fiatCurrency === 'USD' ? 1 : usdcInUsd / usdcInFiat;
     const usdEquivalent = roundUsd(fiatAmount * fxRateToUsd);
     const ngnAmount =
@@ -225,9 +238,7 @@ export class CoinGeckoService {
   }> {
     return this.cached('funding-health-guard', 120_000, async () => {
       const { data: prices, plan } = await this.getSimplePrices();
-      const ngnPerUsdRate = roundUsd(
-        Number(prices['usd-coin']?.ngn ?? 1580) / Number(prices['usd-coin']?.usd ?? 1)
-      );
+      const ngnPerUsdRate = this.getEffectiveNgnPerUsd(prices);
 
       const poolLookups = await Promise.all(
         (['USDC', 'USDT', 'SOL'] as SupportedAsset[]).map(async (asset) => {
@@ -254,7 +265,7 @@ export class CoinGeckoService {
         (asset) => {
           const id = COINGECKO_IDS[asset] as keyof SimplePriceMap;
           const priceUsd = Number(prices[id]?.usd ?? (asset === 'SOL' ? 180 : 1));
-          const priceNgn = roundUsd(Number(prices[id]?.ngn ?? priceUsd * ngnPerUsdRate));
+          const priceNgn = roundUsd(priceUsd * ngnPerUsdRate);
           const change24hPct = roundCrypto(Number(prices[id]?.usd_24h_change ?? 0), 2);
           const liquidity = liquidityByAsset[asset];
 
@@ -330,7 +341,9 @@ export class CoinGeckoService {
       const usdToHome =
         homeCurrency === 'USD'
           ? 1
-          : Number(prices['usd-coin']?.[fiatKey] ?? 1580) / Number(prices['usd-coin']?.usd ?? 1);
+          : homeCurrency === 'NGN'
+            ? this.getEffectiveNgnPerUsd(prices)
+            : Number(prices['usd-coin']?.[fiatKey] ?? 1580) / Number(prices['usd-coin']?.usd ?? 1);
 
       let holdings: WalletTokenHolding[] = [];
       let source: WalletScanResponse['source'] = 'coingecko-onchain';
