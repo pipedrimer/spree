@@ -26,7 +26,7 @@ const KNOWN_NIGERIAN_BANKS: Array<{ label: string; patterns: RegExp[] }> = [
     label: 'Flutterwave Technology Solutions Limited',
     patterns: [/flutterwave\s*(?:technology|bank)/i, /bank\s*name[\s:\n\r]+flutterwave\b/i],
   },
-  { label: 'Nomba Financial Services Limited', patterns: [/\bnomba\b/i] },
+  { label: 'Nombank MFB', patterns: [/\bnomba\b/i, /\bnombank\b/i] },
   { label: 'CashConnect Microfinance Bank', patterns: [/cash\s*connect/i] },
   { label: 'SafeTrust', patterns: [/safe\s*trust/i] },
   { label: 'Wema Bank', patterns: [/\bwema\b/i, /\balat\b/i] },
@@ -116,8 +116,8 @@ function extractBankNearCheckout(
     if (/flutterwave/i.test(snippet)) {
       return { label: 'Flutterwave Technology Solutions Limited', patterns: [] };
     }
-    if (/nomba/i.test(snippet)) {
-      return { label: 'Nomba Financial Services Limited', patterns: [] };
+    if (/nomba|nombank/i.test(snippet)) {
+      return { label: 'Nombank MFB', patterns: [] };
     }
   }
 

@@ -239,11 +239,13 @@ export class PajCashAdapter implements NombaTransferAdapter {
       (b) => typeof b?.code === 'string' && typeof b?.name === 'string' && b.name.trim().length > 0
     );
     const clean = (bankNameOrCode ?? '').trim().toLowerCase();
-    // Flutterwave MFB (formerly OK MFB) settles over NIP as Orokam Microfinance Bank Ltd
+    // Map gateway-branded virtual banks to their exact PAJ NIP institution names
     const normalizedClean =
       /flutterwave\s*mfb|\bok\s*mfb\b|\borokam\b/i.test(clean)
         ? 'orokam microfinance bank ltd'
-        : clean;
+        : /\bnomba\b|\bnombank\b/i.test(clean)
+          ? 'nombank mfb'
+          : clean;
     const byId = banks.find((b) => b.code.toLowerCase() === normalizedClean);
     if (byId) return byId;
 
@@ -329,10 +331,10 @@ export class PajCashAdapter implements NombaTransferAdapter {
     // to be picked, probe the common Nigerian virtual-account issuer banks in parallel.
     const virtualIssuerQueries = [
       'Orokam Microfinance Bank Ltd',
+      'Nombank MFB',
       'Wema Bank',
       'Flutterwave Technology Solutions Limited',
       'Nomba Financial Services Limited',
-      'Nombank MFB',
       'STERLING BANK',
       'PROVIDUS BANK',
       'PAYSTACK-TITAN',

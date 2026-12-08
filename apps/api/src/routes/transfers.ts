@@ -186,6 +186,12 @@ export function registerTransferRoutes(
       return reply.code(400).send({ error: `Unsupported PAJ status: ${verifiedStatus}` });
     }
 
+    if (verifiedStatus === 'FAILED' || verifiedStatus === 'ERROR') {
+      console.warn(
+        `[spree-paj-webhook] PAJ order ${body.id} failed | status=${verifiedStatus} | payload=${JSON.stringify(body).slice(0, 400)}`
+      );
+    }
+
     try {
       const result = await deps.ledger.reconcileNombaWebhook({
         nombaTxRef: body.id,
