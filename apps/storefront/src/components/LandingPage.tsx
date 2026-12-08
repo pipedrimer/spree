@@ -959,44 +959,38 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
             </div>
           </div>
 
-          {/* Right: Feature Copy & 4 Obsidian Tiles */}
+          {/* Right: Clean Consumer Copy & Tight Highlights */}
           <div className="lg:col-span-7 space-y-6">
             <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#B8FF57]/14 border border-[#B8FF57]/35 text-[#B8FF57] text-[11px] font-extrabold uppercase tracking-[0.08em]">
               Instant Solana Funding
             </span>
 
             <h2 className="font-display text-3xl sm:text-5xl font-extrabold tracking-[-0.03em] leading-[1.06] text-white">
-              One Solana address.
+              Fund once.
               <br />
-              <span className="text-[#B8FF57]">Zero</span> wallet popups.
+              Spend on <span className="text-[#B8FF57]">any</span> Naira checkout.
             </h2>
 
             <p className="text-base sm:text-lg text-zinc-400 leading-relaxed max-w-xl">
-              Sign in with a 6-digit email code and get your permanent Solana deposit address. Send
-              USDC, USDT, or SOL from any wallet or exchange and get credited in seconds.
+              Send USDC, USDT, or SOL from any wallet or exchange.
             </p>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 pt-2">
               {[
                 {
                   icon: Zap,
-                  title: '~2 sec detection',
-                  desc: 'Helius Mainnet webhooks detect and credit your Solana deposits automatically.',
+                  title: 'Instant credit',
+                  desc: 'Deposits land in seconds, ready to spend.',
                 },
                 {
                   icon: Sparkles,
                   title: 'Live NGN / USDC',
-                  desc: 'Toggle between Naira and USDC balances anytime with live CoinGecko pricing.',
+                  desc: 'Switch balance views anytime at live rates.',
                 },
                 {
                   icon: ShieldCheck,
-                  title: 'Transparent 1% fee',
-                  desc: 'Flat funding fee with ₦500 minimum and strict balance guardrails.',
-                },
-                {
-                  icon: CheckCircle2,
-                  title: 'Passwordless Auth',
-                  desc: 'Fast 6-digit email sign-in backed by signed Ed25519 session tokens.',
+                  title: 'Clear 1% fee',
+                  desc: 'Merchants always receive the exact total.',
                 },
               ].map((item) => {
                 const Icon = item.icon;
@@ -1004,15 +998,15 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
                   <div
                     key={item.title}
                     data-reveal
-                    className="rounded-2xl bg-[#111115] border border-white/[0.09] hover:border-[#B8FF57]/45 p-5 transition duration-300 hover:-translate-y-1"
+                    className="rounded-2xl bg-[#111115] border border-white/[0.09] hover:border-[#B8FF57]/45 p-4 transition duration-300 hover:-translate-y-1"
                   >
-                    <div className="flex items-center gap-2.5">
+                    <div className="flex items-center gap-2">
                       <Icon className="w-4 h-4 text-[#B8FF57] shrink-0" />
-                      <div className="font-display text-lg font-extrabold text-[#B8FF57]">
+                      <div className="font-display text-base font-extrabold text-[#B8FF57]">
                         {item.title}
                       </div>
                     </div>
-                    <p className="text-xs sm:text-[13.5px] text-zinc-400 mt-2 leading-relaxed">
+                    <p className="text-xs text-zinc-400 mt-1.5 leading-relaxed">
                       {item.desc}
                     </p>
                   </div>
