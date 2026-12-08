@@ -6,7 +6,6 @@ import {
   CheckCircle2,
   Chrome,
   Play,
-  ShieldCheck,
   Sparkles,
   Zap,
 } from 'lucide-react';
@@ -972,10 +971,11 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
             </h2>
 
             <p className="text-base sm:text-lg text-zinc-400 leading-relaxed max-w-xl">
-              Send USDC, USDT, or SOL from any wallet or exchange.
+              Send USDC, USDT, or SOL from any wallet or exchange.{' '}
+              <span className="text-zinc-200 font-semibold">1% transaction fee.</span>
             </p>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 pt-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-2">
               {[
                 {
                   icon: Zap,
@@ -986,11 +986,6 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
                   icon: Sparkles,
                   title: 'Live NGN / USDC',
                   desc: 'Switch balance views anytime at live rates.',
-                },
-                {
-                  icon: ShieldCheck,
-                  title: 'Clear 1% fee',
-                  desc: 'Merchants always receive the exact total.',
                 },
               ].map((item) => {
                 const Icon = item.icon;
