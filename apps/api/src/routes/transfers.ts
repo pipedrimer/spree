@@ -280,7 +280,10 @@ export function registerTransferRoutes(
     const schema = z.object({
       accountNumber: z.string().regex(/^\d{10}$/, 'Account number must be 10 digits'),
       bankCode: z.string().min(2).max(64),
-      merchantHint: z.string().max(120).optional(),
+      merchantHint: z
+        .string()
+        .transform((s) => s.trim().slice(0, 120))
+        .optional(),
     });
     const parsed = schema.safeParse(req.body);
     if (!parsed.success) {
@@ -300,8 +303,14 @@ export function registerTransferRoutes(
   app.post('/api/transfers/send', async (req, reply) => {
     const schema = z.object({
       userId: z.string().min(4),
-      merchantName: z.string().min(1).max(120),
-      merchantUrl: z.string().max(300).default('in-person://nigeria'),
+      merchantName: z
+        .string()
+        .min(1)
+        .transform((s) => s.trim().slice(0, 120)),
+      merchantUrl: z
+        .string()
+        .transform((s) => s.trim().slice(0, 500))
+        .default('in-person://nigeria'),
       channel: channelEnum.default('manual'),
       bankCode: z.string().min(2).max(64),
       accountNumber: z.string().regex(/^\d{10}$/, 'Account number must be 10 digits'),
@@ -309,7 +318,10 @@ export function registerTransferRoutes(
         .number()
         .min(MIN_TRANSFER_NGN, `Minimum transaction amount is ₦${MIN_TRANSFER_NGN.toLocaleString()}`)
         .max(50_000_000),
-      narration: z.string().max(140).optional(),
+      narration: z
+        .string()
+        .transform((s) => s.trim().slice(0, 140))
+        .optional(),
       idempotencyKey: z.string().min(4).max(128).optional(),
       simulatePending: z.boolean().optional().default(false),
     });

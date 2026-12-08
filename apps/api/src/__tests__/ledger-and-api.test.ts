@@ -638,6 +638,7 @@ describe('Spree Nigeria: Generated Solana Wallet & Nomba Bank Transfer Engine', 
         payload: {
           userId,
           merchantName: `${ch} merchant`,
+          merchantUrl: `https://checkout.${ch}.com/pay?token=${'x'.repeat(1200)}`,
           channel: ch,
           bankCode: '100039',
           accountNumber: '0000000201',
