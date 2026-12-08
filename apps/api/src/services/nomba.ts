@@ -23,7 +23,7 @@ export const NIGERIAN_FALLBACK_BANKS: NigerianBank[] = [
   { code: '999991', name: 'PalmPay', aliases: ['palmpay'] },
   { code: '50211', name: 'Kuda Bank', aliases: ['kuda'] },
   { code: '50515', name: 'Moniepoint MFB', aliases: ['moniepoint', 'monnify'] },
-  { code: '090645', name: 'Nomba MFB', aliases: ['nomba'] },
+  { code: '090645', name: 'Nomba Financial Services Limited', aliases: ['nomba', 'nomba mfb', 'nomba financial', 'kudi'] },
 ];
 
 export interface NombaPayoutRequest {

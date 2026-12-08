@@ -324,7 +324,8 @@ export class PajCashAdapter implements NombaTransferAdapter {
     // to be picked, probe the common Nigerian virtual-account issuer banks in parallel.
     const virtualIssuerQueries = [
       'Wema Bank',
-      'Flutterwave Technology Solutions',
+      'Flutterwave Technology Solutions Limited',
+      'Nomba Financial Services Limited',
       'STERLING BANK',
       'PROVIDUS BANK',
       'PAYSTACK-TITAN',

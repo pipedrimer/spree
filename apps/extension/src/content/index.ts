@@ -18,7 +18,15 @@ interface DetectedNigerianTransfer {
 
 const KNOWN_NIGERIAN_BANKS: Array<{ label: string; patterns: RegExp[] }> = [
   { label: 'Paystack-Titan', patterns: [/paystack[\s-]*titan/i, /titan[\s-]*paystack/i, /titan trust/i] },
-  { label: 'Flutterwave Technology Solutions', patterns: [/flutterwave\s*technology/i, /bank\s*name[\s:]+flutterwave\b/i, /bank[\s:]+flutterwave\b/i] },
+  {
+    label: 'Flutterwave Technology Solutions Limited',
+    patterns: [
+      /flutterwave\s*(?:mfb|technology|bank)/i,
+      /\bok\s*mfb\b/i,
+      /bank\s*name[\s:\n\r]+flutterwave\b/i,
+    ],
+  },
+  { label: 'Nomba Financial Services Limited', patterns: [/\bnomba\b/i] },
   { label: 'CashConnect Microfinance Bank', patterns: [/cash\s*connect/i] },
   { label: 'SafeTrust', patterns: [/safe\s*trust/i] },
   { label: 'Wema Bank', patterns: [/\bwema\b/i, /\balat\b/i] },
@@ -59,7 +67,6 @@ const KNOWN_NIGERIAN_BANKS: Array<{ label: string; patterns: RegExp[] }> = [
   { label: 'MoMo PSB', patterns: [/\bmomo\s*psb\b/i] },
   { label: 'SmartCash PSB', patterns: [/smart\s*cash/i] },
   { label: 'Carbon', patterns: [/\bcarbon\s*(?:mfb|bank)?\b/i] },
-  { label: 'Nomba MFB', patterns: [/\bnomba\b/i] },
 ];
 
 const SPREE_SVG_MARK = `<svg width="28" height="30" viewBox="12 10 40 44" fill="none"><path d="M16 26L38 14L48 26L26 38L16 26Z" fill="#B8FF57"/><path d="M16 38L38 26L48 38L26 50L16 38Z" fill="#FFFFFF"/></svg>`;
@@ -104,7 +111,10 @@ function extractBankNearCheckout(
     const matchLabeled = KNOWN_NIGERIAN_BANKS.find((b) => b.patterns.some((p) => p.test(snippet)));
     if (matchLabeled) return matchLabeled;
     if (/flutterwave/i.test(snippet)) {
-      return { label: 'Flutterwave Technology Solutions', patterns: [] };
+      return { label: 'Flutterwave Technology Solutions Limited', patterns: [] };
+    }
+    if (/nomba/i.test(snippet)) {
+      return { label: 'Nomba Financial Services Limited', patterns: [] };
     }
   }
 
@@ -153,7 +163,10 @@ function detectNigerianTransferModal(): DetectedNigerianTransfer | null {
     host.includes('ravepay') ||
     host.includes('korapay') ||
     host.includes('monnify') ||
+    host.includes('moniepoint') ||
+    host.includes('nomba') ||
     host.includes('squadco') ||
+    host.includes('habaripay') ||
     host.includes('interswitch') ||
     host.includes('quickteller') ||
     host.includes('remita') ||
@@ -168,12 +181,18 @@ function detectNigerianTransferModal(): DetectedNigerianTransfer | null {
     host.includes('hydrogenpay') ||
     host.includes('alatpay') ||
     host.includes('xpresspay') ||
+    host.includes('coralpay') ||
+    host.includes('klasha') ||
+    host.includes('voguepay') ||
+    host.includes('payvessel') ||
+    host.includes('lenco') ||
     host.includes('kongapay') ||
     host.includes('jumiapay') ||
     host.includes('mainstack') ||
     host.includes('chowdeck') ||
     host.includes('bumpa') ||
-    host.includes('selar');
+    host.includes('selar') ||
+    host.includes('spendingspree');
 
   const hasTransferIntent =
     isKnownGatewayHost ||
