@@ -146,15 +146,17 @@ function CoinGeckoPill() {
   );
 }
 
+const CHROME_WEB_STORE_URL =
+  'https://chromewebstore.google.com/detail/spree/oepgblndfcmcjjapgfepgcgmfbbjnjjj';
+
 export function LandingPage({ onNavigate }: LandingPageProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const [presetIdx, setPresetIdx] = useState(0);
   const [demoPaid, setDemoPaid] = useState(false);
   const [burstKey, setBurstKey] = useState(0);
   const [walletUnit, setWalletUnit] = useState<'NGN' | 'USDC'>('NGN');
-  const [rates, setRates] = useState({ USDC: 1360, USDT: 1360, SOL: 118520 });
-  const [ngnPerUsd, setNgnPerUsd] = useState(1360);
-  const [showInstallTip, setShowInstallTip] = useState(false);
+  const [rates, setRates] = useState({ USDC: 1435, USDT: 1435, SOL: 118520 });
+  const [ngnPerUsd, setNgnPerUsd] = useState(1435);
 
   const activePreset = HERO_PRESETS[presetIdx];
   const usdAmount = (activePreset.ngnAmount / ngnPerUsd).toFixed(2);
@@ -285,15 +287,16 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
               <Play className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#B8FF57]" />
               <span>Demo</span>
             </button>
-            <button
-              type="button"
-              onClick={() => setShowInstallTip(true)}
+            <a
+              href={CHROME_WEB_STORE_URL}
+              target="_blank"
+              rel="noreferrer"
               className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-full bg-[#B8FF57] text-[#09090B] hover:bg-[#c8ff7a] active:scale-[0.98] text-[11px] sm:text-xs font-display font-extrabold tracking-tight transition cursor-pointer shadow-[0_0_24px_rgba(184,255,87,0.28)]"
             >
               <Chrome className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Add to Chrome</span>
               <span className="sm:hidden">Install</span>
-            </button>
+            </a>
           </div>
         </div>
       </header>
@@ -342,15 +345,16 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
             </div>
 
             <div className="spree-enter spree-enter-d3 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 pt-2">
-              <button
-                type="button"
-                onClick={() => setShowInstallTip(true)}
+              <a
+                href={CHROME_WEB_STORE_URL}
+                target="_blank"
+                rel="noreferrer"
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-[#B8FF57] text-[#09090B] border-2 border-[#09090B] font-display text-sm font-extrabold tracking-tight hover:bg-[#c8ff7a] hover:-translate-y-0.5 active:translate-y-0 transition cursor-pointer shadow-[0_12px_36px_rgba(184,255,87,0.25)]"
               >
                 <Chrome className="w-4 h-4" />
                 Add SPREE to Chrome
                 <ArrowRight className="w-4 h-4" />
-              </button>
+              </a>
               <button
                 type="button"
                 onClick={() => onNavigate('/demo')}
@@ -1023,15 +1027,16 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
               shop on their platforms.
             </p>
             <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 pt-2">
-              <button
-                type="button"
-                onClick={() => setShowInstallTip(true)}
+              <a
+                href={CHROME_WEB_STORE_URL}
+                target="_blank"
+                rel="noreferrer"
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-[#09090B] text-[#B8FF57] font-display text-sm font-extrabold hover:bg-zinc-900 transition cursor-pointer"
               >
                 <Chrome className="w-4 h-4" />
                 Add SPREE to Chrome
                 <ArrowRight className="w-4 h-4" />
-              </button>
+              </a>
               <button
                 type="button"
                 onClick={() => onNavigate('/demo')}
@@ -1085,58 +1090,6 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
           </div>
         </div>
       </footer>
-
-      {/* CHROME EXTENSION INSTALL MODAL */}
-      {showInstallTip && (
-        <div
-          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
-          onClick={() => setShowInstallTip(false)}
-        >
-          <div
-            className="w-full max-w-md rounded-[28px] bg-[#111115] border border-[#B8FF57]/40 p-6 space-y-4 shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <FoldedNoteLogo size={28} />
-                <span className="spree-wordmark spree-wordmark-split text-base">SPREE</span>
-              </div>
-              <span className="px-2.5 py-0.5 rounded-full bg-[#B8FF57]/15 border border-[#B8FF57]/35 text-[#B8FF57] text-[10px] font-bold uppercase tracking-wider">
-                Chrome Store Review
-              </span>
-            </div>
-
-            <h3 className="font-display text-xl font-extrabold text-white">
-              SPREE Chrome Extension
-            </h3>
-            <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed">
-              SPREE is being published to the Chrome Web Store. While review completes, you can test
-              the full checkout flow right now in the interactive playground.
-            </p>
-
-            <div className="flex items-center gap-2.5 pt-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setShowInstallTip(false);
-                  onNavigate('/demo');
-                }}
-                className="flex-1 rounded-2xl bg-[#B8FF57] text-[#09090B] py-3 text-xs sm:text-sm font-display font-extrabold hover:bg-[#c8ff7a] transition cursor-pointer inline-flex items-center justify-center gap-1.5"
-              >
-                <Play className="w-4 h-4" />
-                Try Interactive Demo
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowInstallTip(false)}
-                className="px-4 py-3 rounded-2xl bg-white/[0.06] border border-white/[0.1] text-xs font-semibold text-zinc-300 hover:text-white transition cursor-pointer"
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
