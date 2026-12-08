@@ -201,9 +201,7 @@ export async function sweepGeneratedWalletSplit(
 
     const requestedFeeRaw = BigInt(Math.max(0, Math.floor(params.feeCryptoAmount * 10 ** decimals)));
     const feeRaw = requestedFeeRaw > availableRaw ? availableRaw : requestedFeeRaw;
-    const requestedNetRaw = BigInt(Math.max(0, Math.floor(params.netCryptoAmount * 10 ** decimals)));
-    const maxNetRaw = availableRaw - feeRaw;
-    const netRaw = feeRaw === 0n ? availableRaw : requestedNetRaw > maxNetRaw ? maxNetRaw : requestedNetRaw;
+    const netRaw = availableRaw - feeRaw;
 
     if (netRaw > 0n) {
       tx.add(

@@ -50,9 +50,11 @@ export class BackgroundWatcher {
     netFundingUsd: number;
     platformFeeUsd: number;
   } {
-    // 0% deposit fee: 100% of deposited value credits the user's spending balance.
-    // The 1% platform fee is charged on top of outbound merchant transactions.
-    return { netFundingUsd: roundUsd(grossUsd), platformFeeUsd: 0 };
+    // 1% deposit fee deducted from incoming deposit; remaining 99% credits spending balance.
+    const feeRate = this.config.platformFeeBps / 10_000;
+    const platformFeeUsd = roundUsd(Math.max(0.01, grossUsd * feeRate));
+    const netFundingUsd = roundUsd(Math.max(0, grossUsd - platformFeeUsd));
+    return { netFundingUsd, platformFeeUsd };
   }
 
   async tick(): Promise<void> {
@@ -136,12 +138,13 @@ export class BackgroundWatcher {
         const { netFundingUsd, platformFeeUsd } = this.computeNetFromGrossUsd(grossUsd);
         if (netFundingUsd <= 0) continue;
 
-        const feeCrypto = 0;
-        const netCrypto = roundCrypto(sweepableAmount, 6);
+        const feeRate = this.config.platformFeeBps / 10_000;
+        const feeCrypto = roundCrypto(sweepableAmount * feeRate, 6);
+        const netCrypto = roundCrypto(Math.max(0, sweepableAmount - feeCrypto), 6);
         if (netCrypto <= 0) continue;
 
         console.log(
-          `[spree-watcher] detected ${item.amount} ${item.asset} ($${grossUsd}) in ${user.email}'s wallet: auto-sweeping...`
+          `[spree-watcher] detected ${item.amount} ${item.asset} ($${grossUsd}) in ${user.email}'s wallet: auto-sweeping (1% deposit fee)...`
         );
 
         const swept = await sweepGeneratedWalletSplit(this.config, {
@@ -162,7 +165,7 @@ export class BackgroundWatcher {
         });
 
         console.log(
-          `[spree-watcher] auto-credited $${netFundingUsd.toFixed(2)} (0% deposit fee) to ${user.email} | tx=${swept.signature}`
+          `[spree-watcher] auto-credited $${netFundingUsd.toFixed(2)} (deducted $${platformFeeUsd.toFixed(2)} deposit fee) to ${user.email} | tx=${swept.signature}`
         );
       }
     } catch (err) {
