@@ -23,6 +23,7 @@ export interface BuildServerOverrides {
   coingecko?: CoinGeckoService;
   nomba?: NombaTransferAdapter;
   neonAuth?: NeonAuthService;
+  email?: BrandedEmailService;
 }
 
 export async function buildServer(overrides: BuildServerOverrides = {}) {
@@ -50,9 +51,9 @@ export async function buildServer(overrides: BuildServerOverrides = {}) {
     payoutAdapter = createNombaAdapter(config);
   }
 
-  const ledger = new LedgerService(db, config, payoutAdapter);
+  const email = overrides.email ?? new BrandedEmailService(config);
+  const ledger = new LedgerService(db, config, payoutAdapter, email);
   const neonAuth = overrides.neonAuth ?? new NeonAuthService(config);
-  const email = new BrandedEmailService(config);
   const helius = new HeliusWebhookService(config);
   const watcher = new BackgroundWatcher(config, coingecko, ledger, paj);
 

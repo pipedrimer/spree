@@ -361,7 +361,7 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl bg-[#141418] border border-white/[0.14] hover:border-[#B8FF57]/60 text-white font-display text-sm font-bold tracking-tight hover:-translate-y-0.5 transition cursor-pointer"
               >
                 <Play className="w-4 h-4 text-[#B8FF57]" />
-                Try Live Checkout Demo
+                Watch Product Demo
               </button>
             </div>
           </div>
@@ -1043,7 +1043,7 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl bg-white/80 hover:bg-white border-2 border-[#09090B] text-[#09090B] font-display text-sm font-extrabold transition cursor-pointer"
               >
                 <Play className="w-4 h-4" />
-                Open Checkout Playground
+                Watch Product Demo
               </button>
             </div>
           </div>
@@ -1077,7 +1077,7 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
               onClick={() => onNavigate('/demo')}
               className="hover:text-white transition cursor-pointer"
             >
-              Checkout Demo
+              Product Demo
             </button>
             <button
               type="button"

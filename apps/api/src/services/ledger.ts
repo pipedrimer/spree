@@ -17,6 +17,7 @@ import {
 import { AppConfig } from '../config.js';
 import { SpreeDb, SpreeDbTx } from '../db.js';
 import { NombaTransferAdapter } from './nomba.js';
+import { BrandedEmailService } from './email.js';
 import { generateUserSolanaDepositWallet } from './solana.js';
 
 interface UserRow {
@@ -97,7 +98,8 @@ export class LedgerService {
   constructor(
     private readonly db: SpreeDb,
     private readonly config: AppConfig,
-    private readonly nomba: NombaTransferAdapter
+    private readonly nomba: NombaTransferAdapter,
+    private readonly email?: BrandedEmailService
   ) {}
 
   private async addLedgerEntry(
@@ -359,10 +361,34 @@ export class LedgerService {
       'SELECT * FROM funding_transactions WHERE id = ?',
       [id]
     ))!;
+    const funding = this.mapFundingRow(row);
+    const updatedAccount = (await this.getAccountSummary(user.id))!;
+
+    if (this.email?.enabled) {
+      void this.email
+        .sendDepositReceiptEmail({
+          to: updatedAccount.email,
+          recipientName: updatedAccount.fullName,
+          asset: funding.asset,
+          cryptoAmount: funding.cryptoAmount,
+          netFundingUsd: funding.netFundingUsd,
+          platformFeeUsd: funding.platformFeeUsd,
+          newBalanceUsd: updatedAccount.availableBalanceUsd,
+          explorerUrl: funding.explorerUrl,
+          depositSignature: funding.depositSignature,
+          timestamp: funding.createdAt,
+        })
+        .then((res) =>
+          console.log(`[spree-email] sent deposit receipt to ${updatedAccount.email} (resend=${res.id})`)
+        )
+        .catch((err) =>
+          console.error('[spree-email] deposit receipt failed:', err instanceof Error ? err.message : err)
+        );
+    }
 
     return {
-      funding: this.mapFundingRow(row),
-      account: (await this.getAccountSummary(user.id))!,
+      funding,
+      account: updatedAccount,
       duplicate: false,
     };
   }
@@ -603,10 +629,57 @@ export class LedgerService {
     const updated = (await this.db.get<TransferRow>('SELECT * FROM bank_transfers WHERE id = ?', [
       id,
     ]))!;
+    const transfer = this.mapTransferRow(updated);
+    const updatedAccount = (await this.getAccountSummary(account.userId))!;
+
+    if (this.email?.enabled) {
+      if (transfer.status === 'TRANSFER_SUCCESS') {
+        void this.email
+          .sendTransferReceiptEmail({
+            to: updatedAccount.email,
+            recipientName: updatedAccount.fullName,
+            merchantName: transfer.merchantName,
+            accountName: transfer.accountName,
+            bankName: transfer.bankName,
+            accountNumber: transfer.accountNumber,
+            ngnAmount: transfer.ngnAmount,
+            usdAmount: transfer.usdAmount,
+            ngnPerUsdRate: transfer.ngnPerUsdRate,
+            newBalanceUsd: updatedAccount.availableBalanceUsd,
+            reference: transfer.nombaOrderId || transfer.nombaTxRef,
+            timestamp: transfer.updatedAt,
+          })
+          .then((res) =>
+            console.log(`[spree-email] sent payment receipt to ${updatedAccount.email} (resend=${res.id})`)
+          )
+          .catch((err) =>
+            console.error('[spree-email] payment receipt failed:', err instanceof Error ? err.message : err)
+          );
+      } else if (transfer.status === 'FUNDS_RELEASED' || transfer.status === 'TRANSFER_REFUNDED') {
+        void this.email
+          .sendRefundReceiptEmail({
+            to: updatedAccount.email,
+            recipientName: updatedAccount.fullName,
+            merchantName: transfer.merchantName,
+            ngnAmount: transfer.ngnAmount,
+            refundedUsd: transfer.usdAmount,
+            newBalanceUsd: updatedAccount.availableBalanceUsd,
+            reason: transfer.failureReason,
+            reference: transfer.nombaOrderId || transfer.nombaTxRef,
+            timestamp: transfer.updatedAt,
+          })
+          .then((res) =>
+            console.log(`[spree-email] sent refund receipt to ${updatedAccount.email} (resend=${res.id})`)
+          )
+          .catch((err) =>
+            console.error('[spree-email] refund receipt failed:', err instanceof Error ? err.message : err)
+          );
+      }
+    }
 
     return {
-      transfer: this.mapTransferRow(updated),
-      account: (await this.getAccountSummary(account.userId))!,
+      transfer,
+      account: updatedAccount,
       message: payout.message,
     };
   }
@@ -747,10 +820,57 @@ export class LedgerService {
     const updated = (await this.db.get<TransferRow>('SELECT * FROM bank_transfers WHERE id = ?', [
       row.id,
     ]))!;
+    const transfer = this.mapTransferRow(updated);
+    const updatedAccount = (await this.getAccountSummary(row.user_id))!;
+
+    if (this.email?.enabled) {
+      if (transfer.status === 'TRANSFER_SUCCESS') {
+        void this.email
+          .sendTransferReceiptEmail({
+            to: updatedAccount.email,
+            recipientName: updatedAccount.fullName,
+            merchantName: transfer.merchantName,
+            accountName: transfer.accountName,
+            bankName: transfer.bankName,
+            accountNumber: transfer.accountNumber,
+            ngnAmount: transfer.ngnAmount,
+            usdAmount: transfer.usdAmount,
+            ngnPerUsdRate: transfer.ngnPerUsdRate,
+            newBalanceUsd: updatedAccount.availableBalanceUsd,
+            reference: transfer.nombaOrderId || transfer.nombaTxRef,
+            timestamp: transfer.updatedAt,
+          })
+          .then((res) =>
+            console.log(`[spree-email] sent payment receipt to ${updatedAccount.email} (resend=${res.id})`)
+          )
+          .catch((err) =>
+            console.error('[spree-email] payment receipt failed:', err instanceof Error ? err.message : err)
+          );
+      } else if (transfer.status === 'FUNDS_RELEASED' || transfer.status === 'TRANSFER_REFUNDED') {
+        void this.email
+          .sendRefundReceiptEmail({
+            to: updatedAccount.email,
+            recipientName: updatedAccount.fullName,
+            merchantName: transfer.merchantName,
+            ngnAmount: transfer.ngnAmount,
+            refundedUsd: transfer.usdAmount,
+            newBalanceUsd: updatedAccount.availableBalanceUsd,
+            reason: transfer.failureReason,
+            reference: transfer.nombaOrderId || transfer.nombaTxRef,
+            timestamp: transfer.updatedAt,
+          })
+          .then((res) =>
+            console.log(`[spree-email] sent refund receipt to ${updatedAccount.email} (resend=${res.id})`)
+          )
+          .catch((err) =>
+            console.error('[spree-email] refund receipt failed:', err instanceof Error ? err.message : err)
+          );
+      }
+    }
 
     return {
-      transfer: this.mapTransferRow(updated),
-      account: (await this.getAccountSummary(row.user_id))!,
+      transfer,
+      account: updatedAccount,
       alreadyFinalized: false,
     };
   }

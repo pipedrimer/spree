@@ -3,6 +3,7 @@ import { PublicKey } from '@solana/web3.js';
 import { calculateFundingFee, parseNigerianVendorText } from '@spree/shared';
 import { loadConfig } from '../config.js';
 import { CoinGeckoService } from '../services/coingecko.js';
+import { BrandedEmailService } from '../services/email.js';
 import { LocalNombaSimulatorAdapter } from '../services/nomba.js';
 import { buildServer } from '../server.js';
 
@@ -69,6 +70,7 @@ describe('Spree Nigeria: Generated Solana Wallet & Nomba Bank Transfer Engine', 
       neonAuthUrl: '',
       neonAuthJwksUrl: '',
       pajApiKey: '',
+      resendApiKey: '',
       nombaWebhookSecret: '',
       adminApiKey: '',
       sqlitePath: ':memory:',
@@ -671,5 +673,114 @@ describe('Spree Nigeria: Generated Solana Wallet & Nomba Bank Transfer Engine', 
     expect(second.statusCode).toBe(200);
     expect(second.json().isNewUser).toBe(false);
     expect(second.json().account.fullName).toBe('Ada Lovelace');
+  });
+
+  it('sends branded email receipts exactly once for deposits, completed payments, and refunds', async () => {
+    const sent: Array<{ type: string; to: string; amount: number }> = [];
+    const baseConfig = {
+      ...loadConfig(),
+      databaseUrl: '',
+      neonAuthUrl: '',
+      neonAuthJwksUrl: '',
+      pajApiKey: '',
+      resendApiKey: 're_test_key',
+      nombaWebhookSecret: '',
+      adminApiKey: '',
+      sqlitePath: ':memory:',
+      solanaNetwork: 'devnet' as const,
+      platformFeeBps: 100,
+      platformMinFeeUsd: 0.1,
+      ngnRateMarkup: 0,
+    };
+
+    class SpyEmailService extends BrandedEmailService {
+      override async sendDepositReceiptEmail(params: Parameters<BrandedEmailService['sendDepositReceiptEmail']>[0]) {
+        sent.push({ type: 'deposit', to: params.to, amount: params.netFundingUsd });
+        return { id: 're_dep_1' };
+      }
+      override async sendTransferReceiptEmail(params: Parameters<BrandedEmailService['sendTransferReceiptEmail']>[0]) {
+        sent.push({ type: 'transfer', to: params.to, amount: params.ngnAmount });
+        return { id: 're_txf_1' };
+      }
+      override async sendRefundReceiptEmail(params: Parameters<BrandedEmailService['sendRefundReceiptEmail']>[0]) {
+        sent.push({ type: 'refund', to: params.to, amount: params.refundedUsd });
+        return { id: 're_ref_1' };
+      }
+    }
+
+    const ctx = await buildServer({
+      config: baseConfig,
+      coingecko: new StubCoinGeckoService(baseConfig),
+      nomba: new LocalNombaSimulatorAdapter(),
+      email: new SpyEmailService(baseConfig),
+    });
+    closers.push(async () => {
+      await ctx.app.close();
+    });
+
+    const signup = await ctx.app.inject({
+      method: 'POST',
+      url: '/api/auth/signup',
+      payload: { fullName: 'Receipt User', email: 'receipt@spree.ng' },
+    });
+    const userId = signup.json().account.userId as string;
+
+    // 1) Deposit triggers deposit receipt once (replay does not double-send)
+    await ctx.app.inject({
+      method: 'POST',
+      url: '/api/funding/claim',
+      payload: {
+        userId,
+        asset: 'USDC',
+        netFundingUsd: 50,
+        depositSignature: 'sig_receipt_test_001',
+        useDevnetDemo: true,
+      },
+    });
+    await ctx.app.inject({
+      method: 'POST',
+      url: '/api/funding/claim',
+      payload: {
+        userId,
+        asset: 'USDC',
+        netFundingUsd: 50,
+        depositSignature: 'sig_receipt_test_001',
+        useDevnetDemo: true,
+      },
+    });
+
+    // 2) Successful payment triggers transfer receipt
+    await ctx.app.inject({
+      method: 'POST',
+      url: '/api/transfers/send',
+      payload: {
+        userId,
+        merchantName: 'Kanso Lagos',
+        channel: 'paystack',
+        bankCode: '100039',
+        accountNumber: '0000000201',
+        ngnAmount: 16_000,
+      },
+    });
+
+    // 3) Failed/refunded payment triggers refund receipt
+    await ctx.app.inject({
+      method: 'POST',
+      url: '/api/transfers/send',
+      payload: {
+        userId,
+        merchantName: 'Refund Merchant',
+        channel: 'flutterwave',
+        bankCode: '035',
+        accountNumber: '0000000202',
+        ngnAmount: 8_000,
+      },
+    });
+
+    expect(sent).toEqual([
+      { type: 'deposit', to: 'receipt@spree.ng', amount: 50 },
+      { type: 'transfer', to: 'receipt@spree.ng', amount: 16_000 },
+      { type: 'refund', to: 'receipt@spree.ng', amount: 5.05 },
+    ]);
   });
 });
