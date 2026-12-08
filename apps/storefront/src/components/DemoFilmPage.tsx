@@ -135,11 +135,11 @@ export function DemoFilmPage({ onNavigate }: { onNavigate: (path: string) => voi
     let lastTs = performance.now();
 
     const step = (now: number) => {
-      const dt = Math.min(0.1, (now - lastTs) / 1000);
+      const dt = Math.max(0, Math.min(0.1, (now - lastTs) / 1000));
       lastTs = now;
       setTimeSec((prev) => {
         const next = prev + dt;
-        return next >= TOTAL_DURATION ? next - TOTAL_DURATION : next;
+        return next >= TOTAL_DURATION ? next % TOTAL_DURATION : Math.max(0, next);
       });
       rafId = requestAnimationFrame(step);
     };
@@ -148,9 +148,10 @@ export function DemoFilmPage({ onNavigate }: { onNavigate: (path: string) => voi
     return () => cancelAnimationFrame(rafId);
   }, [playing]);
 
-  const sceneIdx = Math.min(SCENES.length - 1, Math.floor(timeSec / SCENE_DURATION));
-  const localT = (timeSec - sceneIdx * SCENE_DURATION) / SCENE_DURATION; // 0 -> 1 inside current scene
-  const currentScene = SCENES[sceneIdx];
+  const safeTime = ((timeSec % TOTAL_DURATION) + TOTAL_DURATION) % TOTAL_DURATION;
+  const sceneIdx = Math.max(0, Math.min(SCENES.length - 1, Math.floor(safeTime / SCENE_DURATION)));
+  const localT = clamp01((safeTime - sceneIdx * SCENE_DURATION) / SCENE_DURATION); // 0 -> 1 inside current scene
+  const currentScene = SCENES[sceneIdx] ?? SCENES[0];
 
   function jumpToScene(idx: number) {
     setTimeSec(idx * SCENE_DURATION + 0.02);
