@@ -211,11 +211,22 @@ export class PajCashAdapter implements NombaTransferAdapter {
     }
     try {
       const items = await this.fetchRawPajBanks(session.session_token);
-      if (items.length > 0) {
-        return items.map((b) => ({
-          code: String(b.id),
-          name: b.name,
+      const valid = items
+        .filter(
+          (b): b is PajBankItem =>
+            Boolean(b) &&
+            b.id !== undefined &&
+            b.id !== null &&
+            String(b.id).trim().length > 0 &&
+            typeof b.name === 'string' &&
+            b.name.trim().length > 0
+        )
+        .map((b) => ({
+          code: String(b.id).trim(),
+          name: b.name.trim(),
         }));
+      if (valid.length > 0) {
+        return valid;
       }
     } catch {
       // Fall back to curated Nigerian bank list if PAJ bank fetch fails
@@ -224,8 +235,10 @@ export class PajCashAdapter implements NombaTransferAdapter {
   }
 
   async resolveBankCode(bankNameOrCode: string): Promise<NigerianBank> {
-    const banks = await this.listBanks();
-    const clean = bankNameOrCode.trim().toLowerCase();
+    const banks = (await this.listBanks()).filter(
+      (b) => typeof b?.code === 'string' && typeof b?.name === 'string' && b.name.trim().length > 0
+    );
+    const clean = (bankNameOrCode ?? '').trim().toLowerCase();
     const byId = banks.find((b) => b.code.toLowerCase() === clean);
     if (byId) return byId;
 
@@ -236,44 +249,40 @@ export class PajCashAdapter implements NombaTransferAdapter {
       (b) =>
         b.name.toLowerCase().includes(clean) ||
         clean.includes(b.name.toLowerCase()) ||
-        (b.aliases ?? []).some((a) => clean.includes(a) || a.includes(clean))
+        (b.aliases ?? []).some(
+          (a) =>
+            typeof a === 'string' &&
+            (clean.includes(a.toLowerCase()) || a.toLowerCase().includes(clean))
+        )
     );
     if (fuzzy) return fuzzy;
 
-    // Cross-map standard Nigerian NIP code (e.g. "058") to PAJ bank name/id
-    const nipMatch = NIGERIAN_FALLBACK_BANKS.find((f) => f.code === bankNameOrCode.trim());
+    // Cross-map standard Nigerian NIP code (e.g. "058" or "999992") to PAJ bank name/id
+    const nipMatch = NIGERIAN_FALLBACK_BANKS.find((f) => f.code === (bankNameOrCode ?? '').trim());
     if (nipMatch) {
+      const nipName = nipMatch.name.toLowerCase();
       const matchedInPaj = banks.find(
         (b) =>
-          b.name.toLowerCase().includes(nipMatch.name.toLowerCase()) ||
-          (nipMatch.aliases ?? []).some((a) => b.name.toLowerCase().includes(a))
+          b.name.toLowerCase().includes(nipName) ||
+          nipName.includes(b.name.toLowerCase()) ||
+          (nipMatch.aliases ?? []).some((a) => b.name.toLowerCase().includes(a.toLowerCase()))
       );
       if (matchedInPaj) return matchedInPaj;
     }
 
-    return banks[0];
+    return banks[0] ?? NIGERIAN_FALLBACK_BANKS[0];
   }
 
-  async lookupBankAccount(input: {
-    accountNumber: string;
-    bankCode: string;
-    merchantHint?: string;
-  }): Promise<BankAccountLookupResult> {
-    const session = await this.getActiveSession();
-    if (!session) {
-      return this.fallback.lookupBankAccount(input);
-    }
-
+  private async tryResolvePajAccount(
+    token: string,
+    bank: NigerianBank,
+    accountNumber: string
+  ): Promise<BankAccountLookupResult | null> {
     try {
-      const bank = await this.resolveBankCode(input.bankCode);
-      const resolved = await resolveBankAccount(
-        session.session_token,
-        bank.code,
-        input.accountNumber.trim()
-      );
+      const resolved = await resolveBankAccount(token, bank.code, accountNumber);
       if (resolved?.accountName) {
         return {
-          accountNumber: resolved.accountNumber || input.accountNumber.trim(),
+          accountNumber: resolved.accountNumber || accountNumber,
           bankCode: resolved.bank?.id || bank.code,
           bankName: resolved.bank?.name || bank.name,
           accountName: resolved.accountName,
@@ -282,10 +291,73 @@ export class PajCashAdapter implements NombaTransferAdapter {
         };
       }
     } catch {
-      // Fall back gracefully for sandbox demo accounts (0000000201 / 0000000202)
+      // Account does not belong to this bank
+    }
+    return null;
+  }
+
+  async lookupBankAccount(input: {
+    accountNumber: string;
+    bankCode: string;
+    merchantHint?: string;
+  }): Promise<BankAccountLookupResult> {
+    const cleanAccount = input.accountNumber.trim();
+    const isSandboxDemoAccount =
+      cleanAccount === '0000000201' ||
+      cleanAccount === '0000000202' ||
+      cleanAccount === '0000000203';
+
+    const session = await this.getActiveSession();
+    if (!session || isSandboxDemoAccount) {
+      return this.fallback.lookupBankAccount(input);
     }
 
-    return this.fallback.lookupBankAccount(input);
+    const primaryBank = await this.resolveBankCode(input.bankCode);
+    const primaryMatch = await this.tryResolvePajAccount(
+      session.session_token,
+      primaryBank,
+      cleanAccount
+    );
+    if (primaryMatch) return primaryMatch;
+
+    // If a gateway page sidebar (e.g. "Pay with OPay" on Flutterwave) caused the wrong bank
+    // to be picked, probe the common Nigerian virtual-account issuer banks in parallel.
+    const virtualIssuerQueries = [
+      'Wema Bank',
+      'Flutterwave Technology Solutions',
+      'STERLING BANK',
+      'PROVIDUS BANK',
+      'PAYSTACK-TITAN',
+      'Safe Haven MFB',
+      'Globus Bank',
+      'Cashconnect',
+      '9Payment Service Bank',
+      'VFD Microfinance',
+      'Moniepoint',
+      'Titan Trust Bank',
+    ];
+
+    const candidateBanks: NigerianBank[] = [];
+    const seen = new Set<string>([primaryBank.code]);
+    for (const q of virtualIssuerQueries) {
+      const b = await this.resolveBankCode(q);
+      if (b && !seen.has(b.code)) {
+        seen.add(b.code);
+        candidateBanks.push(b);
+      }
+    }
+
+    const probeResults = await Promise.all(
+      candidateBanks.map((b) => this.tryResolvePajAccount(session.session_token, b, cleanAccount))
+    );
+    const recovered = probeResults.find((r): r is BankAccountLookupResult => r !== null);
+    if (recovered) {
+      return recovered;
+    }
+
+    throw new Error(
+      `Could not verify account ${cleanAccount} (${primaryBank.name}). Check that the bank transfer details are still active.`
+    );
   }
 
   private async fulfillPajOrderFromHotWallet(

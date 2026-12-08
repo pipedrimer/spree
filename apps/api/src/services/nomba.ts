@@ -5,6 +5,8 @@ import { AppConfig } from '../config.js';
 export const NIGERIAN_FALLBACK_BANKS: NigerianBank[] = [
   { code: '100039', name: 'Paystack-Titan', aliases: ['paystack titan', 'titan-paystack', 'titan trust'] },
   { code: '035', name: 'Wema Bank', aliases: ['wema', 'alat', 'paystack wema', 'flutterwave wema'] },
+  { code: '090315', name: 'Flutterwave Technology Solutions', aliases: ['flutterwave', 'flutterwave bank', 'rave'] },
+  { code: '090360', name: 'CashConnect Microfinance Bank', aliases: ['cashconnect', 'cash connect'] },
   { code: '101', name: 'Providus Bank', aliases: ['providus', 'korapay providus'] },
   { code: '000027', name: 'Globus Bank', aliases: ['globus'] },
   { code: '090286', name: 'SafeHaven MFB', aliases: ['safehaven', 'safe haven'] },
@@ -55,20 +57,25 @@ export interface NombaTransferAdapter {
 }
 
 function matchBankFromList(banks: NigerianBank[], query: string): NigerianBank {
-  const clean = query.trim().toLowerCase();
-  const byCode = banks.find((b) => b.code.toLowerCase() === clean);
+  const safeBanks = banks.filter(
+    (b) => typeof b?.code === 'string' && typeof b?.name === 'string' && b.name.trim().length > 0
+  );
+  const clean = (query ?? '').trim().toLowerCase();
+  const byCode = safeBanks.find((b) => b.code.toLowerCase() === clean);
   if (byCode) return byCode;
 
-  const exactName = banks.find((b) => b.name.toLowerCase() === clean);
+  const exactName = safeBanks.find((b) => b.name.toLowerCase() === clean);
   if (exactName) return exactName;
 
-  const fuzzy = banks.find(
+  const fuzzy = safeBanks.find(
     (b) =>
       b.name.toLowerCase().includes(clean) ||
       clean.includes(b.name.toLowerCase()) ||
-      (b.aliases ?? []).some((a) => clean.includes(a) || a.includes(clean))
+      (b.aliases ?? []).some(
+        (a) => typeof a === 'string' && (clean.includes(a.toLowerCase()) || a.toLowerCase().includes(clean))
+      )
   );
-  return fuzzy ?? banks[0];
+  return fuzzy ?? safeBanks[0] ?? NIGERIAN_FALLBACK_BANKS[0];
 }
 
 /**

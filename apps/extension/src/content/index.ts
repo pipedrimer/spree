@@ -18,6 +18,9 @@ interface DetectedNigerianTransfer {
 
 const KNOWN_NIGERIAN_BANKS: Array<{ label: string; patterns: RegExp[] }> = [
   { label: 'Paystack-Titan', patterns: [/paystack[\s-]*titan/i, /titan[\s-]*paystack/i, /titan trust/i] },
+  { label: 'Flutterwave Technology Solutions', patterns: [/flutterwave\s*technology/i, /bank\s*name[\s:]+flutterwave\b/i, /bank[\s:]+flutterwave\b/i] },
+  { label: 'CashConnect Microfinance Bank', patterns: [/cash\s*connect/i] },
+  { label: 'SafeTrust', patterns: [/safe\s*trust/i] },
   { label: 'Wema Bank', patterns: [/\bwema\b/i, /\balat\b/i] },
   { label: 'Providus Bank', patterns: [/\bprovidus\b/i] },
   { label: '9Payment Service Bank', patterns: [/\b9psb\b/i, /9\s*payment\s*service/i, /9payment/i] },
@@ -90,6 +93,35 @@ function extractNubanAccount(text: string): string | null {
   return null;
 }
 
+function extractBankNearCheckout(
+  text: string,
+  accountNumber: string
+): { label: string; patterns: RegExp[] } | undefined {
+  // 1) First inspect explicit "Bank Name: ..." / "Bank: ..." label right inside the transfer modal
+  const labeled = text.match(/bank(?:\s*name)?\s*[:\n\r-]\s*([^\n\r]{2,64})/i);
+  if (labeled?.[1]) {
+    const snippet = labeled[1].trim();
+    const matchLabeled = KNOWN_NIGERIAN_BANKS.find((b) => b.patterns.some((p) => p.test(snippet)));
+    if (matchLabeled) return matchLabeled;
+    if (/flutterwave/i.test(snippet)) {
+      return { label: 'Flutterwave Technology Solutions', patterns: [] };
+    }
+  }
+
+  // 2) Next inspect a tight window around the 10-digit account number so sidebar items like "Pay with OPay" do not hijack it
+  const acctIdx = text.indexOf(accountNumber);
+  if (acctIdx !== -1) {
+    const windowText = text.slice(Math.max(0, acctIdx - 260), Math.min(text.length, acctIdx + 260));
+    const matchNearby = KNOWN_NIGERIAN_BANKS.find((b) =>
+      b.patterns.some((p) => p.test(windowText))
+    );
+    if (matchNearby) return matchNearby;
+  }
+
+  // 3) Fallback to full-page match
+  return KNOWN_NIGERIAN_BANKS.find((b) => b.patterns.some((p) => p.test(text)));
+}
+
 function detectNigerianTransferModal(): DetectedNigerianTransfer | null {
   const node = document.querySelector<HTMLElement>('[data-spree-transfer-checkout]');
   if (node) {
@@ -153,7 +185,7 @@ function detectNigerianTransferModal(): DetectedNigerianTransfer | null {
 
   const accountNumber = extractNubanAccount(text);
   const ngnAmount = extractNgnAmount(text);
-  const matchedBank = KNOWN_NIGERIAN_BANKS.find((b) => b.patterns.some((p) => p.test(text)));
+  const matchedBank = accountNumber ? extractBankNearCheckout(text, accountNumber) : undefined;
   if (!accountNumber || !ngnAmount || !matchedBank) return null;
 
   let channel = 'shop';
