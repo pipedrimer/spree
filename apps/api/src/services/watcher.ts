@@ -25,7 +25,7 @@ export class BackgroundWatcher {
     private readonly coingecko: CoinGeckoService,
     private readonly ledger: LedgerService,
     private readonly paj: PajCashAdapter | null
-  ) {}
+  ) { }
 
   start(intervalMs = 12_000): void {
     if (this.timer) return;
@@ -50,10 +50,9 @@ export class BackgroundWatcher {
     netFundingUsd: number;
     platformFeeUsd: number;
   } {
-    const rawPctFee = roundUsd((grossUsd * this.config.platformFeeBps) / (10_000 + this.config.platformFeeBps));
-    const platformFeeUsd = roundUsd(Math.max(this.config.platformMinFeeUsd, rawPctFee));
-    const netFundingUsd = roundUsd(Math.max(0, grossUsd - platformFeeUsd));
-    return { netFundingUsd, platformFeeUsd };
+    // 0% deposit fee: 100% of deposited value credits the user's spending balance.
+    // The 1% platform fee is charged on top of outbound merchant transactions.
+    return { netFundingUsd: roundUsd(grossUsd), platformFeeUsd: 0 };
   }
 
   async tick(): Promise<void> {
@@ -137,8 +136,8 @@ export class BackgroundWatcher {
         const { netFundingUsd, platformFeeUsd } = this.computeNetFromGrossUsd(grossUsd);
         if (netFundingUsd <= 0) continue;
 
-        const feeCrypto = roundCrypto(platformFeeUsd / item.priceUsd, 6);
-        const netCrypto = roundCrypto(Math.max(0, sweepableAmount - feeCrypto), 6);
+        const feeCrypto = 0;
+        const netCrypto = roundCrypto(sweepableAmount, 6);
         if (netCrypto <= 0) continue;
 
         console.log(
@@ -162,7 +161,7 @@ export class BackgroundWatcher {
         });
 
         console.log(
-          `[spree-watcher] auto-credited $${netFundingUsd.toFixed(2)} (+$${platformFeeUsd.toFixed(2)} fee) to ${user.email} | tx=${swept.signature}`
+          `[spree-watcher] auto-credited $${netFundingUsd.toFixed(2)} (0% deposit fee) to ${user.email} | tx=${swept.signature}`
         );
       }
     } catch (err) {
