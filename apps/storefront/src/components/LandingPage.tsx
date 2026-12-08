@@ -360,10 +360,6 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
                 Try Live Checkout Demo
               </button>
             </div>
-
-            <div className="spree-enter spree-enter-d4 pt-1">
-              <CoinGeckoPill />
-            </div>
           </div>
 
           {/* Right Column: Interactive Browser Checkout + Floating SPREE Modal */}
