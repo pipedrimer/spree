@@ -48,11 +48,12 @@ body {
 .spree-grid-canvas {
   background-color: #09090B;
   background-image:
-    radial-gradient(circle at 80% 14%, rgba(184, 255, 87, 0.14), transparent 38%),
-    radial-gradient(circle at 12% 72%, rgba(184, 255, 87, 0.08), transparent 36%),
+    radial-gradient(640px 420px at 82% 220px, rgba(184, 255, 87, 0.14), transparent 70%),
+    radial-gradient(520px 380px at 14% 1400px, rgba(184, 255, 87, 0.08), transparent 70%),
     linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
     linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
   background-size: 100% 100%, 100% 100%, 44px 44px, 44px 44px;
+  background-repeat: no-repeat, no-repeat, repeat, repeat;
 }
 
 .spree-hero-glow {
@@ -146,8 +147,49 @@ body {
   animation: spreePulseRing 2.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
 
+html,
+body {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+@keyframes spreeEnterUp {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.spree-enter {
+  animation: spreeEnterUp 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.spree-enter-d1 { animation-delay: 60ms; }
+.spree-enter-d2 { animation-delay: 120ms; }
+.spree-enter-d3 { animation-delay: 180ms; }
+.spree-enter-d4 { animation-delay: 240ms; }
+
+.spree-reveal {
+  transition: transform 600ms cubic-bezier(0.16, 1, 0.3, 1), opacity 600ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.spree-reveal-pending {
+  opacity: 0.08;
+  transform: translate3d(0, 22px, 0);
+}
+
+.spree-reveal-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
+  .spree-enter,
   .spree-float,
   .spree-marquee-left,
   .spree-marquee-right,
@@ -155,5 +197,9 @@ body {
   .spree-pulse-ring,
   .spree-cursor-blink {
     animation: none !important;
+  }
+  .spree-reveal-pending {
+    opacity: 1 !important;
+    transform: none !important;
   }
 }

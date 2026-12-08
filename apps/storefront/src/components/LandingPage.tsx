@@ -1,7 +1,4 @@
 import React, { useEffect, useRef, useState } from 'react';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { useGSAP } from '@gsap/react';
 import {
   ArrowRight,
   ArrowUpRight,
@@ -14,8 +11,6 @@ import {
   Zap,
 } from 'lucide-react';
 import { API_BASE } from '../lib/client';
-
-gsap.registerPlugin(ScrollTrigger, useGSAP);
 
 interface LandingPageProps {
   onNavigate: (path: string) => void;
@@ -197,92 +192,44 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
     };
   }, []);
 
-  useGSAP(
-    () => {
-      const mm = gsap.matchMedia();
-      mm.add('(prefers-reduced-motion: no-preference)', () => {
-        // 1) Crisp, resilient Hero Entrance Choreography (never leaves CTAs invisible)
-        const heroTl = gsap.timeline({ defaults: { ease: 'power3.out', clearProps: 'transform,opacity' } });
-        heroTl
-          .fromTo('.js-hero-nav', { y: -10, opacity: 0.6 }, { y: 0, opacity: 1, duration: 0.35 }, 0)
-          .fromTo(
-            '.js-hero-stagger',
-            { y: 16, opacity: 0.25 },
-            { y: 0, opacity: 1, duration: 0.45, stagger: 0.04 },
-            0
-          )
-          .fromTo(
-            '.js-hero-stage',
-            { y: 20, scale: 0.98, opacity: 0.35 },
-            { y: 0, scale: 1, opacity: 1, duration: 0.5 },
-            0.05
-          )
-          .fromTo(
-            '.js-hero-modal',
-            { y: 20, scale: 0.94, opacity: 0.4 },
-            { y: 0, scale: 1, opacity: 1, duration: 0.5, ease: 'back.out(1.4)' },
-            0.1
-          );
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root || typeof IntersectionObserver === 'undefined') return;
+    const targets = Array.from(root.querySelectorAll<HTMLElement>('[data-reveal]'));
+    if (targets.length === 0) return;
 
-        // 2) Scroll-triggered 3-Step Visual Cards
-        gsap.from('.js-step-card', {
-          y: 40,
-          opacity: 0,
-          duration: 0.75,
-          stagger: 0.14,
-          ease: 'power3.out',
-          scrollTrigger: {
-            trigger: '.js-steps-section',
-            start: 'top 78%',
-            once: true,
-          },
-        });
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) return;
 
-        // 3) Scroll-triggered Wallet Phone & Feature Grid
-        gsap.from('.js-wallet-frame', {
-          x: -36,
-          opacity: 0,
-          duration: 0.85,
-          ease: 'power3.out',
-          scrollTrigger: {
-            trigger: '.js-wallet-section',
-            start: 'top 76%',
-            once: true,
-          },
-        });
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            entry.target.classList.remove('spree-reveal-pending');
+            entry.target.classList.add('spree-reveal-visible');
+            io.unobserve(entry.target);
+          }
+        }
+      },
+      { threshold: 0.05, rootMargin: '0px 0px 40px 0px' }
+    );
 
-        gsap.from('.js-wallet-tile', {
-          y: 28,
-          opacity: 0,
-          duration: 0.65,
-          stagger: 0.1,
-          ease: 'power3.out',
-          scrollTrigger: {
-            trigger: '.js-wallet-section',
-            start: 'top 74%',
-            once: true,
-          },
-        });
+    const vh = window.innerHeight || 900;
+    for (const el of targets) {
+      const rect = el.getBoundingClientRect();
+      // Only animate elements currently below the viewport; anything already in view stays 100% solid
+      if (rect.top > vh) {
+        el.classList.add('spree-reveal', 'spree-reveal-pending');
+        io.observe(el);
+      } else {
+        el.classList.add('spree-reveal', 'spree-reveal-visible');
+      }
+    }
 
-        // 4) Final CTA Card Pop-In
-        gsap.from('.js-final-cta', {
-          y: 34,
-          opacity: 0,
-          scale: 0.98,
-          duration: 0.8,
-          ease: 'power3.out',
-          scrollTrigger: {
-            trigger: '.js-final-cta',
-            start: 'top 82%',
-            once: true,
-          },
-        });
-      });
-
-      return () => mm.revert();
-    },
-    { scope: rootRef }
-  );
+    return () => io.disconnect();
+  }, []);
 
   function triggerHeroPay() {
     setDemoPaid(true);
@@ -293,9 +240,9 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
   }
 
   return (
-    <div ref={rootRef} className="min-h-screen spree-grid-canvas text-white relative">
+    <div ref={rootRef} className="min-h-screen w-full overflow-x-hidden spree-grid-canvas text-white relative">
       {/* Top Sticky Obsidian Glass Nav */}
-      <header className="js-hero-nav sticky top-0 z-40 backdrop-blur-xl bg-[#09090B]/80 border-b border-white/[0.07]">
+      <header className="sticky top-0 z-40 backdrop-blur-xl bg-[#09090B]/85 border-b border-white/[0.07]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <a
             href="#top"
@@ -330,22 +277,23 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
             </button>
           </nav>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => onNavigate('/demo')}
-              className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/[0.06] border border-white/[0.1] hover:border-white/25 text-xs font-semibold text-zinc-200 transition cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-full bg-white/[0.06] border border-white/[0.1] hover:border-white/25 text-[11px] sm:text-xs font-semibold text-zinc-200 transition cursor-pointer"
             >
-              <Play className="w-3.5 h-3.5 text-[#B8FF57]" />
-              Try Demo
+              <Play className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#B8FF57]" />
+              <span>Demo</span>
             </button>
             <button
               type="button"
               onClick={() => setShowInstallTip(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#B8FF57] text-[#09090B] hover:bg-[#c8ff7a] active:scale-[0.98] text-xs font-display font-extrabold tracking-tight transition cursor-pointer shadow-[0_0_24px_rgba(184,255,87,0.28)]"
+              className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-full bg-[#B8FF57] text-[#09090B] hover:bg-[#c8ff7a] active:scale-[0.98] text-[11px] sm:text-xs font-display font-extrabold tracking-tight transition cursor-pointer shadow-[0_0_24px_rgba(184,255,87,0.28)]"
             >
               <Chrome className="w-3.5 h-3.5" />
-              Add to Chrome
+              <span className="hidden sm:inline">Add to Chrome</span>
+              <span className="sm:hidden">Install</span>
             </button>
           </div>
         </div>
@@ -355,8 +303,8 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
       <section id="top" className="max-w-6xl mx-auto px-4 sm:px-6 pt-12 sm:pt-16 pb-16 sm:pb-24">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-10 items-center">
           {/* Left Column: Editorial Headline + CTAs */}
-          <div className="lg:col-span-6 space-y-6">
-            <div className="js-hero-stagger flex flex-wrap items-center gap-2.5">
+          <div className="lg:col-span-6 min-w-0 space-y-6">
+            <div className="spree-enter flex flex-wrap items-center gap-2.5">
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#B8FF57] text-[#09090B] text-[11px] font-extrabold uppercase tracking-[0.08em]">
                 Chrome Extension
               </span>
@@ -366,7 +314,7 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
               </span>
             </div>
 
-            <h1 className="js-hero-stagger font-display text-[44px] sm:text-[58px] leading-[1.02] tracking-[-0.035em] font-extrabold text-white">
+            <h1 className="spree-enter spree-enter-d1 font-display text-[36px] sm:text-[52px] lg:text-[58px] leading-[1.03] tracking-[-0.035em] font-extrabold text-white">
               Shop with <span className="text-[#B8FF57]">crypto</span>
               <br />
               on your favorite
@@ -374,18 +322,18 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
               platforms.
             </h1>
 
-            <p className="js-hero-stagger text-base sm:text-[18px] leading-relaxed text-zinc-400 max-w-xl">
+            <p className="spree-enter spree-enter-d2 text-[15px] sm:text-[18px] leading-relaxed text-zinc-400 max-w-xl">
               Spend crypto anywhere you&apos;d usually pay with Naira: Jumia, Jiji, Konga,
               Chowdeck, and any store using Paystack, Flutterwave, Korapay, or 25+ gateways.
             </p>
 
-            <div className="js-hero-stagger space-y-2.5 pt-1">
+            <div className="spree-enter spree-enter-d2 space-y-2.5 pt-1">
               {[
                 'Detects bank transfer checkouts automatically',
                 'No wallet popups, no copy-pasting account numbers',
                 'Auto-confirms your order right after transfer',
               ].map((point) => (
-                <div key={point} className="flex items-center gap-2.5 text-sm font-semibold text-zinc-100">
+                <div key={point} className="flex items-center gap-2.5 text-[13.5px] sm:text-sm font-semibold text-zinc-100">
                   <span className="w-5 h-5 rounded-full bg-[#B8FF57] text-[#09090B] inline-flex items-center justify-center shrink-0">
                     <Check className="w-3.5 h-3.5 stroke-[3]" />
                   </span>
@@ -394,11 +342,11 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
               ))}
             </div>
 
-            <div className="js-hero-stagger flex flex-wrap items-center gap-3 pt-2">
+            <div className="spree-enter spree-enter-d3 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 pt-2">
               <button
                 type="button"
                 onClick={() => setShowInstallTip(true)}
-                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-[#B8FF57] text-[#09090B] border-2 border-[#09090B] font-display text-sm font-extrabold tracking-tight hover:bg-[#c8ff7a] hover:-translate-y-0.5 active:translate-y-0 transition cursor-pointer shadow-[0_12px_36px_rgba(184,255,87,0.25)]"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-[#B8FF57] text-[#09090B] border-2 border-[#09090B] font-display text-sm font-extrabold tracking-tight hover:bg-[#c8ff7a] hover:-translate-y-0.5 active:translate-y-0 transition cursor-pointer shadow-[0_12px_36px_rgba(184,255,87,0.25)]"
               >
                 <Chrome className="w-4 h-4" />
                 Add SPREE to Chrome
@@ -407,23 +355,23 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
               <button
                 type="button"
                 onClick={() => onNavigate('/demo')}
-                className="inline-flex items-center gap-2 px-5 py-3.5 rounded-2xl bg-[#141418] border border-white/[0.14] hover:border-[#B8FF57]/60 text-white font-display text-sm font-bold tracking-tight hover:-translate-y-0.5 transition cursor-pointer"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl bg-[#141418] border border-white/[0.14] hover:border-[#B8FF57]/60 text-white font-display text-sm font-bold tracking-tight hover:-translate-y-0.5 transition cursor-pointer"
               >
                 <Play className="w-4 h-4 text-[#B8FF57]" />
                 Try Live Checkout Demo
               </button>
             </div>
 
-            <div className="js-hero-stagger pt-1">
+            <div className="spree-enter spree-enter-d4 pt-1">
               <CoinGeckoPill />
             </div>
           </div>
 
           {/* Right Column: Interactive Browser Checkout + Floating SPREE Modal */}
-          <div className="js-hero-stage lg:col-span-6 relative">
+          <div className="spree-enter spree-enter-d2 lg:col-span-6 min-w-0 relative">
             {/* Ambient Lime Glow Behind Browser */}
             <div
-              className="pointer-events-none absolute -inset-6 rounded-[40px] opacity-60 blur-3xl"
+              className="pointer-events-none absolute inset-0 rounded-[40px] opacity-60 blur-3xl"
               style={{
                 background:
                   'radial-gradient(circle at 70% 65%, rgba(184,255,87,0.22), transparent 60%)',
@@ -465,7 +413,7 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
                 </div>
               </div>
 
-              <div className="p-6 sm:p-7 pb-36 sm:pb-28">
+              <div className="p-5 sm:p-7 pb-6 sm:pb-28">
                 <div className="flex items-start justify-between gap-3 mb-5">
                   <div>
                     <div className="text-[10.5px] uppercase tracking-[0.12em] text-zinc-500 font-bold">
@@ -511,7 +459,7 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
             </div>
 
             {/* Floating Interactive SPREE Checkout Modal */}
-            <div className="js-hero-modal relative sm:absolute sm:right-[-14px] sm:bottom-[-22px] -mt-28 sm:mt-0 mx-3 sm:mx-0 sm:w-[325px] z-20 bg-[#09090B] border-2 border-[#B8FF57] rounded-[24px] p-4 shadow-[0_26px_70px_rgba(0,0,0,0.9),0_0_0_1px_rgba(184,255,87,0.3)]">
+            <div className="spree-enter spree-enter-d3 relative sm:absolute sm:right-[-8px] sm:bottom-[-22px] mt-4 sm:mt-0 sm:w-[325px] z-20 bg-[#09090B] border-2 border-[#B8FF57] rounded-[24px] p-4 shadow-[0_26px_70px_rgba(0,0,0,0.9),0_0_0_1px_rgba(184,255,87,0.3)]">
               {/* Celebration 3D Naira Bill Burst */}
               {demoPaid && (
                 <div
@@ -656,9 +604,9 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-6 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-6 gap-5 sm:gap-6">
           {/* Step 01: Create your SPREE account */}
-          <div className="js-step-card md:col-span-3 group rounded-[28px] bg-[#111115] border border-white/[0.1] hover:border-[#B8FF57]/50 p-4 flex flex-col gap-4 transition duration-300 hover:-translate-y-1.5">
+          <div data-reveal className="md:col-span-3 min-w-0 group rounded-[28px] bg-[#111115] border border-white/[0.1] hover:border-[#B8FF57]/50 p-4 flex flex-col gap-4 transition duration-300 hover:-translate-y-1.5">
             <div className="rounded-[20px] bg-[#B8FF57] border-2 border-[#09090B] overflow-hidden pt-3">
               <div className="px-3.5 pb-1">
                 <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#09090B] text-[#B8FF57] text-[10px] font-extrabold tracking-wider">
@@ -707,7 +655,7 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
           </div>
 
           {/* Step 02: Fund SOL, USDC, or USDT on Solana */}
-          <div className="js-step-card md:col-span-3 group rounded-[28px] bg-[#111115] border border-white/[0.1] hover:border-[#B8FF57]/50 p-4 flex flex-col gap-4 transition duration-300 hover:-translate-y-1.5">
+          <div data-reveal className="md:col-span-3 min-w-0 group rounded-[28px] bg-[#111115] border border-white/[0.1] hover:border-[#B8FF57]/50 p-4 flex flex-col gap-4 transition duration-300 hover:-translate-y-1.5">
             <div className="rounded-[20px] bg-[#B8FF57] border-2 border-[#09090B] overflow-hidden pt-3">
               <div className="px-3.5 pb-1">
                 <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#09090B] text-[#B8FF57] text-[10px] font-extrabold tracking-wider">
@@ -767,7 +715,7 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
           </div>
 
           {/* Step 03: Go to Payment */}
-          <div className="js-step-card md:col-span-2 group rounded-[28px] bg-[#111115] border border-white/[0.1] hover:border-[#B8FF57]/50 p-4 flex flex-col gap-4 transition duration-300 hover:-translate-y-1.5">
+          <div data-reveal className="md:col-span-2 min-w-0 group rounded-[28px] bg-[#111115] border border-white/[0.1] hover:border-[#B8FF57]/50 p-4 flex flex-col gap-4 transition duration-300 hover:-translate-y-1.5">
             <div className="rounded-[20px] bg-[#B8FF57] border-2 border-[#09090B] overflow-hidden pt-3">
               <div className="px-3.5 pb-1">
                 <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#09090B] text-[#B8FF57] text-[10px] font-extrabold tracking-wider">
@@ -807,7 +755,7 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
           </div>
 
           {/* Step 04: Pick Bank Transfer */}
-          <div className="js-step-card md:col-span-2 group rounded-[28px] bg-[#111115] border border-white/[0.1] hover:border-[#B8FF57]/50 p-4 flex flex-col gap-4 transition duration-300 hover:-translate-y-1.5">
+          <div data-reveal className="md:col-span-2 min-w-0 group rounded-[28px] bg-[#111115] border border-white/[0.1] hover:border-[#B8FF57]/50 p-4 flex flex-col gap-4 transition duration-300 hover:-translate-y-1.5">
             <div className="rounded-[20px] bg-[#B8FF57] border-2 border-[#09090B] overflow-hidden pt-3">
               <div className="px-3.5 pb-1">
                 <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#09090B] text-[#B8FF57] text-[10px] font-extrabold tracking-wider">
@@ -850,7 +798,7 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
           </div>
 
           {/* Step 05: Tap Pay with SPREE */}
-          <div className="js-step-card md:col-span-2 group rounded-[28px] bg-[#111115] border border-white/[0.1] hover:border-[#B8FF57]/50 p-4 flex flex-col gap-4 transition duration-300 hover:-translate-y-1.5">
+          <div data-reveal className="md:col-span-2 min-w-0 group rounded-[28px] bg-[#111115] border border-white/[0.1] hover:border-[#B8FF57]/50 p-4 flex flex-col gap-4 transition duration-300 hover:-translate-y-1.5">
             <div className="rounded-[20px] bg-[#B8FF57] border-2 border-[#09090B] overflow-hidden pt-3">
               <div className="px-3.5 pb-1">
                 <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#09090B] text-[#B8FF57] text-[10px] font-extrabold tracking-wider">
@@ -915,7 +863,7 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
       <section id="wallet" className="js-wallet-section max-w-6xl mx-auto px-4 sm:px-6 py-16 sm:py-24">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
           {/* Left: Interactive SPREE Extension Popup Frame */}
-          <div className="js-wallet-frame lg:col-span-5 flex justify-center">
+          <div data-reveal className="lg:col-span-5 min-w-0 flex justify-center">
             <div className="w-full max-w-[390px] bg-[#09090B] border-2 border-white/[0.14] rounded-[30px] p-5 shadow-[0_30px_90px_rgba(0,0,0,0.8)] space-y-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
@@ -1055,7 +1003,8 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
                 return (
                   <div
                     key={item.title}
-                    className="js-wallet-tile rounded-2xl bg-[#111115] border border-white/[0.09] hover:border-[#B8FF57]/45 p-5 transition duration-300 hover:-translate-y-1"
+                    data-reveal
+                    className="rounded-2xl bg-[#111115] border border-white/[0.09] hover:border-[#B8FF57]/45 p-5 transition duration-300 hover:-translate-y-1"
                   >
                     <div className="flex items-center gap-2.5">
                       <Icon className="w-4 h-4 text-[#B8FF57] shrink-0" />
@@ -1076,7 +1025,7 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
 
       {/* FINAL EDITORIAL CTA BANNER */}
       <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-6 pb-20">
-        <div className="js-final-cta relative rounded-[32px] bg-[#B8FF57] text-[#09090B] border-2 border-[#09090B] p-8 sm:p-14 overflow-hidden shadow-[0_14px_0_#1c260e]">
+        <div data-reveal className="relative rounded-[28px] sm:rounded-[32px] bg-[#B8FF57] text-[#09090B] border-2 border-[#09090B] p-6 sm:p-14 overflow-hidden shadow-[0_14px_0_#1c260e]">
           <div className="relative z-10 max-w-2xl space-y-5">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#09090B] text-[#B8FF57] text-[11px] font-extrabold uppercase tracking-[0.08em]">
               1-Tap Crypto Checkout
@@ -1088,11 +1037,11 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
               We don&apos;t have to wait for TradFi to integrate crypto before we can use crypto to
               shop on their platforms.
             </p>
-            <div className="flex flex-wrap items-center gap-3 pt-2">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 pt-2">
               <button
                 type="button"
                 onClick={() => setShowInstallTip(true)}
-                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-[#09090B] text-[#B8FF57] font-display text-sm font-extrabold hover:bg-zinc-900 transition cursor-pointer"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-[#09090B] text-[#B8FF57] font-display text-sm font-extrabold hover:bg-zinc-900 transition cursor-pointer"
               >
                 <Chrome className="w-4 h-4" />
                 Add SPREE to Chrome
@@ -1101,7 +1050,7 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
               <button
                 type="button"
                 onClick={() => onNavigate('/demo')}
-                className="inline-flex items-center gap-2 px-5 py-3.5 rounded-2xl bg-white/80 hover:bg-white border-2 border-[#09090B] text-[#09090B] font-display text-sm font-extrabold transition cursor-pointer"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl bg-white/80 hover:bg-white border-2 border-[#09090B] text-[#09090B] font-display text-sm font-extrabold transition cursor-pointer"
               >
                 <Play className="w-4 h-4" />
                 Open Checkout Playground
@@ -1132,7 +1081,7 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
             <span className="spree-wordmark spree-wordmark-split text-sm">SPREE</span>
             <span className="text-xs text-zinc-500">spendingspree.xyz</span>
           </div>
-          <div className="flex flex-wrap items-center gap-5 text-xs text-zinc-400">
+          <div className="flex flex-wrap items-center justify-center sm:justify-end gap-x-5 gap-y-3 text-xs text-zinc-400">
             <button
               type="button"
               onClick={() => onNavigate('/demo')}

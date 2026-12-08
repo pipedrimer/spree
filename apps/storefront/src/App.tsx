@@ -178,7 +178,7 @@ function CheckoutDemoPage({ onNavigate }: { onNavigate: (path: string) => void }
 
       {/* Merchant Switcher */}
       <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-6 pb-5">
-        <div className="grid grid-cols-3 gap-2.5">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
           {MERCHANT_PRESETS.map((p) => {
             const active = selectedPresetId === p.id;
             return (
