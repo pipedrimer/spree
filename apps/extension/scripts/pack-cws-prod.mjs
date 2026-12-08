@@ -92,8 +92,6 @@ manifest.content_scripts = [
       'https://*.flyairpeace.com/*',
       'https://*.ibomair.com/*',
       'https://*.glovoapp.com/*',
-      'https://spendingspree.xyz/*',
-      'https://*.spendingspree.xyz/*',
     ],
     all_frames: true,
     js: ['content.js'],

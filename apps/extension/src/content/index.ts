@@ -136,6 +136,11 @@ function extractBankNearCheckout(
 }
 
 function detectNigerianTransferModal(): DetectedNigerianTransfer | null {
+  const host = window.location.hostname.toLowerCase();
+  if (host === 'spendingspree.xyz' || host.endsWith('.spendingspree.xyz')) {
+    return null;
+  }
+
   const node = document.querySelector<HTMLElement>('[data-spree-transfer-checkout]');
   if (node) {
     const ngnAmount = Number(node.dataset.spreeAmountNgn ?? 0);
@@ -159,7 +164,6 @@ function detectNigerianTransferModal(): DetectedNigerianTransfer | null {
   const text = (document.body?.innerText || '').slice(0, 12_000);
   if (!text) return null;
 
-  const host = window.location.hostname.toLowerCase();
   const isKnownGatewayHost =
     host.includes('paystack') ||
     host.includes('flutterwave') ||
@@ -194,8 +198,7 @@ function detectNigerianTransferModal(): DetectedNigerianTransfer | null {
     host.includes('mainstack') ||
     host.includes('chowdeck') ||
     host.includes('bumpa') ||
-    host.includes('selar') ||
-    host.includes('spendingspree');
+    host.includes('selar');
 
   const hasTransferIntent =
     isKnownGatewayHost ||
