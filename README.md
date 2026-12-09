@@ -1,126 +1,167 @@
-# Spree: Spend Solana at Any Nigerian Shop, Restaurant, Supermarket, or Online Checkout
+# SPREE: Spend Solana Crypto on Any Nigerian Online Checkout
 
-> **CoinGecko × Superteam Long Tail Hackathon (Consumer Track)**  
-> Sign up with just your **name and email**, fund your **auto-generated Solana deposit wallet** from any exchange or wallet (USDC, USDT, or SOL), and pay **any Nigerian online store (Paystack, Flutterwave, Korapay, Monnify) or everyday shop, restaurant, and supermarket** via instant NIBSS/NIP bank transfer powered by **Nomba** and live **CoinGecko** NGN rates.
+> **Shop your favorite Nigerian platforms with crypto.**  
+> Sign in with a 6-digit email code, fund your permanent Solana deposit address with **USDC**, **USDT**, or **SOL**, and pay any Nigerian online bank-transfer checkout in **one tap**, settled directly in **Naira (NGN)** with zero wallet popups and zero merchant integration required.
 
----
+### Live Production Links
 
-## Why Spree Works Everywhere in Nigeria
-
-In Nigeria, virtually every online checkout (**Paystack Transfer**, **Flutterwave Transfer**, **Korapay Transfer**, **Monnify**) and everyday offline merchant (**restaurants, supermarkets, pharmacies, POS stands, Instagram/WhatsApp vendors**) accepts ordinary **Nigerian Bank Transfers**.
-
-1. **No Wallet Connection & No Heavy KYC**: Users never have to install Phantom or complete card-issuer KYC just to buy lunch or shop online. Enter **Full Name + Email** → Spree automatically generates a dedicated **Solana deposit wallet** (`@solana/web3.js` `Keypair`, encrypted at rest).
-2. **Fund from Anywhere**: Transfer **USDC, USDT, or SOL** to your generated Solana address from Binance, Bybit, Phantom, Backpack, or a friend's wallet. Spree splits deposits transparently: net spending balance into your USD-denominated balance (protecting against Naira FX drift while idle) and explicit platform fee (`0.5%`, min `$0.10`) routed to Spree's treasury wallet.
-3. **Instant Bank Transfer Anywhere in Nigeria (Nomba API)** -
-   - **Online Stores:** The Manifest V3 Chrome Extension automatically detects **Paystack, Flutterwave, Korapay, and Monnify** bank-transfer modals (reading Bank Name, 10-digit NUBAN account number, and exact `₦` total), verifies the account name via **Nomba Account Lookup**, converts `₦ NGN → USD` live via **CoinGecko**, and dispatches the exact Naira amount via **Nomba `POST /v2/transfers/bank`**.
-   - **Shops, Restaurants & Supermarkets:** Open the extension popup → pick any Nigerian bank (GTBank, Access, OPay, Moniepoint, PalmPay, Kuda, Wema, Zenith, etc.) → enter the 10-digit NUBAN & `₦` amount → verify recipient name → send in 1 tap.
-4. **Built-In Async Webhook & Auto-Refund Safety**: Funds are reserved atomically while NIP transfers settle (`FUNDS_RESERVED → ACCOUNT_VERIFIED → TRANSFER_PENDING → TRANSFER_SUCCESS`). If a bank transfer fails or Nomba sends a `payout_failed` / `payout_refund` webhook, 100% of the reserved USD balance is automatically restored.
+| Resource | Live URL |
+|---|---|
+| **Chrome Web Store** | [`Install SPREE on Chrome`](https://chromewebstore.google.com/detail/spree/oepgblndfcmcjjapgfepgcgmfbbjnjjj) |
+| **Website** | [`https://spendingspree.xyz`](https://spendingspree.xyz) |
+| **25s Product Walkthrough** | [`https://spendingspree.xyz/demo`](https://spendingspree.xyz/demo) |
+| **Privacy Policy** | [`https://spendingspree.xyz/privacy`](https://spendingspree.xyz/privacy) |
+| **Production API** | [`https://spree-api-production.up.railway.app/api/health`](https://spree-api-production.up.railway.app/api/health) |
+| **Support (Telegram)** | [`@blockchainbardd`](https://t.me/blockchainbardd) |
 
 ---
 
-## How CoinGecko API is Used
+## Core Thesis
 
-All market data runs server-side in `apps/api/src/services/coingecko.ts` (API keys never touch the browser) using the **CoinGecko Analyst Pro API** (`https://pro-api.coingecko.com/api/v3` with `x-cg-pro-api-key`), in-flight request coalescing, TTL caching, and explicit attribution (`Data provided by CoinGecko`) everywhere data is displayed:
+> *"We don't have to wait for TradFi to integrate crypto before we can use crypto to shop on their platforms."*
 
-| Consumer Feature | CoinGecko Endpoint | What It Powers |
-| --- | --- | --- |
-| **Live `₦ NGN → USD/Crypto` Checkout Engine** | `GET /simple/price` | Converts exact Nigerian Naira transfer amounts (`₦`) into live USD spending balance and SOL/USDC/USDT equivalents, showing FX savings vs traditional cross-border spreads. |
-| **Pre-Funding Peg & Volatility Guard** | `GET /onchain/networks/solana/tokens/{address}/pools` + `GET /simple/price` | Checks live Solana DEX pool liquidity (`reserve_in_usd`), USDC/USDT peg deviation, and SOL's 24h move in `₦ NGN` so shoppers know the best asset to deposit. |
-| **Deposit Wallet Valuation Scanner** | `GET /onchain/wallets/{address}/balances?networks=solana` | Values holdings in the user's Solana deposit wallet directly in `₦ NGN` (with Solana Devnet RPC fallback for newly generated Devnet wallets). |
-| **Receipt "Then vs Now" & 7-Day SOL Trend** | `GET /coins/solana/market_chart?vs_currency=usd&days=7` + `GET /simple/price` | Snapshots the CoinGecko SOL/USD & NGN/USD rates on every Nigerian bank transfer so users can inspect what their purchase cost in SOL then vs today, plus a 7-day SOL sparkline. |
+In Nigeria, millions of consumers earn, save, and hold **Solana** assets (`USDC`, `USDT`, `SOL`), yet almost no mainstream Nigerian e-commerce store accepts crypto natively. At the same time, **virtually every Nigerian online checkout** (**Paystack, Korapay, Nomba, Flutterwave, Monnify, Squad, Interswitch, Remita, OPay, PalmPay**, and more) generates a one-time **10-digit NUBAN Bank Transfer** account.
 
----
-
-## How Solana is Used
-
-- **Per-User Generated Solana Deposit Wallets (`apps/api/src/services/solana.ts`)**: On signup (`POST /api/auth/signup`), Spree generates a real `@solana/web3.js` `Keypair` and stores its secret encrypted with AES-256-GCM. Shoppers see their unique Base58 Solana address with a Solana Explorer link: zero browser wallet extension required.
-- **Atomic Onchain Dual-Transfer Sweep**: When real crypto arrives in a user's generated Solana deposit wallet on Devnet, `POST /api/funding/claim` sweeps it in **one atomic Solana transaction** containing two instructions:
-  1. `netFunding` (native SOL via `SystemProgram.transfer` or SPL USDC/USDT via `@solana/spl-token`) → **Spree Liquidity Vault**
-  2. `platformFee` → **Spree Business Treasury Wallet**
-- **Replay Protection**: `funding_transactions.deposit_signature` is `UNIQUE` so deposits can never be double-credited.
-- **Judge Demo Mode**: Judges can also click **"Instant Devnet Demo"** to test the complete fee-split, Nomba lookup, NIP transfer, and webhook refund pipeline in under 60 seconds without needing Devnet SOL first.
+**SPREE bridges the two seamlessly:**
+1. Shoppers never connect Phantom or sign browser wallet popups.
+2. Shoppers never copy-paste account numbers or leave checkout to use P2P chats.
+3. Merchants receive **100% of the exact Naira checkout total** over standard Nigerian bank rails, without ever knowing crypto was used.
 
 ---
 
-## Payout Rail Integrations (`PAJ Cash` + `Nomba` + Local Simulator)
+## How SPREE Works (5 Simple Steps)
 
-Spree supports pluggable Nigerian NGN payout adapters (`PAYOUT_PROVIDER=auto | paj | nomba | simulator`):
+1. **Email-First 6-Digit Sign-In:** Enter your email to receive a branded 6-digit verification code (`auth@spendingspree.xyz`). First-time users enter their name once; returning users sign right back in without re-entering their name.
+2. **Permanent Solana Deposit Address:** SPREE generates a dedicated Solana address (`USDC`, `USDT`, `SOL`) with a scannable QR code. Send funds from any wallet or exchange. Helius Mainnet webhooks detect deposits in ~2 seconds, sponsor gas, deduct a **1% deposit fee**, and credit your spending balance automatically.
+3. **Shop Any Nigerian Store:** Browse Jumia, Jiji, Konga, Chowdeck, Bumpa, Selar, Air Peace, or any store using supported Nigerian payment gateways.
+4. **Pick Bank Transfer:** Choose **Pay with Bank Transfer** at checkout. SPREE's Manifest V3 content script reads the bank name, 10-digit NUBAN, and exact `₦` total, and floats the **Pay with SPREE** pill in Chrome's Top Layer.
+5. **1-Tap Settle & Receipt:** Confirm once. SPREE adds a transparent **1% transaction fee on top** (so merchants always receive the exact Naira total), settles the transfer, auto-clicks `"I've sent the money"` hands-free, and emails you a branded receipt.
 
-### 1. PAJ Cash (`apps/api/src/services/paj.ts`: Solana-native, No CAC Required)
-- Uses `paj_ramp` with a **Single Operator Email OTP Session** stored in SQLite (`POST /api/paj/initiate-otp` → `POST /api/paj/verify-otp`) so shoppers never see an OTP.
-- Live Nigerian bank list (`getBanks`), live NUBAN verification (`resolveBankAccount`), exact NGN `createOfframpOrder({ fiatAmount, currency: NGN, chain: SOLANA })`, automatic hot-wallet USDC fulfillment (`SPREE_HOT_WALLET_SECRET`), and webhook reconciliation (`POST /api/webhooks/paj`).
+---
 
-### 2. Nomba Bank Transfer API (`apps/api/src/services/nomba.ts`)
-
-Implements Nomba's official 3-step transfer & webhook architecture (`https://developer.nomba.com`):
-1. **OAuth 2.0 Token Issue:** `POST /v1/auth/token/issue` (`client_credentials` + `accountId` header)
-2. **Nigerian Bank Directory:** `GET /v1/transfers/banks` (Paystack-Titan, Wema, Providus, GTBank, Access, OPay, Moniepoint, PalmPay, Kuda, Zenith, UBA, etc.)
-3. **Mandatory Account Name Lookup:** `POST /v1/transfers/bank/lookup` before every transfer
-4. **Outbound NIP Payout:** `POST /v2/transfers/bank` (exact `₦ NGN` amount, user's full name as `senderName`)
-5. **Async Payout Webhooks:** `POST /api/webhooks/nomba` handling `payout_success`, `payout_failed`, and `payout_refund`
-
-When `NOMBA_CLIENT_ID` / `NOMBA_CLIENT_SECRET` / `NOMBA_ACCOUNT_ID` are left blank, Spree automatically runs a zero-config **Local Nomba Simulator** that mirrors Nomba's official sandbox test accounts (`0000000201` → `TRANSFER_SUCCESS`, `0000000202` → `TRANSFER_REFUNDED`, `0000000203` → `TRANSFER_PENDING` awaiting webhook).
-
-### Transfer & Auto-Refund State Machine
+## End-to-End Architecture
 
 ```text
-CREATED -> FUNDS_RESERVED -> ACCOUNT_VERIFIED -> Nomba POST /v2/transfers/bank
-                                                       |
-                  +------------------------------------+------------------------------------+
-                  | (Immediate SUCCESS)                | (201 PENDING_BILLING)              | (Immediate FAILED / REFUND)
-                  v                                    v                                    v
-          TRANSFER_SUCCESS                     TRANSFER_PENDING                      FUNDS_RELEASED
-                                              (Funds stay RESERVED)              (100% USD restored)
-                                                       |
-                               +-----------------------+-----------------------+
-                               | (payout_success)                              | (payout_failed / payout_refund)
-                               v                                               v
-                       TRANSFER_SUCCESS                            TRANSFER_REFUNDED / FUNDS_RELEASED
-                                                                          (100% USD restored)
+  [Shopper Wallet / Exchange]
+        |  USDC / USDT / SOL (Solana Mainnet)
+        v
+  [User Solana Deposit Address] ---> [Helius Enhanced Webhook (~2s) + Watcher]
+                                            |
+                                            | Atomic Sweep (99% Vault / 1% Treasury)
+                                            v
+                                  [Neon Postgres Double-Entry Ledger]
+                                            |
+  [Nigerian Checkout Page]                  | 1-Tap Pay (1% fee on top)
+  (52+ Domains + All Iframes)               v
+        |                     [CoinGecko Pro Live NGN Quote + +₦80 Rate]
+        | Detects NUBAN & ₦                 |
+        +-----------------------------------+
+                                            v
+                            [PAJ Production / Nomba NIP Payout]
+                                            |
+                 +--------------------------+--------------------------+
+                 | (TRANSFER_SUCCESS)                                  | (FAILED / REFUND)
+                 v                                                     v
+     [Merchant Receives Exact ₦]                         [100% USD + Fee Auto-Restored]
+     [Auto-Clicks Confirm Button]                                      |
+                 |                                                     |
+                 +----------------------+------------------------------+
+                                        v
+                     [Branded Resend Email Receipt Sent]
 ```
 
 ---
 
-## Quick Start (Run End-to-End in 2 Minutes)
+## Deep CoinGecko Pro API Integration
+
+All market data runs server-side in [`apps/api/src/services/coingecko.ts`](apps/api/src/services/coingecko.ts) via the **CoinGecko Pro API** (`https://pro-api.coingecko.com/api/v3` with `x-cg-pro-api-key`), featuring in-flight request coalescing, TTL caching, and **`Data provided by CoinGecko`** attribution across the extension, website, and API:
+
+| Feature | CoinGecko Endpoint | Purpose |
+|---|---|---|
+| **Live `₦ NGN ↔ USD/Crypto` Checkout Engine** | `GET /simple/price` | Powers live NGN-to-USD quotes, `₦` / `USDC` balance switching, and exact `USDC`, `USDT`, and `SOL` equivalents on every checkout. |
+| **Peg & Volatility Health Guard** | `GET /onchain/networks/solana/tokens/{address}/pools` + `GET /simple/price` | Monitors Solana DEX pool liquidity (`reserve_in_usd`), stablecoin `$1` peg deviation, and 24h `SOL` volatility in Naira. |
+| **Solana Deposit Wallet Scanner** | `GET /onchain/wallets/{address}/balances?networks=solana` | Values wallet token holdings directly in `₦ NGN` with Solana RPC fallback. |
+| **Receipt "SOL Then vs Now" & Sparkline** | `GET /coins/solana/market_chart?vs_currency=usd&days=7` + `GET /simple/price` | Snapshots `SOL/USD` and `NGN/USD` at checkout so users can compare what their order cost in `SOL` then vs today. |
+
+---
+
+## Production Stack & Security Highlights
+
+- **Manifest V3 Chrome Extension ([`apps/extension`](apps/extension)):**
+  - Strict Chrome Web Store permissions (`host_permissions` scoped exclusively to `https://spree-api-production.up.railway.app/*`, explicit 52-domain Nigerian gateway & store coverage with `all_frames: true`).
+  - Top-Layer `popover="manual"` overlay so secured payment modals (e.g. `pay.nomba.com`) never block clicks.
+  - Instant cached balance hydration in `chrome.storage.local` (zero `₦0` flash on popup open) and unified newest-first Activity timeline with local timestamps.
+- **Ledger, Auth & Security ([`apps/api`](apps/api)):**
+  - **Managed Neon Postgres** with `SELECT ... FOR UPDATE` row-level balance locks and atomic `AVAILABLE -> RESERVED -> SETTLED / REFUNDED` transitions.
+  - **Neon Better Auth + Ed25519 JWTs** for passwordless 6-digit OTP verification, enforcing bearer token ownership checks on all user endpoints.
+  - **Branded Transactional Emails (Resend + `auth@spendingspree.xyz`):** Sends dark Obsidian/Electric Lime HTML emails for **Sign-In OTPs**, **Deposits**, **Completed Payments**, and **Automatic Refunds**.
+  - **Hardened Webhooks & Admin Routes:** Ed25519 signature verification on Neon Auth webhooks, Bearer secret check on Helius webhooks, live PAJ order status re-verification on `/api/webhooks/paj`, HMAC verification on `/api/webhooks/nomba`, and `ADMIN_API_KEY` protection on `/api/paj/*` operator endpoints.
+- **Payout Rails ([`paj.ts`](apps/api/src/services/paj.ts) & [`nomba.ts`](apps/api/src/services/nomba.ts)):**
+  - Supports **PAJ Cash Production** (710-bank live Nigerian directory, live NUBAN verification, USDC-to-NGN offramp, virtual-account bank auto-probing including `PAYSTACK-TITAN`, `STERLING BANK`, `Nombank MFB`, and `Orokam Microfinance Bank Ltd`), **Nomba API**, and a zero-config **Local Simulator** for offline testing.
+
+---
+
+## Repository Structure
+
+```text
+spree/
+├── packages/shared/       # Shared TypeScript types, fee calculators (1% deposit + 1% tx), & helpers
+├── apps/api/              # Fastify API, Neon Postgres ledger, CoinGecko Pro, Solana/Helius, PAJ/Nomba, Resend emails
+├── apps/extension/        # Chrome Manifest V3 extension (popup + background worker + Top-Layer content script)
+├── apps/storefront/       # spendingspree.xyz landing page, 25s motion-design /demo walkthrough, & /privacy
+├── mobile/                # Standalone Expo React Native plan & scaffold (Shop Browser + Wallet + Activity)
+├── cws-assets/            # Chrome Web Store icons, 1280x800 screenshots, promo tiles, & X launch cards
+├── DEMO_PLAN.md           # Hackathon pitch & live recording runbook
+└── FUTURE_UPGRADES.md     # Upcoming BIP39 HD derivation & Jupiter auto-swap roadmap
+```
+
+---
+
+## Local Quick Start & Tests
 
 ### Prerequisites
 - **Node.js 22+** (`node -v`)
 
-### 1. Install & Configure Environment
+### 1. Install & Configure
 ```bash
 npm install
 cp .env.example .env
 ```
-Add your **CoinGecko Analyst API key** to `.env`:
+Add your CoinGecko API key in `.env`:
 ```env
 COINGECKO_API_KEY=CG-xxxxxxxxxxxxxxxx
 COINGECKO_API_PLAN=pro
 ```
-*(Optional: add `NOMBA_CLIENT_ID`, `NOMBA_CLIENT_SECRET`, and `NOMBA_ACCOUNT_ID` to hit live Nomba Sandbox `https://sandbox.nomba.com`. Leave them blank to run immediately with the built-in Local Nomba Simulator.)*
+*(Leave `DATABASE_URL` and `PAJ_API_KEY` blank for local dev to automatically use in-memory/SQLite storage and the built-in Local Nomba Simulator.)*
 
-### 2. Start API & Nigeria Interactive Demo Hub
+### 2. Run API & Storefront Locally
 ```bash
 npm run build -w @spree/shared
 npm run dev
 ```
-- **API:** `http://localhost:4000/api/health`
-- **Nigeria Demo Hub (Paystack / Flutterwave / Korapay + Restaurants, Supermarkets & Shops):** `http://localhost:5173`
+- **API Health:** `http://localhost:4000/api/health`
+- **Website & Motion Demo:** `http://localhost:5173`
 
-### 3. Load the Chrome Extension (Manifest V3)
+### 3. Load Unpacked Extension Locally
 ```bash
 npm run build:extension
 ```
-1. Open Chrome → `chrome://extensions`
-2. Enable **Developer mode** → click **Load unpacked** → select `apps/extension/dist`
-3. Open `http://localhost:5173` (or a Paystack / Flutterwave / Korapay checkout): Spree detects the bank transfer modal automatically, or open the extension popup to pay **any Nigerian shop, restaurant, or supermarket** by bank transfer.
+1. Open Chrome and navigate to `chrome://extensions`.
+2. Turn on **Developer mode**, click **Load unpacked**, and select `apps/extension/dist`.
+3. To pack the strict Chrome Web Store production zip (`spree-chrome-webstore-v<version>.zip`), run:
+```bash
+npm run pack:cws
+```
 
 ### 4. Run Automated Tests
 ```bash
 npm test
 ```
+Runs the full Vitest suite (`apps/api/src/__tests__/ledger-and-api.test.ts`: **11 tests** covering fee math, idempotent deposits, atomic transfers, auto-refunds, Neon Better Auth JWT enforcement, Helius/PAJ/Nomba webhook security, CoinGecko `+₦80` quotes, and exact-once email receipts).
 
 ---
 
-## Attribution
+## Attribution & Support
 
-Market prices, live `NGN/USD` rates, Solana DEX pool liquidity, wallet balances, and historical charts are **Data provided by [CoinGecko](https://www.coingecko.com/en/api)**.
+- Market prices, live `NGN/USD` rates, Solana DEX pool liquidity, wallet valuations, and 7-day SOL historical charts are **Data provided by [CoinGecko](https://www.coingecko.com/en/api)**.
+- Need help or want to test SPREE? Reach us on Telegram at **[@blockchainbardd](https://t.me/blockchainbardd)**.
