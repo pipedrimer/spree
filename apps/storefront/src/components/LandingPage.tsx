@@ -397,68 +397,47 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
               </div>
             </div>
 
-            {/* Center Rising Checkout Showcase Frame */}
-            <div className="spree-enter spree-enter-d1 w-full max-w-[360px] sm:max-w-[440px] lg:max-w-[490px] shrink-0 rounded-[28px] md:rounded-t-[34px] md:rounded-b-none bg-[#09090B] border-[3px] md:border-[4px] md:border-b-0 border-white/90 p-2.5 md:pb-0 shadow-[0_-10px_80px_rgba(184,255,87,0.18),0_25px_70px_rgba(0,0,0,0.9)]">
-              <div className="rounded-[20px] md:rounded-t-[24px] md:rounded-b-none bg-[#F8F7F4] text-[#09090B] overflow-hidden">
-                {/* Browser Top Bar */}
-                <div className="bg-[#141418] px-4 py-2.5 flex items-center gap-2 border-b border-white/[0.08]">
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#FF5F56]" />
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#FFBD2E]" />
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#27C93F]" />
-                  <div className="ml-1.5 flex-1 truncate rounded-md bg-[#09090B] px-2.5 py-1 text-[10px] text-zinc-400 font-mono-code">
-                    checkout.paystack.com
-                  </div>
-                  <span className="px-2 py-0.5 rounded-full bg-[#B8FF57] text-[#09090B] text-[9px] font-extrabold shrink-0">
-                    SPREE
-                  </span>
+            {/* Center Rising Checkout Phone Frame (distinct from desktop browser demo below) */}
+            <div className="spree-enter spree-enter-d1 w-full max-w-[330px] sm:max-w-[360px] lg:max-w-[385px] shrink-0 rounded-[36px] md:rounded-t-[44px] md:rounded-b-none bg-[#121216] border-[4px] md:border-[5px] md:border-b-0 border-white/90 p-3 pb-3 md:pb-0 shadow-[0_-12px_80px_rgba(184,255,87,0.2),0_25px_70px_rgba(0,0,0,0.9)]">
+              <div className="rounded-[26px] md:rounded-t-[32px] md:rounded-b-none bg-[#09090B] text-white overflow-hidden border border-white/[0.08]">
+                {/* Phone Status Bar */}
+                <div className="px-6 pt-3 pb-2 flex items-center justify-between text-[11px] font-bold text-white">
+                  <span>9:41</span>
+                  <span className="w-16 h-4 rounded-full bg-black border border-white/15" />
+                  <span className="text-[#B8FF57] font-mono-code text-[10px]">5G</span>
                 </div>
 
-                {/* Inner Merchant + SPREE Card Preview */}
-                <div className="p-4 sm:p-5 pb-6 space-y-3.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <div>
-                      <div className="text-[9.5px] uppercase tracking-[0.12em] text-zinc-500 font-bold">
-                        Paystack Checkout
-                      </div>
-                      <div className="font-display text-base sm:text-lg font-extrabold text-[#09090B]">
-                        Jumia Nigeria
-                      </div>
+                {/* Inner SPREE Mobile Checkout View */}
+                <div className="px-4 pt-2 pb-5 md:pb-7 space-y-3.5">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <FoldedNoteLogo size={22} />
+                      <span className="spree-wordmark spree-wordmark-split text-[13px]">SPREE</span>
                     </div>
-                    <span className="px-2.5 py-1 rounded-full bg-zinc-200 text-zinc-800 text-[10px] font-bold">
-                      Bank Transfer
+                    <span className="px-2.5 py-0.5 rounded-full bg-[#B8FF57] text-[#09090B] text-[9.5px] font-extrabold">
+                      LIVE RATE
                     </span>
                   </div>
 
-                  {/* Glowing Obsidian + Lime SPREE Card */}
-                  <div className="rounded-2xl bg-[#09090B] border-2 border-[#B8FF57] p-4 text-white shadow-[0_14px_32px_rgba(9,9,11,0.28)]">
-                    <div className="flex items-center justify-between mb-2">
-                      <div className="flex items-center gap-1.5">
-                        <FoldedNoteLogo size={20} />
-                        <span className="spree-wordmark spree-wordmark-split text-[12px]">
-                          SPREE
-                        </span>
-                      </div>
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#B8FF57]/15 border border-[#B8FF57]/40 text-[#B8FF57] text-[9.5px] font-bold">
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#B8FF57]" />
-                        1-Tap Ready
-                      </span>
+                  <div className="rounded-2xl bg-[#131419] border border-white/[0.09] p-4 text-center space-y-1.5">
+                    <div className="text-[10px] uppercase tracking-[0.12em] text-zinc-400 font-bold">
+                      Bumpa Lagos Store
                     </div>
-                    <div className="flex items-baseline justify-between gap-2 my-2">
-                      <div className="font-display text-2xl sm:text-3xl font-extrabold tabular-nums">
-                        <span className="text-[#B8FF57]">₦</span>48,500
-                      </div>
-                      <div className="font-mono-code text-[10.5px] text-zinc-400">
-                        ≈ {(48500 / ngnPerUsd).toFixed(2)} USDC
-                      </div>
+                    <div className="font-display text-3xl sm:text-[34px] font-extrabold tracking-tight tabular-nums">
+                      <span className="text-[#B8FF57]">₦</span>28,500
                     </div>
-                    <a
-                      href="#checkout-live"
-                      className="mt-2 w-full rounded-xl py-2.5 bg-[#B8FF57] text-[#09090B] font-display text-xs sm:text-sm font-extrabold inline-flex items-center justify-center gap-1.5 hover:bg-[#c8ff7a] transition"
-                    >
-                      Pay ₦48,500 Now
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </a>
+                    <div className="font-mono-code text-[10.5px] text-zinc-400">
+                      ≈ {(28500 / ngnPerUsd).toFixed(2)} USDC · Instant Naira
+                    </div>
                   </div>
+
+                  <a
+                    href="#checkout-live"
+                    className="w-full rounded-2xl py-3 bg-[#B8FF57] text-[#09090B] font-display text-xs sm:text-sm font-extrabold inline-flex items-center justify-center gap-1.5 hover:bg-[#c8ff7a] transition shadow-[0_10px_28px_rgba(184,255,87,0.22)]"
+                  >
+                    Try Interactive Demo
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </a>
                 </div>
               </div>
             </div>
