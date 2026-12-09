@@ -10,6 +10,7 @@ apps/api/data/
 *.db-shm
 .DS_Store
 Thumbs.db
+~$*
 *.log
 *.zip
 .neon
