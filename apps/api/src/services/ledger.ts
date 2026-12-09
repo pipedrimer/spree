@@ -723,6 +723,26 @@ export class LedgerService {
     const now = new Date().toISOString();
     const rowUsd = roundUsd(Number(row.usd_amount));
     const rowNgn = roundUsd(Number(row.ngn_amount));
+    // Webhook, watcher and status polls can race: re-check status under a row lock
+    // so only the first caller settles or refunds.
+    let raced = false;
+    const lockFreshStatus = async (tx: SpreeDbTx): Promise<string | null> => {
+      const lockSuffix = tx.dialect === 'postgres' ? ' FOR UPDATE' : '';
+      const fresh = await tx.get<{ status: string }>(
+        `SELECT status FROM bank_transfers WHERE id = ?${lockSuffix}`,
+        [row.id]
+      );
+      const status = fresh?.status ?? null;
+      if (
+        status === 'FUNDS_RELEASED' ||
+        status === 'TRANSFER_REFUNDED' ||
+        (status === 'TRANSFER_SUCCESS' && input.eventType === 'payout_success')
+      ) {
+        raced = true;
+        return null;
+      }
+      return status;
+    };
 
     if (input.eventType === 'payout_success') {
       const rate = Number(row.ngn_per_usd_rate) || 1;
@@ -730,6 +750,7 @@ export class LedgerService {
       const webhookFeeUsd = roundUsd(Math.max(0, rowUsd - estimatedMerchantUsd));
 
       await this.db.transaction(async (tx) => {
+        if ((await lockFreshStatus(tx)) === null) return;
         await tx.run(
           `UPDATE users
            SET reserved_balance_usd = ROUND(
@@ -774,9 +795,11 @@ export class LedgerService {
           ? 'Transfer could not complete: balance restored automatically'
           : 'Transfer failed: reserved balance restored automatically');
 
-      const wasReserved = row.status === 'TRANSFER_PENDING' || row.status === 'ACCOUNT_VERIFIED';
-
       await this.db.transaction(async (tx) => {
+        const lockedStatus = await lockFreshStatus(tx);
+        if (lockedStatus === null) return;
+        const wasReserved =
+          lockedStatus === 'TRANSFER_PENDING' || lockedStatus === 'ACCOUNT_VERIFIED';
         if (wasReserved) {
           await tx.run(
             `UPDATE users
@@ -822,6 +845,10 @@ export class LedgerService {
     ]))!;
     const transfer = this.mapTransferRow(updated);
     const updatedAccount = (await this.getAccountSummary(row.user_id))!;
+
+    if (raced) {
+      return { transfer, account: updatedAccount, alreadyFinalized: true };
+    }
 
     if (this.email?.enabled) {
       if (transfer.status === 'TRANSFER_SUCCESS') {

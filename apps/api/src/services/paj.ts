@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { SpreeDb } from '../db.js';
 import {
+  ComputeBudgetProgram,
   Connection,
   PublicKey,
   sendAndConfirmTransaction,
@@ -35,6 +36,10 @@ import {
 } from './nomba.js';
 
 const SOLANA_MAINNET_USDC_MINT = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
+const SESSION_CACHE_MS = 60_000;
+const LOOKUP_CACHE_MS = 10 * 60_000;
+// Small priority fee so the hot-wallet USDC transfer lands in the next blocks under load
+const HOT_WALLET_PRIORITY_MICROLAMPORTS = 50_000;
 
 interface PajSessionRow {
   id: string;
@@ -72,6 +77,9 @@ export class PajCashAdapter implements NombaTransferAdapter {
   readonly providerName: PayoutProviderName;
   private readonly fallback = new LocalNombaSimulatorAdapter();
   private cachedBanks: { items: PajBankItem[]; expiresAt: number } | null = null;
+  private cachedSession: { row: PajSessionRow | null; expiresAt: number } | null = null;
+  private readonly lookupCache = new Map<string, { result: BankAccountLookupResult; expiresAt: number }>();
+  private connection: Connection | null = null;
 
   constructor(
     private readonly db: SpreeDb,
@@ -84,6 +92,25 @@ export class PajCashAdapter implements NombaTransferAdapter {
   }
 
   private async getActiveSession(): Promise<PajSessionRow | null> {
+    const now = Date.now();
+    if (this.cachedSession && this.cachedSession.expiresAt > now) {
+      const row = this.cachedSession.row;
+      if (!row || this.sessionExpiryMs(row) > now) return row;
+    }
+    const row = await this.loadActiveSession();
+    this.cachedSession = { row, expiresAt: now + SESSION_CACHE_MS };
+    return row;
+  }
+
+  private sessionExpiryMs(row: PajSessionRow): number {
+    return row.expires_at instanceof Date ? row.expires_at.getTime() : Date.parse(row.expires_at);
+  }
+
+  async hasActiveSession(): Promise<boolean> {
+    return Boolean(await this.getActiveSession());
+  }
+
+  private async loadActiveSession(): Promise<PajSessionRow | null> {
     const activeLiteral = this.db.dialect === 'postgres' ? 'TRUE' : '1';
     const row = await this.db.get<PajSessionRow>(
       `SELECT * FROM paj_operator_sessions
@@ -189,6 +216,8 @@ export class PajCashAdapter implements NombaTransferAdapter {
     );
 
     this.cachedBanks = null;
+    this.cachedSession = null;
+    this.lookupCache.clear();
     return this.getOperatorStatus();
   }
 
@@ -319,6 +348,32 @@ export class PajCashAdapter implements NombaTransferAdapter {
       return this.fallback.lookupBankAccount(input);
     }
 
+    // The popup verifies the account before Pay is tapped; reuse that result at send time.
+    const requestedKey = `${input.bankCode.trim().toLowerCase()}|${cleanAccount}`;
+    const cached = this.lookupCache.get(requestedKey);
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.result;
+    }
+    const result = await this.lookupBankAccountUncached(session, input.bankCode, cleanAccount, input.merchantHint);
+    const entry = { result, expiresAt: Date.now() + LOOKUP_CACHE_MS };
+    this.lookupCache.set(requestedKey, entry);
+    this.lookupCache.set(`${result.bankCode.trim().toLowerCase()}|${result.accountNumber}`, entry);
+    if (this.lookupCache.size > 2_000) {
+      const now = Date.now();
+      for (const [key, value] of this.lookupCache) {
+        if (value.expiresAt <= now) this.lookupCache.delete(key);
+      }
+    }
+    return result;
+  }
+
+  private async lookupBankAccountUncached(
+    session: PajSessionRow,
+    bankCode: string,
+    cleanAccount: string,
+    merchantHint?: string
+  ): Promise<BankAccountLookupResult> {
+    const input = { bankCode, merchantHint };
     const primaryBank = await this.resolveBankCode(input.bankCode);
     const primaryMatch = await this.tryResolvePajAccount(
       session.session_token,
@@ -381,7 +436,8 @@ export class PajCashAdapter implements NombaTransferAdapter {
   ): Promise<string> {
     const hotWallet = parseHotWalletKeypair(this.config.hotWalletSecret);
     if (!hotWallet) throw new Error('Invalid SPREE_HOT_WALLET_SECRET');
-    const conn = new Connection(this.config.solanaRpcUrl, 'confirmed');
+    this.connection ??= new Connection(this.config.solanaRpcUrl, 'confirmed');
+    const conn = this.connection;
     const mint = new PublicKey(
       this.config.solanaNetwork === 'mainnet-beta'
         ? SOLANA_MAINNET_USDC_MINT
@@ -391,22 +447,11 @@ export class PajCashAdapter implements NombaTransferAdapter {
     const fromAta = getAssociatedTokenAddressSync(mint, hotWallet.publicKey);
     const toAta = getAssociatedTokenAddressSync(mint, destination);
 
-    let availableUsdc = 0;
-    try {
-      const bal = await conn.getTokenAccountBalance(fromAta);
-      availableUsdc = Number(bal.value.uiAmount ?? 0);
-    } catch {
-      availableUsdc = 0;
-    }
-    if (availableUsdc < usdcAmount) {
-      throw new Error(
-        `Hot wallet (${hotWallet.publicKey.toBase58()}) has ${availableUsdc.toFixed(4)} USDC, but PAJ requires ${usdcAmount} USDC to settle this transfer. Top up the hot wallet with Mainnet USDC first.`
-      );
-    }
-
     const rawAmount = BigInt(Math.max(1, Math.round(usdcAmount * 1_000_000)));
 
     const tx = new Transaction().add(
+      ComputeBudgetProgram.setComputeUnitLimit({ units: 60_000 }),
+      ComputeBudgetProgram.setComputeUnitPrice({ microLamports: HOT_WALLET_PRIORITY_MICROLAMPORTS }),
       createAssociatedTokenAccountIdempotentInstruction(
         hotWallet.publicKey,
         toAta,
@@ -416,7 +461,19 @@ export class PajCashAdapter implements NombaTransferAdapter {
       createTransferInstruction(fromAta, toAta, hotWallet.publicKey, rawAmount)
     );
 
-    return sendAndConfirmTransaction(conn, tx, [hotWallet], { commitment: 'confirmed' });
+    try {
+      return await sendAndConfirmTransaction(conn, tx, [hotWallet], { commitment: 'confirmed' });
+    } catch (err) {
+      // Balance is no longer pre-checked on every send (saves an RPC round trip);
+      // keep the clear operator message when the hot wallet is short.
+      const msg = err instanceof Error ? err.message : String(err);
+      if (/insufficient funds|0x1\b/i.test(msg)) {
+        throw new Error(
+          `Hot wallet (${hotWallet.publicKey.toBase58()}) does not have the ${usdcAmount} USDC PAJ requires to settle this transfer. Top up the hot wallet with Mainnet USDC first.`
+        );
+      }
+      throw err;
+    }
   }
 
   async sendBankTransfer(input: NombaPayoutRequest): Promise<NombaPayoutResult> {

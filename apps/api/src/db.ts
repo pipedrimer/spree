@@ -430,18 +430,30 @@ export async function openDatabase(options: {
   const sqlite = new DatabaseSync(options.sqlitePath);
   initSqliteSchema(sqlite);
   const baseTx = createSqliteTx(sqlite);
+  // Async callbacks inside SQLite transactions yield between awaits; serialize BEGIN IMMEDIATE.
+  let txLock: Promise<void> = Promise.resolve();
 
   return {
     ...baseTx,
     async transaction<T>(fn: (tx: SpreeDbTx) => Promise<T>): Promise<T> {
-      sqlite.exec('BEGIN IMMEDIATE');
+      const prev = txLock;
+      let release!: () => void;
+      txLock = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      await prev;
       try {
-        const result = await fn(baseTx);
-        sqlite.exec('COMMIT');
-        return result;
-      } catch (err) {
-        sqlite.exec('ROLLBACK');
-        throw err;
+        sqlite.exec('BEGIN IMMEDIATE');
+        try {
+          const result = await fn(baseTx);
+          sqlite.exec('COMMIT');
+          return result;
+        } catch (err) {
+          sqlite.exec('ROLLBACK');
+          throw err;
+        }
+      } finally {
+        release();
       }
     },
     async close(): Promise<void> {

@@ -986,7 +986,7 @@ function mountSpreeTransferOverlay(initial: DetectedNigerianTransfer) {
             let attempts = 0;
             const pollTimer = window.setInterval(async () => {
               attempts += 1;
-              if (attempts > 22) {
+              if (attempts > 60) {
                 window.clearInterval(pollTimer);
                 return;
               }
@@ -1031,7 +1031,7 @@ function mountSpreeTransferOverlay(initial: DetectedNigerianTransfer) {
               } catch {
                 // Keep polling quietly
               }
-            }, 4000);
+            }, 1500);
           } else {
             feedback.innerHTML = `<div class="status status-err"><strong>Refunded automatically:</strong> ${res.transfer.failureReason || res.message}</div>`;
             btn.disabled = false;

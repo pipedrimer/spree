@@ -1106,6 +1106,7 @@ export default function App() {
         setNotice(`Paid ₦${detected.ngnAmount.toLocaleString()}`);
       } else if (res.transfer.status === 'TRANSFER_PENDING') {
         setNotice(`Sending ₦${detected.ngnAmount.toLocaleString()}...`);
+        void watchPendingTransfer(res.transfer.id, detected.ngnAmount);
       } else {
         setError(res.transfer.failureReason || res.message);
       }
@@ -1114,6 +1115,35 @@ export default function App() {
       setError(err instanceof Error ? err.message : 'Payment failed');
     } finally {
       setLoading(false);
+    }
+  }
+
+  // Poll the transfer every 1.5s while pending (server asks PAJ directly) so "Paid" shows fast
+  async function watchPendingTransfer(transferId: string, ngnAmount: number) {
+    for (let attempt = 0; attempt < 60; attempt += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 1_500));
+      try {
+        const { transfer } = await spreeApi.getTransfer(apiUrl, transferId);
+        if (transfer.status === 'TRANSFER_SUCCESS') {
+          setNotice(`Paid ₦${ngnAmount.toLocaleString()}`);
+          await refreshAll();
+          return;
+        }
+        if (
+          transfer.status === 'FUNDS_RELEASED' ||
+          transfer.status === 'TRANSFER_REFUNDED' ||
+          transfer.status === 'TRANSFER_FAILED'
+        ) {
+          setNotice(null);
+          setError(
+            `Refunded automatically: ${transfer.failureReason || 'Your Spree balance was restored in full.'}`
+          );
+          await refreshAll();
+          return;
+        }
+      } catch {
+        // Keep polling quietly
+      }
     }
   }
 

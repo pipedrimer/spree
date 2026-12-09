@@ -10,4 +10,5 @@ mobile
 cws-assets
 .netlify
 *.zip
+*.pptx
 *.log

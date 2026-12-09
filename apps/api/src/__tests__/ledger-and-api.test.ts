@@ -783,4 +783,88 @@ describe('Spree Nigeria: Generated Solana Wallet & Nomba Bank Transfer Engine', 
       { type: 'refund', to: 'receipt@spree.ng', amount: 5.05 },
     ]);
   });
+
+  it('reconciles concurrent webhook/status-poll settlement calls cleanly without duplicate ledger entries or receipts', async () => {
+    const receiptCalls: string[] = [];
+    const baseConfig = {
+      ...loadConfig(),
+      databaseUrl: '',
+      neonAuthUrl: '',
+      neonAuthJwksUrl: '',
+      pajApiKey: '',
+      resendApiKey: 're_test_key',
+      nombaWebhookSecret: '',
+      adminApiKey: '',
+      sqlitePath: ':memory:',
+      solanaNetwork: 'devnet' as const,
+      platformFeeBps: 100,
+      platformMinFeeUsd: 0.1,
+      ngnRateMarkup: 0,
+    };
+
+    class CountingEmailService extends BrandedEmailService {
+      override async sendTransferReceiptEmail(params: Parameters<BrandedEmailService['sendTransferReceiptEmail']>[0]) {
+        receiptCalls.push(params.to);
+        return { id: 're_race_1' };
+      }
+    }
+
+    const ctx = await buildServer({
+      config: baseConfig,
+      coingecko: new StubCoinGeckoService(baseConfig),
+      nomba: new LocalNombaSimulatorAdapter(),
+      email: new CountingEmailService(baseConfig),
+    });
+    closers.push(async () => {
+      await ctx.app.close();
+    });
+
+    const signup = await ctx.app.inject({
+      method: 'POST',
+      url: '/api/auth/signup',
+      payload: { fullName: 'Race User', email: 'race@spree.ng' },
+    });
+    const userId = signup.json().account.userId as string;
+
+    await ctx.app.inject({
+      method: 'POST',
+      url: '/api/funding/claim',
+      payload: {
+        userId,
+        asset: 'USDC',
+        netFundingUsd: 50,
+        depositSignature: 'sig_race_test_001',
+        useDevnetDemo: true,
+      },
+    });
+
+    const sendRes = await ctx.app.inject({
+      method: 'POST',
+      url: '/api/transfers/send',
+      payload: {
+        userId,
+        merchantName: 'Pending Merchant',
+        channel: 'paystack',
+        bankCode: '100039',
+        accountNumber: '0000000203',
+        ngnAmount: 16_000,
+        simulatePending: true,
+      },
+    });
+    expect(sendRes.statusCode).toBe(200);
+    const nombaTxRef = sendRes.json().transfer.nombaTxRef as string;
+    expect(sendRes.json().transfer.status).toBe('TRANSFER_PENDING');
+
+    const [r1, r2, r3] = await Promise.all([
+      ctx.ledger.reconcileNombaWebhook({ nombaTxRef, eventType: 'payout_success' }),
+      ctx.ledger.reconcileNombaWebhook({ nombaTxRef, eventType: 'payout_success' }),
+      ctx.ledger.reconcileNombaWebhook({ nombaTxRef, eventType: 'payout_success' }),
+    ]);
+
+    const finalizedFlags = [r1.alreadyFinalized, r2.alreadyFinalized, r3.alreadyFinalized];
+    expect(finalizedFlags.filter((f) => !f)).toHaveLength(1);
+    expect(r1.transfer.status).toBe('TRANSFER_SUCCESS');
+    expect(r1.account.reservedBalanceUsd).toBe(0);
+    expect(receiptCalls).toHaveLength(1);
+  });
 });

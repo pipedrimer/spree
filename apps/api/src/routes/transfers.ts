@@ -254,13 +254,15 @@ export function registerTransferRoutes(
       });
     }
   });
-  // Fetch a single transfer status (used by extension content script for auto-click confirmation)
+  // Fetch a single transfer status (used by extension content script for auto-click confirmation).
+  // While pending, ask PAJ directly (throttled) so a slow or missed webhook doesn't delay "Paid".
+  const lastPajCheck = new Map<string, number>();
   app.get('/api/transfers/:id', async (req, reply) => {
     const params = z.object({ id: z.string().min(4) }).safeParse(req.params);
     if (!params.success) {
       return reply.code(400).send({ error: 'Invalid transfer id' });
     }
-    const transfer = await deps.ledger.getTransferById(params.data.id);
+    let transfer = await deps.ledger.getTransferById(params.data.id);
     if (!transfer) {
       return reply.code(404).send({ error: 'Transfer not found' });
     }
@@ -272,6 +274,39 @@ export function registerTransferRoutes(
       transfer.userId
     );
     if (auth === 'DENIED') return;
+
+    const orderId = transfer.nombaOrderId;
+    const now = Date.now();
+    if (
+      deps.paj &&
+      transfer.status === 'TRANSFER_PENDING' &&
+      orderId &&
+      !orderId.startsWith('nmb_sim_') &&
+      now - (lastPajCheck.get(transfer.id) ?? 0) >= 2_000
+    ) {
+      lastPajCheck.set(transfer.id, now);
+      if (lastPajCheck.size > 1_000) {
+        for (const [key, ts] of lastPajCheck) {
+          if (now - ts > 5 * 60_000) lastPajCheck.delete(key);
+        }
+      }
+      try {
+        const { status } = await deps.paj.fetchOrderStatus(orderId);
+        if (status === 'COMPLETED' || status === 'FAILED' || status === 'ERROR') {
+          const reconciled = await deps.ledger.reconcileNombaWebhook({
+            nombaTxRef: orderId,
+            eventType: status === 'COMPLETED' ? 'payout_success' : 'payout_refund',
+            reason:
+              status === 'COMPLETED'
+                ? undefined
+                : 'PAJ Cash offramp failed: USD balance restored automatically',
+          });
+          transfer = reconciled.transfer;
+        }
+      } catch {
+        // Fall back to webhook / watcher reconciliation
+      }
+    }
     return reply.send({ transfer });
   });
 

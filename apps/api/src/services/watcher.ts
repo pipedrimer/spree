@@ -17,7 +17,9 @@ const MIN_DEPOSIT_USD = 0.5;
  */
 export class BackgroundWatcher {
   private timer: NodeJS.Timeout | null = null;
+  private pendingTimer: NodeJS.Timeout | null = null;
   private isTicking = false;
+  private isSyncingPending = false;
   private readonly activeSweeps = new Set<string>();
 
   constructor(
@@ -27,14 +29,18 @@ export class BackgroundWatcher {
     private readonly paj: PajCashAdapter | null
   ) { }
 
-  start(intervalMs = 12_000): void {
+  start(intervalMs = 12_000, pendingIntervalMs = 5_000): void {
     if (this.timer) return;
     console.log(
-      `[spree-watcher] auto-watching generated Solana wallets (USDC/USDT/SOL) & PAJ orders every ${intervalMs / 1000}s`
+      `[spree-watcher] auto-watching generated Solana wallets (USDC/USDT/SOL) every ${intervalMs / 1000}s & pending PAJ orders every ${pendingIntervalMs / 1000}s`
     );
     this.timer = setInterval(() => {
       void this.tick();
     }, intervalMs);
+    // Pending payouts get their own fast loop so a missed PAJ webhook never adds ~60s
+    this.pendingTimer = setInterval(() => {
+      void this.syncPendingSafely();
+    }, pendingIntervalMs);
     // Run an initial check shortly after startup
     setTimeout(() => void this.tick(), 3_000);
   }
@@ -43,6 +49,22 @@ export class BackgroundWatcher {
     if (this.timer) {
       clearInterval(this.timer);
       this.timer = null;
+    }
+    if (this.pendingTimer) {
+      clearInterval(this.pendingTimer);
+      this.pendingTimer = null;
+    }
+  }
+
+  private async syncPendingSafely(): Promise<void> {
+    if (this.isSyncingPending) return;
+    this.isSyncingPending = true;
+    try {
+      await this.syncPendingPajOrders();
+    } catch (err) {
+      console.error('[spree-watcher] pending sync error:', err instanceof Error ? err.message : err);
+    } finally {
+      this.isSyncingPending = false;
     }
   }
 
@@ -62,7 +84,6 @@ export class BackgroundWatcher {
     this.isTicking = true;
     try {
       await this.scanUserDeposits();
-      await this.syncPendingPajOrders();
     } catch (err) {
       console.error('[spree-watcher] tick error:', err instanceof Error ? err.message : err);
     } finally {
@@ -180,8 +201,7 @@ export class BackgroundWatcher {
 
   private async syncPendingPajOrders(): Promise<void> {
     if (!this.paj) return;
-    const status = await this.paj.getOperatorStatus();
-    if (!status.sessionActive) return;
+    if (!(await this.paj.hasActiveSession())) return;
 
     const pending = await this.ledger.listPendingTransfers();
     for (const transfer of pending) {

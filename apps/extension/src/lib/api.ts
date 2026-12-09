@@ -351,6 +351,13 @@ export const spreeApi = {
     });
   },
 
+  getTransfer(apiUrl: string, transferId: string) {
+    return request<{ transfer: BankTransferRecord }>(
+      apiUrl,
+      `/api/transfers/${encodeURIComponent(transferId)}`
+    );
+  },
+
   getQuote(apiUrl: string, ngnAmount: number) {
     return request<CheckoutQuoteResponse>(
       apiUrl,
