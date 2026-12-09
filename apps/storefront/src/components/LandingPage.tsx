@@ -351,9 +351,9 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
 
         <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 pt-12 sm:pt-16 lg:pt-20">
           {/* Strictly keep ONLY the 3-line headline text in hero */}
-          <h1 className="spree-enter font-display text-center text-[36px] sm:text-[54px] lg:text-[66px] leading-[1.03] tracking-[-0.04em] font-extrabold text-white max-w-4xl mx-auto">
+          <h1 className="spree-enter font-display text-center text-[31px] sm:text-[48px] lg:text-[56px] leading-[1.06] tracking-[-0.035em] font-extrabold text-white max-w-5xl mx-auto">
             <span className="block text-white/85 font-bold">Shop with crypto</span>
-            <span className="block">on your favorite</span>
+            <span className="block">on your favorite Nigerian ecommerce</span>
             <span className="block text-[#B8FF57]">platforms.</span>
           </h1>
 
@@ -392,7 +392,7 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
                   </div>
                 </div>
                 <div className="text-center text-[#09090B] font-display text-xs font-extrabold tracking-tight pt-2.5">
-                  Fund once. Zero popups.
+                  Ready wherever you shop.
                 </div>
               </div>
             </div>
@@ -463,40 +463,36 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
               </div>
             </div>
 
-            {/* Right Tilted Polaroid Card: Instant Naira Paid */}
+            {/* Right Tilted Polaroid Card: Shopper Order Confirmed */}
             <div className="hidden md:block w-[235px] lg:w-[270px] shrink-0 mb-5 rotate-6 transition-transform duration-500 hover:rotate-3">
               <div className="bg-white rounded-[18px] p-2.5 pb-3.5 shadow-[0_24px_60px_rgba(0,0,0,0.75)]">
-                <div className="rounded-[12px] bg-gradient-to-br from-[#142D08] to-[#09090B] border border-[#B8FF57]/35 p-4 text-white space-y-3">
+                <div className="rounded-[12px] bg-gradient-to-br from-[#142D08] to-[#09090B] border border-[#B8FF57]/35 p-4 text-white space-y-3.5">
                   <div className="flex items-center gap-2.5">
                     <span className="w-8 h-8 rounded-full bg-[#B8FF57] text-[#09090B] inline-flex items-center justify-center shrink-0">
                       <Check className="w-4 h-4 stroke-[3]" />
                     </span>
                     <div>
                       <div className="font-display text-sm font-extrabold leading-tight">
-                        Paid in Naira
+                        Order Confirmed
                       </div>
                       <div className="text-[9.5px] text-[#B8FF57] font-semibold">
-                        Auto-confirmed order
+                        Chowdeck · Ikeja
                       </div>
                     </div>
                   </div>
-                  <div className="rounded-xl bg-[#09090B]/70 border border-white/[0.09] p-2.5 space-y-1.5 text-[10.5px]">
+                  <div className="rounded-xl bg-[#09090B]/70 border border-white/[0.09] p-3 space-y-2 text-[11px]">
                     <div className="flex justify-between">
-                      <span className="text-zinc-400">Merchant Gets</span>
-                      <span className="font-bold text-[#B8FF57]">100% Exact</span>
+                      <span className="text-zinc-400">Paid with</span>
+                      <span className="font-bold text-[#B8FF57]">USDC Balance</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-zinc-400">Rail</span>
-                      <span className="font-bold text-white">NIBSS Instant</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-zinc-400">Receipts</span>
-                      <span className="font-bold text-white">Instant Email</span>
+                      <span className="text-zinc-400">Total</span>
+                      <span className="font-bold text-white tabular-nums">₦14,200</span>
                     </div>
                   </div>
                 </div>
                 <div className="text-center text-[#09090B] font-display text-xs font-extrabold tracking-tight pt-2.5">
-                  Instant Naira settlement.
+                  Checkouts done in seconds.
                 </div>
               </div>
             </div>
@@ -504,30 +500,26 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
 
           {/* Mobile Compact Side Cards Strip (keeps mobile crisp without horizontal overflow) */}
           <div className="md:hidden grid grid-cols-2 gap-3 pb-7 pt-5 max-w-[360px] mx-auto">
-            <div className="bg-white rounded-2xl p-1.5 pb-2 -rotate-2 shadow-xl">
-              <div className="rounded-xl bg-[#0B0C0E] p-2.5 text-white">
+            <div className="bg-white rounded-2xl p-1.5 -rotate-2 shadow-xl">
+              <div className="rounded-xl bg-[#0B0C0E] p-3 text-white h-full">
                 <span className="inline-block px-1.5 py-0.5 rounded-full bg-[#B8FF57] text-[#09090B] text-[8.5px] font-extrabold">
                   ~2s Credit
                 </span>
-                <div className="font-display text-base font-extrabold mt-1">
+                <div className="font-display text-base font-extrabold mt-1.5">
                   <span className="text-[#B8FF57]">₦</span>182,400
                 </div>
-                <div className="text-[9px] text-zinc-400">USDC · USDT · SOL</div>
-              </div>
-              <div className="text-center text-[#09090B] font-display text-[10px] font-extrabold pt-1.5">
-                Zero popups
+                <div className="text-[9px] text-zinc-400 mt-0.5">USDC · USDT · SOL</div>
               </div>
             </div>
-            <div className="bg-white rounded-2xl p-1.5 pb-2 rotate-2 shadow-xl">
-              <div className="rounded-xl bg-[#112608] border border-[#B8FF57]/30 p-2.5 text-white">
+            <div className="bg-white rounded-2xl p-1.5 rotate-2 shadow-xl">
+              <div className="rounded-xl bg-[#112608] border border-[#B8FF57]/30 p-3 text-white h-full">
                 <span className="inline-flex items-center gap-1 text-[9px] font-bold text-[#B8FF57]">
-                  <Check className="w-3 h-3 stroke-[3]" /> Paid
+                  <Check className="w-3 h-3 stroke-[3]" /> Order Confirmed
                 </span>
-                <div className="font-display text-base font-extrabold mt-1">100% Naira</div>
-                <div className="text-[9px] text-zinc-300">Auto-confirmed</div>
-              </div>
-              <div className="text-center text-[#09090B] font-display text-[10px] font-extrabold pt-1.5">
-                Exact transfer
+                <div className="font-display text-base font-extrabold mt-1.5 tabular-nums">
+                  ₦14,200
+                </div>
+                <div className="text-[9px] text-zinc-300 mt-0.5">Chowdeck · Ikeja</div>
               </div>
             </div>
           </div>
