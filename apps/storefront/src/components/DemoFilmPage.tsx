@@ -761,7 +761,7 @@ export function DemoFilmPage({ onNavigate }: { onNavigate: (path: string) => voi
               rel="noreferrer"
               className="hover:text-[#B8FF57] transition"
             >
-              Support (@blockchainbardd)
+              Support
             </a>
             <a
               href="https://www.coingecko.com/en/api"

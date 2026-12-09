@@ -1292,7 +1292,7 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
               rel="noreferrer"
               className="hover:text-[#B8FF57] transition"
             >
-              Support (@blockchainbardd)
+              Support
             </a>
             <CoinGeckoPill />
           </div>
