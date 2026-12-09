@@ -20,6 +20,7 @@ import {
 
 const CHROME_WEB_STORE_URL =
   'https://chromewebstore.google.com/detail/spree/oepgblndfcmcjjapgfepgcgmfbbjnjjj';
+const SUPPORT_TELEGRAM_URL = 'https://t.me/blockchainbardd';
 
 const SCENE_DURATION = 5; // seconds per scene
 const SCENES = [
@@ -754,6 +755,14 @@ export function DemoFilmPage({ onNavigate }: { onNavigate: (path: string) => voi
             >
               Privacy Policy
             </button>
+            <a
+              href={SUPPORT_TELEGRAM_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="hover:text-[#B8FF57] transition"
+            >
+              Support (@blockchainbardd)
+            </a>
             <a
               href="https://www.coingecko.com/en/api"
               target="_blank"

@@ -148,6 +148,7 @@ function CoinGeckoPill() {
 
 const CHROME_WEB_STORE_URL =
   'https://chromewebstore.google.com/detail/spree/oepgblndfcmcjjapgfepgcgmfbbjnjjj';
+const SUPPORT_TELEGRAM_URL = 'https://t.me/blockchainbardd';
 
 export function LandingPage({ onNavigate }: LandingPageProps) {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -276,6 +277,14 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
             >
               Privacy
             </button>
+            <a
+              href={SUPPORT_TELEGRAM_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="hover:text-[#B8FF57] transition"
+            >
+              Support
+            </a>
           </nav>
 
           <div className="flex items-center gap-2">
@@ -1086,6 +1095,14 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
             >
               Privacy Policy
             </button>
+            <a
+              href={SUPPORT_TELEGRAM_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="hover:text-[#B8FF57] transition"
+            >
+              Support (@blockchainbardd)
+            </a>
             <CoinGeckoPill />
           </div>
         </div>

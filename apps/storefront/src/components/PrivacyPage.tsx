@@ -122,7 +122,16 @@ export function PrivacyPage({ onNavigate }: PrivacyPageProps) {
               5. Contact &amp; Data Deletion
             </h2>
             <p className="text-sm text-zinc-400 leading-relaxed">
-              To export or permanently delete your account and associated records, email{' '}
+              For user support, reach us on Telegram at{' '}
+              <a
+                href="https://t.me/blockchainbardd"
+                target="_blank"
+                rel="noreferrer"
+                className="font-semibold text-[#B8FF57] hover:underline"
+              >
+                @blockchainbardd
+              </a>
+              . To export or permanently delete your account and associated records, email{' '}
               <strong className="text-zinc-100">auth@spendingspree.xyz</strong> or{' '}
               <strong className="text-zinc-100">dvdstephen1@gmail.com</strong> with the subject line{' '}
               <em>SPREE Data Deletion Request</em>.
