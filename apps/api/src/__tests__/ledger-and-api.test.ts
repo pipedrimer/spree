@@ -1,10 +1,16 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import Fastify from 'fastify';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PublicKey } from '@solana/web3.js';
 import { calculateFundingFee, parseNigerianVendorText } from '@spree/shared';
 import { loadConfig } from '../config.js';
+import { openDatabase } from '../db.js';
+import { registerTransferRoutes } from '../routes/transfers.js';
 import { CoinGeckoService } from '../services/coingecko.js';
 import { BrandedEmailService } from '../services/email.js';
+import { LedgerService } from '../services/ledger.js';
+import { NeonAuthService } from '../services/neonAuth.js';
 import { LocalNombaSimulatorAdapter } from '../services/nomba.js';
+import { PajCashAdapter } from '../services/paj.js';
 import { buildServer } from '../server.js';
 
 class StubCoinGeckoService extends CoinGeckoService {
@@ -866,5 +872,92 @@ describe('Spree Nigeria: Generated Solana Wallet & Nomba Bank Transfer Engine', 
     expect(r1.transfer.status).toBe('TRANSFER_SUCCESS');
     expect(r1.account.reservedBalanceUsd).toBe(0);
     expect(receiptCalls).toHaveLength(1);
+  });
+
+  it('reconciles a pending PAJ transfer directly inside GET /api/transfers/:id when PAJ reports COMPLETED', async () => {
+    const config = {
+      ...loadConfig(),
+      databaseUrl: '',
+      neonAuthUrl: '',
+      neonAuthJwksUrl: '',
+      pajApiKey: 'test_paj_key',
+      resendApiKey: '',
+      nombaWebhookSecret: '',
+      adminApiKey: '',
+      sqlitePath: ':memory:',
+      solanaNetwork: 'devnet' as const,
+      platformFeeBps: 100,
+      platformMinFeeUsd: 0.1,
+      ngnRateMarkup: 0,
+    };
+
+    const db = await openDatabase({ databaseUrl: '', sqlitePath: config.sqlitePath });
+    const coingecko = new StubCoinGeckoService(config);
+    const sim = new LocalNombaSimulatorAdapter();
+    const paj = new PajCashAdapter(db, config);
+    const ledger = new LedgerService(db, config, sim);
+    const neonAuth = new NeonAuthService(config);
+    const app = Fastify({ logger: false });
+    registerTransferRoutes(app, { config, coingecko, ledger, nomba: sim, paj, neonAuth });
+    closers.push(async () => {
+      await app.close();
+      await db.close();
+    });
+
+    const user = await ledger.signupOrGetUser({
+      fullName: 'Poll Sync User',
+      email: 'pollsync@spree.ng',
+    });
+    await ledger.recordConfirmedDeposit({
+      userId: user.account.userId,
+      asset: 'USDC',
+      netFundingUsd: 50,
+      platformFeeUsd: 0.5,
+      assetPriceUsd: 1,
+      depositSignature: 'sig_pollsync_001',
+      explorerUrl: 'https://explorer.solana.com/tx/sig_pollsync_001?cluster=devnet',
+    });
+
+    vi.spyOn(sim, 'sendBankTransfer').mockResolvedValueOnce({
+      status: 'TRANSFER_PENDING',
+      nombaOrderId: 'paj_order_sync_001',
+      provider: 'paj-production',
+      message: 'Transfer queued',
+    });
+
+    const created = await ledger.executeBankTransfer({
+      userId: user.account.userId,
+      merchantName: 'Pending PAJ Shop',
+      merchantUrl: 'https://checkout.korapay.com/pending-paj',
+      channel: 'korapay',
+      bankNameOrCode: '100039',
+      accountNumber: '0000000201',
+      ngnAmount: 16_000,
+      usdAmount: 10,
+      ngnPerUsdRate: 1600,
+      solPriceAtCheckout: 200,
+    });
+    expect(created.transfer.status).toBe('TRANSFER_PENDING');
+    expect(created.transfer.nombaOrderId).toBe('paj_order_sync_001');
+
+    const spyFetch = vi
+      .spyOn(paj, 'fetchOrderStatus')
+      .mockResolvedValue({ status: 'COMPLETED', raw: { status: 'COMPLETED' } });
+
+    const polled = await app.inject({
+      method: 'GET',
+      url: `/api/transfers/${created.transfer.id}`,
+    });
+    expect(polled.statusCode).toBe(200);
+    expect(polled.json().transfer.status).toBe('TRANSFER_SUCCESS');
+    expect(spyFetch).toHaveBeenCalledTimes(1);
+
+    // Subsequent poll sees terminal status and skips calling PAJ
+    const polledAgain = await app.inject({
+      method: 'GET',
+      url: `/api/transfers/${created.transfer.id}`,
+    });
+    expect(polledAgain.json().transfer.status).toBe('TRANSFER_SUCCESS');
+    expect(spyFetch).toHaveBeenCalledTimes(1);
   });
 });
