@@ -72,7 +72,20 @@ In Nigeria, millions of consumers earn, save, and hold **Solana** assets (`USDC`
 
 ---
 
-## Deep CoinGecko Pro API Integration
+## Screenshots
+
+### 1. Instant One-Tap Checkout on Nigerian Payment Gateways
+![SPREE Instant One-Tap Checkout](cws-assets/01-instant-checkout.png)
+
+### 2. Five-Step Consumer Flow (Email OTP -> Solana QR -> Bank Transfer -> Pay -> Paid)
+![How SPREE Works](cws-assets/02-how-it-works.png)
+
+### 3. Permanent Solana Wallet, Live CoinGecko Rates & NGN/USDC Switcher
+![SPREE Solana Wallet & Live CoinGecko NGN/USDC Rates](cws-assets/03-wallet-and-rates.png)
+
+---
+
+## How CoinGecko API is Used
 
 All market data runs server-side in [`apps/api/src/services/coingecko.ts`](apps/api/src/services/coingecko.ts) via the **CoinGecko Pro API** (`https://pro-api.coingecko.com/api/v3` with `x-cg-pro-api-key`), featuring in-flight request coalescing, TTL caching, and **`Data provided by CoinGecko`** attribution across the extension, website, and API:
 
@@ -82,6 +95,16 @@ All market data runs server-side in [`apps/api/src/services/coingecko.ts`](apps/
 | **Peg & Volatility Health Guard** | `GET /onchain/networks/solana/tokens/{address}/pools` + `GET /simple/price` | Monitors Solana DEX pool liquidity (`reserve_in_usd`), stablecoin `$1` peg deviation, and 24h `SOL` volatility in Naira. |
 | **Solana Deposit Wallet Scanner** | `GET /onchain/wallets/{address}/balances?networks=solana` | Values wallet token holdings directly in `₦ NGN` with Solana RPC fallback. |
 | **Receipt "SOL Then vs Now" & Sparkline** | `GET /coins/solana/market_chart?vs_currency=usd&days=7` + `GET /simple/price` | Snapshots `SOL/USD` and `NGN/USD` at checkout so users can compare what their order cost in `SOL` then vs today. |
+
+---
+
+## How Solana is Used
+
+- **Per-User Dedicated Solana Deposit Wallets ([`solana.ts`](apps/api/src/services/solana.ts)):** When a user signs up, SPREE generates a unique `@solana/web3.js` `Keypair` and stores its private key encrypted with **AES-256-GCM** in Neon Postgres. Users see their permanent Base58 Solana address and QR code in the `Add` tab with zero browser wallet extensions required.
+- **Helius Mainnet Enhanced Webhooks (~2s Detection) ([`helius.ts`](apps/api/src/services/helius.ts)):** Every new user's deposit address is automatically synced to SPREE's Helius Mainnet Enhanced Webhook, triggering immediate deposit detection alongside a background watcher safety sweep ([`watcher.ts`](apps/api/src/services/watcher.ts)).
+- **Gas-Sponsored Atomic Dual-Transfer Sweep:** When `USDC`, `USDT`, or `SOL` arrives, `sweepGeneratedWalletSplit` sponsors transaction fees from SPREE's hot wallet (`SPREE_HOT_WALLET_SECRET`) so users sending pure `USDC` or `USDT` from exchanges never need `SOL` for gas. In one atomic Solana transaction, it routes **99%** to `SPREE_FUNDING_VAULT_ADDRESS` and **1%** deposit fee to `SPREE_TREASURY_WALLET_ADDRESS` (clamped to exact on-chain raw token units).
+- **Replay Protection:** `funding_transactions.deposit_signature` enforces a `UNIQUE` database constraint so on-chain deposits can never be double-credited.
+- **Mainnet Settlement:** When a shopper taps **Pay with SPREE**, the backend settles exact Naira via PAJ Cash by fulfilling Mainnet `USDC` (`EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v`) from the hot wallet while the ledger atomically updates `AVAILABLE -> RESERVED -> SETTLED / REFUNDED`.
 
 ---
 
@@ -158,6 +181,26 @@ npm run pack:cws
 npm test
 ```
 Runs the full Vitest suite (`apps/api/src/__tests__/ledger-and-api.test.ts`: **11 tests** covering fee math, idempotent deposits, atomic transfers, auto-refunds, Neon Better Auth JWT enforcement, Helius/PAJ/Nomba webhook security, CoinGecko `+₦80` quotes, and exact-once email receipts).
+
+---
+
+## What Was Built From Dec 1 Onwards
+
+SPREE was built from scratch starting **December 7, 2026** (100% of the codebase, extension, backend, landing page, and production infrastructure was built between Dec 7 and Dec 9, 2026):
+
+- **Dec 7, 2026: Core Engine, Extension & Mainnet Integration**
+  - Monorepo scaffold (`packages/shared`, `apps/api`, `apps/extension`, `apps/storefront`).
+  - CoinGecko Pro live NGN quote engine, DEX pool peg/volatility guard, wallet valuation scanner, and `"SOL Then vs Now"` receipt comparison.
+  - Per-user Solana deposit wallets (AES-256-GCM), gas-sponsored atomic sweeps, automatic deposit watcher, and PAJ Cash / Nomba NGN payout rails with atomic double-entry ledger & auto-refunds.
+  - Manifest V3 Chrome Extension with cross-origin iframe checkout detection (`all_frames: true`), 3D flying banknotes floating pill, and auto-click merchant confirmation.
+- **Dec 8, 2026: Production Hardening, Auth, Branding & Chrome Web Store Launch**
+  - Migrated to **Managed Neon Postgres** (`FOR UPDATE` row locks), **Neon Better Auth** 6-digit passwordless OTP + Ed25519 JWTs, and **Helius Mainnet Enhanced Webhooks**.
+  - Verified custom domain **`spendingspree.xyz`** on Netlify + Resend DNS and shipped branded **Resend** emails (`auth@spendingspree.xyz`).
+  - Built and deployed **`https://spendingspree.xyz`** (landing page, `/demo`, `/privacy`), Chrome Web Store graphic assets (`cws-assets/`), and published **SPREE** live on the **Chrome Web Store** (`oepgblndfcmcjjapgfepgcgmfbbjnjjj`).
+- **Dec 8–9, 2026: Live Checkout Polish, Email Receipts & Motion Walkthrough**
+  - Instant local balance cache (zero `₦0` flash), chronological Activity timeline with local timestamps, email-first sign-in (preserving returning user names), and **1% deposit + 1% transaction fee** split with `+₦80` NGN quote offset.
+  - Expanded gateway/store allowlist to **52 domains** (adding `pay.nomba.com`, `moniepoint.com`, `habaripay.com`, etc.), Top-Layer `popover="manual"` overlay, and `Orokam Microfinance Bank Ltd` / `Nombank MFB` bank mapping (`v2.0.2`).
+  - Hardened `/api/webhooks/paj`, `/api/webhooks/nomba`, and `/api/paj/*` (`ADMIN_API_KEY`); added automated **Deposit**, **Payment**, and **Refund** email receipts; replaced `/demo` with a 25-second 5-scene coded motion walkthrough; and added `@blockchainbardd` Telegram support.
 
 ---
 
