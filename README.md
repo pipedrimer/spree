@@ -204,7 +204,37 @@ SPREE was built from scratch starting **December 7, 2026** (100% of the codebase
 
 ---
 
-## Attribution & Support
+## Usage Example
 
-- Market prices, live `NGN/USD` rates, Solana DEX pool liquidity, wallet valuations, and 7-day SOL historical charts are **Data provided by [CoinGecko](https://www.coingecko.com/en/api)**.
-- Need help or want to test SPREE? Reach us on Telegram at **[@blockchainbardd](https://t.me/blockchainbardd)**.
+### Fetch a Live NGN -> USDC Checkout Quote
+```bash
+curl "https://spree-api-production.up.railway.app/api/market/quote?amount=10000&currency=NGN"
+```
+Sample response:
+```json
+{
+  "fiatCurrency": "NGN",
+  "ngnAmount": 10000,
+  "usdEquivalent": 6.97,
+  "feeBps": 100,
+  "feeNgn": 100,
+  "feeUsd": 0.07,
+  "totalNgnWithFee": 10100,
+  "totalUsdWithFee": 7.04,
+  "ngnPerUsdRate": 1435.25
+}
+```
+
+### Pay a Nigerian Checkout in 1 Tap
+1. Install **SPREE** from the [Chrome Web Store](https://chromewebstore.google.com/detail/spree/oepgblndfcmcjjapgfepgcgmfbbjnjjj) and sign in with your 6-digit email code.
+2. Fund your permanent Solana address (`Add` tab) with `USDC`, `USDT`, or `SOL`.
+3. Open any supported Nigerian store checkout, select **Pay with Bank Transfer**, and tap **Pay with SPREE** when the floating pill appears.
+
+---
+
+## Contributing, License & Contact
+
+- **Contributing:** Pull requests are welcome! Fork the repo, create a feature branch, run `npm test` to verify all 11 API tests pass, and open a PR.
+- **License:** Distributed under the [MIT License](LICENSE).
+- **Attribution:** Market prices, live `NGN/USD` rates, Solana DEX pool liquidity, wallet valuations, and 7-day SOL historical charts are **Data provided by [CoinGecko](https://www.coingecko.com/en/api)**.
+- **Bug Reports & Support:** Message us on Telegram at **[@blockchainbardd](https://t.me/blockchainbardd)** or open an issue on GitHub.
