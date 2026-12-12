@@ -16,7 +16,7 @@ interface LandingPageProps {
 }
 
 const CHECKOUT_DEMO = {
-  storeName: 'Kanso Store',
+  storeName: 'Nana Store',
   bankName: 'Settlement MFB',
   ngnAmount: 48500,
 };
