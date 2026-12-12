@@ -100,6 +100,35 @@ button:focus-visible {
   will-change: transform, opacity;
 }
 
+@keyframes spreeMarqueeLeft {
+  0% { transform: translate3d(0, 0, 0); }
+  100% { transform: translate3d(-50%, 0, 0); }
+}
+
+@keyframes spreeMarqueeRight {
+  0% { transform: translate3d(-50%, 0, 0); }
+  100% { transform: translate3d(0, 0, 0); }
+}
+
+.spree-marquee-left {
+  display: flex;
+  width: max-content;
+  animation: spreeMarqueeLeft 30s linear infinite;
+  will-change: transform;
+}
+
+.spree-marquee-right {
+  display: flex;
+  width: max-content;
+  animation: spreeMarqueeRight 34s linear infinite;
+  will-change: transform;
+}
+
+.spree-marquee-wrap:hover .spree-marquee-left,
+.spree-marquee-wrap:hover .spree-marquee-right {
+  animation-play-state: paused;
+}
+
 @keyframes spreeEnterUp {
   0% {
     opacity: 0;
@@ -123,7 +152,9 @@ button:focus-visible {
     scroll-behavior: auto;
   }
   .spree-enter,
-  .spree-bill-burst {
+  .spree-bill-burst,
+  .spree-marquee-left,
+  .spree-marquee-right {
     animation: none !important;
   }
 }

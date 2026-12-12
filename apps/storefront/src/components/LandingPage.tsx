@@ -650,40 +650,46 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
         </div>
       </section>
 
-      {/* PLATFORMS & GATEWAYS (Static Scannable Directory — No Infinite Marquee) */}
-      <section id="platforms" className="bg-[var(--surface)] py-14 sm:py-16">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 space-y-8">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-            <h2 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
-              Works anywhere you pay with Naira
-            </h2>
-            <p className="text-sm font-mono-code text-[var(--text-muted)]">
-              25+ Nigerian payment gateways supported
-            </p>
+      {/* DUAL-ROW INFINITE MARQUEE: PLATFORMS & GATEWAYS */}
+      <section
+        id="platforms"
+        className="border-y border-white/[0.07] bg-[#0C0C10]/80 py-9 overflow-hidden spree-marquee-wrap relative"
+      >
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 mb-5 flex flex-wrap items-center justify-between gap-2">
+          <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-zinc-400">
+            Works anywhere you pay with Naira
+          </span>
+          <span className="text-[11px] font-mono-code text-[#B8FF57]">
+            25+ Nigerian Payment Gateways Supported
+          </span>
+        </div>
+
+        {/* Edge fade masks */}
+        <div className="pointer-events-none absolute inset-y-0 left-0 w-16 sm:w-28 bg-gradient-to-r from-[#09090B] to-transparent z-10" />
+        <div className="pointer-events-none absolute inset-y-0 right-0 w-16 sm:w-28 bg-gradient-to-l from-[#09090B] to-transparent z-10" />
+
+        <div className="space-y-3">
+          <div className="spree-marquee-left gap-3">
+            {[...DESTINATIONS, ...DESTINATIONS].map((name, i) => (
+              <span
+                key={`d-${i}`}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#131318] border border-white/[0.09] text-xs font-display font-bold text-white whitespace-nowrap"
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-[#B8FF57]" />
+                {name}
+              </span>
+            ))}
           </div>
 
-          <div className="space-y-4">
-            <div className="flex flex-wrap gap-2.5" aria-label="Supported stores">
-              {DESTINATIONS.map((name) => (
-                <span
-                  key={name}
-                  className="inline-flex items-center px-4 py-2 rounded-full bg-[var(--bg)] border border-[var(--line)] text-sm font-display font-bold text-white"
-                >
-                  {name}
-                </span>
-              ))}
-            </div>
-
-            <div className="flex flex-wrap gap-2" aria-label="Supported payment gateways">
-              {GATEWAYS.map((name) => (
-                <span
-                  key={name}
-                  className="inline-flex items-center px-3.5 py-1.5 rounded-full bg-[var(--surface-2)] text-sm font-medium text-zinc-200"
-                >
-                  {name}
-                </span>
-              ))}
-            </div>
+          <div className="spree-marquee-right gap-3">
+            {[...GATEWAYS, ...GATEWAYS].map((name, i) => (
+              <span
+                key={`g-${i}`}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/[0.03] border border-white/[0.07] text-xs font-semibold text-zinc-300 whitespace-nowrap"
+              >
+                {name}
+              </span>
+            ))}
           </div>
         </div>
       </section>
