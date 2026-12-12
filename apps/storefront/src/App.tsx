@@ -8,7 +8,14 @@ export default function App() {
   const [pathname, setPathname] = useState<string>(() => window.location.pathname || '/');
 
   useEffect(() => {
-    const onPop = () => setPathname(window.location.pathname || '/');
+    if ('scrollRestoration' in window.history) {
+      window.history.scrollRestoration = 'manual';
+    }
+    window.scrollTo(0, 0);
+    const onPop = () => {
+      setPathname(window.location.pathname || '/');
+      window.scrollTo(0, 0);
+    };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, []);
@@ -16,6 +23,7 @@ export default function App() {
   const normalized = pathname.replace(/\/+$/, '') || '/';
 
   useEffect(() => {
+    window.scrollTo(0, 0);
     if (normalized === '/demo') {
       document.title = 'Product Demo | SPREE';
     } else if (normalized === '/privacy' || normalized === '/privacy.html') {
@@ -32,7 +40,7 @@ export default function App() {
       window.history.pushState({}, '', path);
     }
     setPathname(path);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo(0, 0);
   }
 
   if (normalized === '/demo') {

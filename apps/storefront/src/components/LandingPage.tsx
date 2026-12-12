@@ -151,7 +151,7 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
     setBurstKey((k) => k + 1);
     window.setTimeout(() => {
       setDemoPaid(false);
-    }, 2600);
+    }, 4200);
   }
 
   return (
@@ -306,13 +306,14 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
                     </div>
                   </div>
 
-                  <a
-                    href="#checkout-live"
-                    className="min-h-[44px] w-full rounded-2xl py-3 bg-[var(--accent)] text-[var(--accent-ink)] font-display text-xs sm:text-sm font-extrabold inline-flex items-center justify-center gap-1.5 hover:bg-[var(--accent-hover)] transition cursor-pointer"
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('/demo')}
+                    className="group min-h-[44px] w-full rounded-2xl py-3 bg-[var(--accent)] text-[var(--accent-ink)] font-display text-xs sm:text-sm font-extrabold inline-flex items-center justify-center gap-1.5 hover:bg-[var(--accent-hover)] transition cursor-pointer"
                   >
-                    Try Interactive Demo
+                    Try Demo
                     <ArrowRight className="w-3.5 h-3.5" />
-                  </a>
+                  </button>
                 </div>
               </div>
             </div>
@@ -431,14 +432,26 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
           </div>
 
           <div className="lg:col-span-6 min-w-0 relative lg:pr-6">
-            {/* Hardware Laptop Shopping Checkout Asset (Zero AI Browser Dots, Zero Named Platforms) */}
+            {/* Hardware Laptop Shopping Checkout Asset — switches live to Payment Confirmed when user clicks Pay */}
             <div className="relative z-10 rounded-[20px] overflow-hidden border border-[var(--line)] bg-[var(--bg)]">
               <img
                 src="/laptop-checkout.png"
-                alt="Laptop displaying an online shopping order checkout ready for Naira bank transfer payment with SPREE"
+                alt="Laptop displaying Nana Store checkout waiting for Naira bank transfer payment with SPREE"
                 width={1200}
                 height={920}
-                className="w-full h-auto block"
+                className={`w-full h-auto block transition-opacity duration-300 ${
+                  demoPaid ? 'opacity-0' : 'opacity-100'
+                }`}
+              />
+              <img
+                src="/laptop-checkout-confirmed.png"
+                alt="Laptop displaying Nana Store order payment confirmed after 1-tap SPREE transfer"
+                width={1200}
+                height={920}
+                aria-hidden={!demoPaid}
+                className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-300 ${
+                  demoPaid ? 'opacity-100' : 'opacity-0 pointer-events-none'
+                }`}
               />
             </div>
 
