@@ -7,13 +7,13 @@ interface PrivacyPageProps {
 
 export function PrivacyPage({ onNavigate }: PrivacyPageProps) {
   return (
-    <div className="min-h-screen spree-grid-canvas text-white px-4 sm:px-6 py-10">
+    <div className="min-h-screen bg-[var(--bg)] text-[var(--text)] px-4 sm:px-6 py-10">
       <div className="max-w-3xl mx-auto">
-        <div className="flex items-center justify-between mb-8">
+        <header className="flex items-center justify-between mb-8">
           <button
             type="button"
             onClick={() => onNavigate('/')}
-            className="inline-flex items-center gap-2 text-xs font-semibold text-zinc-400 hover:text-[#B8FF57] transition cursor-pointer"
+            className="min-h-[44px] inline-flex items-center gap-2 px-2 text-sm font-semibold text-[var(--text-muted)] hover:text-white transition cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
             Back to SPREE
@@ -23,21 +23,24 @@ export function PrivacyPage({ onNavigate }: PrivacyPageProps) {
               <path d="M16 26L38 14L48 26L26 38L16 26Z" fill="#B8FF57" />
               <path d="M16 38L38 26L48 38L26 50L16 38Z" fill="#FFFFFF" />
             </svg>
-            <span className="spree-wordmark spree-wordmark-split text-base">SPREE</span>
+            <span className="spree-wordmark text-base">
+              <span className="text-[var(--accent)]">SP</span>
+              <span className="text-white">REE</span>
+            </span>
           </div>
-        </div>
+        </header>
 
-        <main className="rounded-[28px] bg-[#111115] border border-white/[0.1] p-7 sm:p-10 space-y-6 shadow-2xl">
+        <main className="rounded-2xl bg-[var(--surface)] border border-[var(--line)] p-6 sm:p-10 space-y-6">
           <div>
-            <h1 className="font-display text-3xl font-extrabold tracking-tight text-white">
+            <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
               SPREE Privacy Policy
             </h1>
-            <p className="text-xs text-zinc-500 mt-1.5">
-              Last updated: December 2026 · SPREE Chrome Extension &amp; spendingspree.xyz
+            <p className="text-sm text-[var(--text-muted)] mt-2">
+              Last updated December 2026 for the SPREE Chrome Extension and spendingspree.xyz.
             </p>
           </div>
 
-          <p className="text-sm text-zinc-300 leading-relaxed">
+          <p className="text-base text-zinc-200 leading-relaxed max-w-[65ch]">
             SPREE lets shoppers pay Nigerian online merchant bank-transfer checkouts (such as
             Paystack, Flutterwave, Korapay, Monnify, Squad, and supported stores including Jumia,
             Jiji, Konga, and Chowdeck) using a Solana-funded balance. This Privacy Policy describes
@@ -45,17 +48,17 @@ export function PrivacyPage({ onNavigate }: PrivacyPageProps) {
           </p>
 
           <section className="space-y-2.5">
-            <h2 className="font-display text-lg font-bold text-[#B8FF57]">
+            <h2 className="font-display text-lg font-bold text-white">
               1. Information We Collect
             </h2>
-            <ul className="space-y-2 text-sm text-zinc-400 list-disc pl-5 leading-relaxed">
+            <ul className="space-y-2 text-base text-[var(--text-muted)] list-disc pl-5 leading-relaxed max-w-[65ch]">
               <li>
                 <strong className="text-zinc-100">Account Information:</strong> Your full name and
                 email address used for passwordless 6-digit email verification, transaction
                 receipts, and sender reference on merchant payouts.
               </li>
               <li>
-                <strong className="text-zinc-100">Wallet &amp; Transaction Records:</strong> Your
+                <strong className="text-zinc-100">Wallet and Transaction Records:</strong> Your
                 SPREE-generated Solana deposit address, incoming crypto deposits (USDC, USDT, SOL),
                 and outbound Nigerian Naira (NGN) checkout payment records (merchant name,
                 destination bank, 10-digit virtual account number, amount, and settlement
@@ -72,10 +75,10 @@ export function PrivacyPage({ onNavigate }: PrivacyPageProps) {
           </section>
 
           <section className="space-y-2.5">
-            <h2 className="font-display text-lg font-bold text-[#B8FF57]">
+            <h2 className="font-display text-lg font-bold text-white">
               2. How We Use Information
             </h2>
-            <ul className="space-y-2 text-sm text-zinc-400 list-disc pl-5 leading-relaxed">
+            <ul className="space-y-2 text-base text-[var(--text-muted)] list-disc pl-5 leading-relaxed max-w-[65ch]">
               <li>
                 Authenticate your session via passwordless 6-digit email verification codes and
                 signed Ed25519 JWT tokens.
@@ -93,41 +96,41 @@ export function PrivacyPage({ onNavigate }: PrivacyPageProps) {
           </section>
 
           <section className="space-y-2.5">
-            <h2 className="font-display text-lg font-bold text-[#B8FF57]">
-              3. Data Sharing &amp; Limited Use
+            <h2 className="font-display text-lg font-bold text-white">
+              3. Data Sharing and Limited Use
             </h2>
-            <p className="text-sm text-zinc-400 leading-relaxed">
+            <p className="text-base text-[var(--text-muted)] leading-relaxed max-w-[65ch]">
               SPREE <strong className="text-zinc-100">never sells, rents, or shares</strong> your
               personal data or browsing history with advertisers, data brokers, or unrelated third
               parties. We transmit only the minimum transaction fields required to our licensed NGN
-              settlement rails, public Solana RPC/webhook infrastructure, and authentication
+              settlement rails, public Solana RPC and webhook infrastructure, and authentication
               provider solely to fulfill payments you explicitly initiate.
             </p>
           </section>
 
           <section className="space-y-2.5">
-            <h2 className="font-display text-lg font-bold text-[#B8FF57]">
-              4. Storage &amp; Security
+            <h2 className="font-display text-lg font-bold text-white">
+              4. Storage and Security
             </h2>
-            <p className="text-sm text-zinc-400 leading-relaxed">
+            <p className="text-base text-[var(--text-muted)] leading-relaxed max-w-[65ch]">
               Your extension session token and preferences are stored locally in Chrome&apos;s{' '}
-              <code className="text-zinc-200 font-mono-code text-xs">chrome.storage.local</code>.
+              <code className="text-zinc-200 font-mono-code text-sm">chrome.storage.local</code>.
               All traffic between the extension and the SPREE API is encrypted over HTTPS, and
               server-side deposit wallet keys are encrypted at rest with AES-256-GCM.
             </p>
           </section>
 
           <section className="space-y-2.5">
-            <h2 className="font-display text-lg font-bold text-[#B8FF57]">
-              5. Contact &amp; Data Deletion
+            <h2 className="font-display text-lg font-bold text-white">
+              5. Contact and Data Deletion
             </h2>
-            <p className="text-sm text-zinc-400 leading-relaxed">
+            <p className="text-base text-[var(--text-muted)] leading-relaxed max-w-[65ch]">
               For user support, reach us on Telegram at{' '}
               <a
                 href="https://t.me/blockchainbardd"
                 target="_blank"
                 rel="noreferrer"
-                className="font-semibold text-[#B8FF57] hover:underline"
+                className="font-semibold text-[var(--accent)] hover:underline"
               >
                 @blockchainbardd
               </a>

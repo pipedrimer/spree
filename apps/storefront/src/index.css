@@ -2,29 +2,57 @@
 
 :root {
   color-scheme: dark;
+  --bg: #09090B;
+  --surface: #131317;
+  --surface-2: #1B1B21;
+  --line: #27272E;
+  --text: #F4F4F5;
+  --text-muted: #A1A1AA;
+  --accent: #B8FF57;
+  --accent-hover: #C8FF7A;
+  --accent-ink: #09090B;
+  --paper: #FFFFFF;
+  --paper-muted: #52525B;
 }
 
 html {
   scroll-behavior: smooth;
-  background-color: #09090B;
+  background-color: var(--bg);
 }
 
+html,
 body {
-  font-family: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  -webkit-font-smoothing: antialiased;
+  max-width: 100%;
   overflow-x: hidden;
 }
 
+body {
+  font-family: "Onest", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--text);
+  background-color: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3 {
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
 .font-brand {
-  font-family: "Unbounded", "Bricolage Grotesque", sans-serif;
+  font-family: "Unbounded", "Onest", sans-serif;
 }
 
 .font-display {
-  font-family: "Bricolage Grotesque", "DM Sans", sans-serif;
+  font-family: "Unbounded", "Onest", sans-serif;
 }
 
 .font-mono-code {
-  font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
 .spree-wordmark {
@@ -37,137 +65,45 @@ body {
   line-height: 1;
 }
 
-.spree-wordmark-split {
-  background: linear-gradient(108deg, #B8FF57 0%, #B8FF57 49%, #FFFFFF 49.5%, #FFFFFF 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  color: transparent;
-}
-
+/* Flat architectural background without gradients or glow blobs */
 .spree-grid-canvas {
-  background-color: #09090B;
-  background-image:
-    radial-gradient(640px 420px at 82% 220px, rgba(184, 255, 87, 0.14), transparent 70%),
-    radial-gradient(520px 380px at 14% 1400px, rgba(184, 255, 87, 0.08), transparent 70%),
-    linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 44px 44px, 44px 44px;
-  background-repeat: no-repeat, no-repeat, repeat, repeat;
-}
-
-.spree-hero-glow {
-  background:
-    radial-gradient(120% 90% at 88% 0%, rgba(184, 255, 87, 0.16) 0%, rgba(184, 255, 87, 0) 58%),
-    linear-gradient(160deg, #16161b 0%, #0e0e11 100%);
+  background-color: var(--bg);
 }
 
 .spree-hero-stage {
-  background-color: #09090B;
-  background-image:
-    radial-gradient(900px 440px at 50% 100%, rgba(184, 255, 87, 0.20) 0%, rgba(184, 255, 87, 0.05) 45%, transparent 72%),
-    radial-gradient(560px 320px at 50% 18%, rgba(184, 255, 87, 0.08) 0%, transparent 70%),
-    linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 44px 44px, 44px 44px;
-  background-repeat: no-repeat, no-repeat, repeat, repeat;
+  background-color: var(--bg);
 }
 
-@keyframes spreeCursorBlink {
-  0%, 49% { opacity: 1; }
-  50%, 100% { opacity: 0; }
-}
-
-.spree-cursor-blink {
-  animation: spreeCursorBlink 1.05s infinite;
-}
-
-@keyframes spreeFloat {
-  0%, 100% { transform: translate3d(0, 0, 0); }
-  50% { transform: translate3d(0, -5px, 0); }
-}
-
-.spree-float {
-  animation: spreeFloat 3.4s ease-in-out infinite;
-}
-
-@keyframes spreeMarqueeLeft {
-  0% { transform: translate3d(0, 0, 0); }
-  100% { transform: translate3d(-50%, 0, 0); }
-}
-
-@keyframes spreeMarqueeRight {
-  0% { transform: translate3d(-50%, 0, 0); }
-  100% { transform: translate3d(0, 0, 0); }
-}
-
-.spree-marquee-left {
-  display: flex;
-  width: max-content;
-  animation: spreeMarqueeLeft 30s linear infinite;
-  will-change: transform;
-}
-
-.spree-marquee-right {
-  display: flex;
-  width: max-content;
-  animation: spreeMarqueeRight 34s linear infinite;
-  will-change: transform;
-}
-
-.spree-marquee-wrap:hover .spree-marquee-left,
-.spree-marquee-wrap:hover .spree-marquee-right {
-  animation-play-state: paused;
-}
-
-@keyframes spreeScanBeam {
-  0%, 100% { transform: translateY(8px); opacity: 0.25; }
-  50% { transform: translateY(128px); opacity: 0.95; }
-}
-
-.spree-scan-beam {
-  animation: spreeScanBeam 2.8s ease-in-out infinite;
+/* Accessible focus ring across dark and light surfaces */
+a:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
 }
 
 @keyframes spreeBillBurst {
   0% {
     opacity: 0;
-    transform: translate3d(0, 0, 0) scale(0.45) rotate(0deg);
+    transform: translate3d(0, 0, 0) scale(0.5) rotate(0deg);
   }
-  18% {
+  20% {
     opacity: 1;
   }
   100% {
     opacity: 0;
-    transform: translate3d(var(--tx), var(--ty), 0) scale(1.05) rotate(var(--rot));
+    transform: translate3d(var(--tx), var(--ty), 0) scale(1) rotate(var(--rot));
   }
 }
 
 .spree-bill-burst {
-  animation: spreeBillBurst 950ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: spreeBillBurst 750ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
   will-change: transform, opacity;
-}
-
-@keyframes spreePulseRing {
-  0% { transform: scale(0.96); opacity: 0.55; }
-  70% { transform: scale(1.06); opacity: 0; }
-  100% { transform: scale(1.06); opacity: 0; }
-}
-
-.spree-pulse-ring {
-  animation: spreePulseRing 2.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
-}
-
-html,
-body {
-  max-width: 100%;
-  overflow-x: hidden;
 }
 
 @keyframes spreeEnterUp {
   0% {
     opacity: 0;
-    transform: translate3d(0, 18px, 0);
+    transform: translate3d(0, 12px, 0);
   }
   100% {
     opacity: 1;
@@ -176,41 +112,18 @@ body {
 }
 
 .spree-enter {
-  animation: spreeEnterUp 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: spreeEnterUp 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .spree-enter-d1 { animation-delay: 60ms; }
 .spree-enter-d2 { animation-delay: 120ms; }
-.spree-enter-d3 { animation-delay: 180ms; }
-.spree-enter-d4 { animation-delay: 240ms; }
-
-.spree-reveal {
-  transition: transform 600ms cubic-bezier(0.16, 1, 0.3, 1), opacity 600ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.spree-reveal-pending {
-  opacity: 0.08;
-  transform: translate3d(0, 22px, 0);
-}
-
-.spree-reveal-visible {
-  opacity: 1;
-  transform: translate3d(0, 0, 0);
-}
 
 @media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-  .spree-enter,
-  .spree-float,
-  .spree-marquee-left,
-  .spree-marquee-right,
-  .spree-scan-beam,
-  .spree-pulse-ring,
-  .spree-cursor-blink {
-    animation: none !important;
+  html {
+    scroll-behavior: auto;
   }
-  .spree-reveal-pending {
-    opacity: 1 !important;
-    transform: none !important;
+  .spree-enter,
+  .spree-bill-burst {
+    animation: none !important;
   }
 }
