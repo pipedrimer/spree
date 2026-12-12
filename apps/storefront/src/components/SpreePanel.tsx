@@ -1,21 +1,21 @@
 import React, { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import {
-  ArrowDownLeft,
-  ArrowRight,
-  ArrowUpRight,
-  Check,
-  CheckCircle2,
-  ChevronLeft,
-  Clock,
-  Copy,
-  ExternalLink,
-  HelpCircle,
-  History,
-  LogOut,
-  RefreshCw,
-  ShoppingBag,
-} from 'lucide-react';
+  SpreeArrowDownLeftIcon as ArrowDownLeft,
+  SpreeArrowRightIcon as ArrowRight,
+  SpreeArrowUpRightIcon as ArrowUpRight,
+  SpreeCheckIcon as Check,
+  SpreeConfirmedIcon as CheckCircle2,
+  SpreeChevronLeftIcon as ChevronLeft,
+  SpreeClockIcon as Clock,
+  SpreeCopyIcon as Copy,
+  SpreeArrowUpRightIcon as ExternalLink,
+  SpreeHelpIcon as HelpCircle,
+  SpreeHistoryIcon as History,
+  SpreeLogoutIcon as LogOut,
+  SpreeRefreshIcon as RefreshCw,
+  SpreeBagIcon as ShoppingBag,
+} from './SpreeIcons';
 import {
   AssetHealthSignal,
   BankAccountLookupResult,

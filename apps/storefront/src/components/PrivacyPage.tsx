@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft } from 'lucide-react';
+import { SpreeArrowLeftIcon } from './SpreeIcons';
 
 interface PrivacyPageProps {
   onNavigate: (path: string) => void;
@@ -15,7 +15,7 @@ export function PrivacyPage({ onNavigate }: PrivacyPageProps) {
             onClick={() => onNavigate('/')}
             className="min-h-[44px] inline-flex items-center gap-2 px-2 text-sm font-semibold text-[var(--text-muted)] hover:text-white transition cursor-pointer"
           >
-            <ArrowLeft className="w-4 h-4" />
+            <SpreeArrowLeftIcon className="w-4 h-4" />
             Back to SPREE
           </button>
           <div className="flex items-center gap-2.5">

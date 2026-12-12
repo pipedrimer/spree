@@ -1,22 +1,22 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  ArrowLeft,
-  ArrowRight,
-  ArrowUpRight,
-  Building2,
-  Check,
-  CheckCircle2,
-  Chrome,
-  CreditCard,
-  Mail,
-  Pause,
-  Play,
-  QrCode,
-  RotateCcw,
-  ShoppingBag,
-  Smartphone,
-  Sparkles,
-} from 'lucide-react';
+  SpreeArrowLeftIcon as ArrowLeft,
+  SpreeArrowRightIcon as ArrowRight,
+  SpreeArrowUpRightIcon as ArrowUpRight,
+  SpreeBankIcon as Building2,
+  SpreeCheckIcon as Check,
+  SpreeConfirmedIcon as CheckCircle2,
+  SpreeChromeIcon as Chrome,
+  SpreeCardIcon as CreditCard,
+  SpreeMailIcon as Mail,
+  SpreePauseIcon as Pause,
+  SpreePlayIcon as Play,
+  SpreeQrIcon as QrCode,
+  SpreeReplayIcon as RotateCcw,
+  SpreeBagIcon as ShoppingBag,
+  SpreePhoneIcon as Smartphone,
+  SpreeBrandNoteIcon as Sparkles,
+} from './SpreeIcons';
 
 const CHROME_WEB_STORE_URL =
   'https://chromewebstore.google.com/detail/spree/oepgblndfcmcjjapgfepgcgmfbbjnjjj';
@@ -217,9 +217,9 @@ export function DemoFilmPage({ onNavigate }: { onNavigate: (path: string) => voi
             href={CHROME_WEB_STORE_URL}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-full bg-[#B8FF57] text-[#09090B] hover:bg-[#c8ff7a] text-[11px] sm:text-xs font-display font-extrabold tracking-tight transition shadow-[0_0_24px_rgba(184,255,87,0.28)]"
+            className="group inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-full bg-[#B8FF57] text-[#09090B] hover:bg-[#c8ff7a] text-[11px] sm:text-xs font-display font-extrabold tracking-tight transition shadow-[0_0_24px_rgba(184,255,87,0.28)]"
           >
-            <Chrome className="w-3.5 h-3.5" />
+            <Chrome className="w-3.5 h-3.5 spree-icon-chrome" />
             <span className="hidden sm:inline">Add to Chrome</span>
             <span className="sm:hidden">Install</span>
           </a>
@@ -723,9 +723,9 @@ export function DemoFilmPage({ onNavigate }: { onNavigate: (path: string) => voi
             href={CHROME_WEB_STORE_URL}
             target="_blank"
             rel="noreferrer"
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-[#B8FF57] text-[#09090B] font-display text-sm font-extrabold hover:bg-[#c8ff7a] transition shrink-0"
+            className="group w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-[#B8FF57] text-[#09090B] font-display text-sm font-extrabold hover:bg-[#c8ff7a] transition shrink-0"
           >
-            <Chrome className="w-4 h-4" />
+            <Chrome className="w-4 h-4 spree-icon-chrome" />
             Add SPREE to Chrome
             <ArrowRight className="w-4 h-4" />
           </a>

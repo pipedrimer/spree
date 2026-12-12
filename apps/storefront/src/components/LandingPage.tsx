@@ -1,77 +1,25 @@
 import React, { useEffect, useState } from 'react';
 import {
-  ArrowRight,
-  ArrowUpRight,
-  Check,
-  CheckCircle2,
-  Chrome,
-  Play,
-  Zap,
-} from 'lucide-react';
+  SpreeArrowRightIcon as ArrowRight,
+  SpreeArrowUpRightIcon as ArrowUpRight,
+  SpreeCheckIcon as Check,
+  SpreeConfirmedIcon as CheckCircle2,
+  SpreeChromeIcon as Chrome,
+  SpreeCreditIcon,
+  SpreePlayIcon as Play,
+  SpreeSwitchIcon,
+} from './SpreeIcons';
 import { API_BASE } from '../lib/client';
 
 interface LandingPageProps {
   onNavigate: (path: string) => void;
 }
 
-interface HeroStorePreset {
-  id: string;
-  label: string;
-  url: string;
-  gateway: string;
-  storeName: string;
-  itemName: string;
-  bankName: string;
-  accountNumber: string;
-  ngnAmount: number;
-}
-
-const HERO_PRESETS: HeroStorePreset[] = [
-  {
-    id: 'jumia',
-    label: 'Jumia / Paystack',
-    url: 'https://checkout.paystack.com/jumia-ng',
-    gateway: 'Paystack Checkout',
-    storeName: 'Jumia Nigeria',
-    itemName: 'Sony WH-1000XM5 Headphones',
-    bankName: 'Paystack-Titan',
-    accountNumber: '0000000201',
-    ngnAmount: 48500,
-  },
-  {
-    id: 'chowdeck',
-    label: 'Chowdeck / Flutterwave',
-    url: 'https://checkout.flutterwave.com/chowdeck',
-    gateway: 'Flutterwave Checkout',
-    storeName: 'Chowdeck Lagos',
-    itemName: 'Jollof Bowl + Grilled Suya',
-    bankName: 'Wema Bank',
-    accountNumber: '8291044219',
-    ngnAmount: 14200,
-  },
-  {
-    id: 'jiji',
-    label: 'Jiji / Korapay',
-    url: 'https://checkout.korapay.com/jiji-boost',
-    gateway: 'Korapay Checkout',
-    storeName: 'Jiji Verified Store',
-    itemName: 'Mechanical Keychron K2',
-    bankName: 'Providus Bank',
-    accountNumber: '9912048810',
-    ngnAmount: 72000,
-  },
-  {
-    id: 'konga',
-    label: 'Konga / Monnify',
-    url: 'https://sdk.monnify.com/konga-order',
-    gateway: 'Monnify Checkout',
-    storeName: 'Konga Express',
-    itemName: 'Anker 65W GaN Charger',
-    bankName: 'Moniepoint MFB',
-    accountNumber: '5048192034',
-    ngnAmount: 36000,
-  },
-];
+const CHECKOUT_DEMO = {
+  storeName: 'Kanso Store',
+  bankName: 'Settlement MFB',
+  ngnAmount: 48500,
+};
 
 const DESTINATIONS = [
   'Jumia',
@@ -158,15 +106,13 @@ const CHROME_WEB_STORE_URL =
 const SUPPORT_TELEGRAM_URL = 'https://t.me/blockchainbardd';
 
 export function LandingPage({ onNavigate }: LandingPageProps) {
-  const [presetIdx, setPresetIdx] = useState(0);
   const [demoPaid, setDemoPaid] = useState(false);
   const [burstKey, setBurstKey] = useState(0);
   const [walletUnit, setWalletUnit] = useState<'NGN' | 'USDC'>('NGN');
   const [rates, setRates] = useState({ USDC: 1435, USDT: 1435, SOL: 118520 });
   const [ngnPerUsd, setNgnPerUsd] = useState(1435);
 
-  const activePreset = HERO_PRESETS[presetIdx];
-  const usdAmount = (activePreset.ngnAmount / ngnPerUsd).toFixed(2);
+  const usdAmount = (CHECKOUT_DEMO.ngnAmount / ngnPerUsd).toFixed(2);
 
   useEffect(() => {
     let alive = true;
@@ -257,18 +203,18 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
             <button
               type="button"
               onClick={() => onNavigate('/demo')}
-              className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[var(--surface)] border border-[var(--line)] hover:border-zinc-500 text-xs font-semibold text-zinc-100 transition cursor-pointer"
+              className="group min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[var(--surface)] border border-[var(--line)] hover:border-zinc-500 text-xs font-semibold text-zinc-100 transition cursor-pointer"
             >
-              <Play className="w-3.5 h-3.5 text-[var(--accent)]" />
+              <Play className="w-3.5 h-3.5 text-[var(--accent)] spree-icon-play" />
               <span>Demo</span>
             </button>
             <a
               href={CHROME_WEB_STORE_URL}
               target="_blank"
               rel="noreferrer"
-              className="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[var(--accent)] text-[var(--accent-ink)] hover:bg-[var(--accent-hover)] active:scale-[0.98] text-xs font-display font-extrabold tracking-tight transition cursor-pointer"
+              className="group min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[var(--accent)] text-[var(--accent-ink)] hover:bg-[var(--accent-hover)] active:scale-[0.98] text-xs font-display font-extrabold tracking-tight transition cursor-pointer"
             >
-              <Chrome className="w-3.5 h-3.5" />
+              <Chrome className="w-3.5 h-3.5 spree-icon-chrome" />
               <span className="hidden sm:inline">Add to Chrome</span>
               <span className="sm:hidden">Install</span>
             </a>
@@ -443,9 +389,8 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
             </h2>
 
             <p className="text-base sm:text-lg leading-relaxed text-[var(--text-muted)] max-w-[60ch]">
-              SPREE runs as a Chrome extension on Solana Mainnet. Spend crypto anywhere
-              you&apos;d usually pay with Naira: Jumia, Jiji, Konga, Chowdeck, and any store
-              using Paystack, Flutterwave, Korapay, or 25+ gateways.
+              SPREE runs as a Chrome extension on Solana Mainnet. Spend crypto directly on any
+              Nigerian shopping checkout that accepts bank transfers.
             </p>
 
             <ul className="space-y-3 pt-1">
@@ -468,108 +413,37 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
                 href={CHROME_WEB_STORE_URL}
                 target="_blank"
                 rel="noreferrer"
-                className="min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-[var(--accent)] text-[var(--accent-ink)] font-display text-sm font-extrabold tracking-tight hover:bg-[var(--accent-hover)] active:translate-y-0 transition cursor-pointer"
+                className="group min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-[var(--accent)] text-[var(--accent-ink)] font-display text-sm font-extrabold tracking-tight hover:bg-[var(--accent-hover)] active:translate-y-0 transition cursor-pointer"
               >
-                <Chrome className="w-4 h-4" />
+                <Chrome className="w-4 h-4 spree-icon-chrome" />
                 Add SPREE to Chrome
                 <ArrowRight className="w-4 h-4" />
               </a>
               <button
                 type="button"
                 onClick={() => onNavigate('/demo')}
-                className="min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl bg-[var(--surface)] border border-[var(--line)] hover:border-zinc-500 text-white font-display text-sm font-bold tracking-tight transition cursor-pointer"
+                className="group min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl bg-[var(--surface)] border border-[var(--line)] hover:border-zinc-500 text-white font-display text-sm font-bold tracking-tight transition cursor-pointer"
               >
-                <Play className="w-4 h-4 text-[var(--accent)]" />
+                <Play className="w-4 h-4 text-[var(--accent)] spree-icon-play" />
                 Watch Product Demo
               </button>
             </div>
           </div>
 
-          <div className="lg:col-span-6 min-w-0 relative">
-            {/* Merchant Switcher */}
-            <div className="relative z-10 flex flex-wrap gap-2 mb-4" role="tablist" aria-label="Sample merchant checkouts">
-              {HERO_PRESETS.map((p, idx) => {
-                const active = idx === presetIdx;
-                return (
-                  <button
-                    key={p.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    onClick={() => {
-                      setPresetIdx(idx);
-                      setDemoPaid(false);
-                    }}
-                    className={`min-h-[44px] px-3.5 py-2 rounded-full text-xs font-bold transition cursor-pointer ${
-                      active
-                        ? 'bg-[var(--accent)] text-[var(--accent-ink)]'
-                        : 'bg-[var(--surface)] text-[var(--text-muted)] border border-[var(--line)] hover:text-white hover:border-zinc-500'
-                    }`}
-                  >
-                    {p.label}
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Browser Checkout Window */}
-            <div className="relative z-10 bg-[#F8F7F4] text-[#09090B] rounded-[24px] border border-[var(--line)] overflow-hidden">
-              <div className="bg-[var(--surface)] px-4 py-3 flex items-center gap-2 border-b border-[var(--line)]">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#FF5F56]" />
-                <span className="w-2.5 h-2.5 rounded-full bg-[#FFBD2E]" />
-                <span className="w-2.5 h-2.5 rounded-full bg-[#27C93F]" />
-                <div className="ml-2 flex-1 truncate rounded-lg bg-[var(--bg)] px-3 py-1.5 text-xs text-[var(--text-muted)] font-mono-code">
-                  {activePreset.url}
-                </div>
-              </div>
-
-              <div className="p-5 sm:p-7 pb-6 sm:pb-28">
-                <div className="flex items-start justify-between gap-3 mb-5">
-                  <div>
-                    <div className="text-xs text-[var(--paper-muted)] font-bold">
-                      {activePreset.gateway}
-                    </div>
-                    <div className="font-display text-xl font-extrabold text-[#09090B] mt-0.5">
-                      {activePreset.storeName}
-                    </div>
-                    <div className="text-sm text-[var(--paper-muted)]">{activePreset.itemName}</div>
-                  </div>
-                  <span className="px-3 py-1 rounded-full bg-zinc-200 text-zinc-900 text-xs font-bold shrink-0">
-                    Bank Transfer
-                  </span>
-                </div>
-
-                <div className="rounded-2xl bg-white border border-zinc-200 p-5">
-                  <div className="text-xs text-[var(--paper-muted)] font-bold">
-                    Transfer exact amount
-                  </div>
-                  <div className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-[#09090B] mt-1 mb-4 tabular-nums">
-                    ₦{activePreset.ngnAmount.toLocaleString()}
-                  </div>
-                  <div className="grid grid-cols-2 gap-4 pt-3.5 border-t border-zinc-200">
-                    <div>
-                      <div className="text-xs font-semibold text-[var(--paper-muted)]">
-                        Bank Name
-                      </div>
-                      <div className="text-sm font-bold text-[#09090B] mt-0.5">
-                        {activePreset.bankName}
-                      </div>
-                    </div>
-                    <div>
-                      <div className="text-xs font-semibold text-[var(--paper-muted)]">
-                        Account Number
-                      </div>
-                      <div className="font-mono-code text-sm font-bold text-[#09090B] mt-0.5">
-                        {activePreset.accountNumber}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
+          <div className="lg:col-span-6 min-w-0 relative lg:pr-6">
+            {/* Hardware Laptop Shopping Checkout Asset (Zero AI Browser Dots, Zero Named Platforms) */}
+            <div className="relative z-10 rounded-[20px] overflow-hidden border border-[var(--line)] bg-[var(--bg)]">
+              <img
+                src="/laptop-checkout.png"
+                alt="Laptop displaying an online shopping order checkout ready for Naira bank transfer payment with SPREE"
+                width={1200}
+                height={920}
+                className="w-full h-auto block"
+              />
             </div>
 
             {/* Interactive SPREE Checkout Modal */}
-            <div className="relative sm:absolute sm:right-[-8px] sm:bottom-[-22px] mt-4 sm:mt-0 sm:w-[325px] z-20 bg-[var(--bg)] border-2 border-[var(--accent)] rounded-[22px] p-4 shadow-[0_24px_60px_rgba(0,0,0,0.85)]">
+            <div className="relative sm:absolute sm:right-[-6px] sm:bottom-[-24px] mt-4 sm:mt-0 sm:w-[280px] z-20 bg-[var(--bg)] border-2 border-[var(--accent)] rounded-[22px] p-3.5 shadow-[0_24px_60px_rgba(0,0,0,0.85)]">
               {demoPaid && (
                 <div
                   key={burstKey}
@@ -610,11 +484,11 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
 
               <div className="rounded-2xl bg-[var(--surface)] border border-[var(--line)] p-3.5 text-center mb-3">
                 <div className="text-xs text-[var(--text-muted)] font-semibold truncate">
-                  {activePreset.storeName}, {activePreset.bankName}
+                  {CHECKOUT_DEMO.storeName}, {CHECKOUT_DEMO.bankName}
                 </div>
                 <div className="font-display text-[32px] font-extrabold tracking-tight leading-tight my-1 tabular-nums">
                   <span className="text-[var(--accent)]">₦</span>
-                  {activePreset.ngnAmount.toLocaleString()}
+                  {CHECKOUT_DEMO.ngnAmount.toLocaleString()}
                 </div>
                 <div className="font-mono-code text-xs text-[var(--text-muted)]">
                   ≈ {usdAmount} USDC at live CoinGecko rate
@@ -637,7 +511,7 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
                   </>
                 ) : (
                   <>
-                    Pay ₦{activePreset.ngnAmount.toLocaleString()} Now
+                    Pay ₦{CHECKOUT_DEMO.ngnAmount.toLocaleString()} Now
                     <ArrowRight className="w-4 h-4" />
                   </>
                 )}
@@ -1009,24 +883,31 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
               <span className="text-zinc-100 font-semibold">1% transaction fee.</span>
             </p>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-              <div className="rounded-2xl bg-[var(--surface)] border border-[var(--line)] p-5">
-                <div className="flex items-center gap-2">
-                  <Zap className="w-4 h-4 text-[var(--accent)] shrink-0" />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 items-stretch">
+              <div className="rounded-2xl bg-[var(--surface)] border border-[var(--line)] p-5 flex flex-col justify-start">
+                <div className="flex items-center gap-2.5">
+                  <span className="w-8 h-8 rounded-lg bg-[var(--surface-2)] border border-[var(--line)] inline-flex items-center justify-center text-[var(--accent)] shrink-0">
+                    <SpreeCreditIcon className="w-4 h-4" />
+                  </span>
                   <h3 className="font-display text-base font-extrabold text-white">
                     2-second deposit credit
                   </h3>
                 </div>
-                <p className="text-sm text-[var(--text-muted)] mt-2 leading-relaxed">
+                <p className="text-sm text-[var(--text-muted)] mt-2.5 leading-relaxed">
                   Helius Mainnet webhooks detect incoming transfers and credit your balance right
                   away.
                 </p>
               </div>
-              <div className="rounded-2xl bg-[var(--surface)] border border-[var(--line)] p-5">
-                <h3 className="font-display text-base font-extrabold text-white">
-                  Live NGN and USDC views
-                </h3>
-                <p className="text-sm text-[var(--text-muted)] mt-2 leading-relaxed">
+              <div className="rounded-2xl bg-[var(--surface)] border border-[var(--line)] p-5 flex flex-col justify-start">
+                <div className="flex items-center gap-2.5">
+                  <span className="w-8 h-8 rounded-lg bg-[var(--surface-2)] border border-[var(--line)] inline-flex items-center justify-center text-[var(--accent)] shrink-0">
+                    <SpreeSwitchIcon className="w-4 h-4" />
+                  </span>
+                  <h3 className="font-display text-base font-extrabold text-white">
+                    Live NGN and USDC views
+                  </h3>
+                </div>
+                <p className="text-sm text-[var(--text-muted)] mt-2.5 leading-relaxed">
                   Switch between Naira and USDC balances anytime at live market rates.
                 </p>
               </div>
@@ -1051,18 +932,18 @@ export function LandingPage({ onNavigate }: LandingPageProps) {
                 href={CHROME_WEB_STORE_URL}
                 target="_blank"
                 rel="noreferrer"
-                className="min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-[#09090B] text-[var(--accent)] font-display text-sm font-extrabold hover:bg-zinc-900 transition cursor-pointer"
+                className="group min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-[#09090B] text-[var(--accent)] font-display text-sm font-extrabold hover:bg-zinc-900 transition cursor-pointer"
               >
-                <Chrome className="w-4 h-4" />
+                <Chrome className="w-4 h-4 spree-icon-chrome" />
                 Add SPREE to Chrome
                 <ArrowRight className="w-4 h-4" />
               </a>
               <button
                 type="button"
                 onClick={() => onNavigate('/demo')}
-                className="min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl bg-white hover:bg-zinc-100 border-2 border-[#09090B] text-[#09090B] font-display text-sm font-extrabold transition cursor-pointer"
+                className="group min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl bg-white hover:bg-zinc-100 border-2 border-[#09090B] text-[#09090B] font-display text-sm font-extrabold transition cursor-pointer"
               >
-                <Play className="w-4 h-4" />
+                <Play className="w-4 h-4 spree-icon-play" />
                 Watch Product Demo
               </button>
             </div>

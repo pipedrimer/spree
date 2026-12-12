@@ -147,6 +147,21 @@ button:focus-visible {
 .spree-enter-d1 { animation-delay: 60ms; }
 .spree-enter-d2 { animation-delay: 120ms; }
 
+/* Hover icon animations for Add to Chrome and Demo controls */
+.spree-icon-chrome {
+  transition: transform 280ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.group:hover .spree-icon-chrome {
+  transform: rotate(45deg) scale(1.12);
+}
+
+.spree-icon-play {
+  transition: transform 260ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.group:hover .spree-icon-play {
+  transform: translateX(3px) scale(1.12);
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -156,5 +171,9 @@ button:focus-visible {
   .spree-marquee-left,
   .spree-marquee-right {
     animation: none !important;
+  }
+  .group:hover .spree-icon-chrome,
+  .group:hover .spree-icon-play {
+    transform: none !important;
   }
 }

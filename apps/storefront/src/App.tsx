@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowLeft } from 'lucide-react';
+import { SpreeArrowLeftIcon } from './components/SpreeIcons';
 import { LandingPage } from './components/LandingPage';
 import { PrivacyPage } from './components/PrivacyPage';
 import { DemoFilmPage } from './components/DemoFilmPage';
@@ -80,7 +80,7 @@ export default function App() {
             onClick={() => navigate('/')}
             className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[var(--accent)] text-[var(--accent-ink)] font-bold text-sm hover:bg-[var(--accent-hover)] transition cursor-pointer"
           >
-            <ArrowLeft className="w-4 h-4" />
+            <SpreeArrowLeftIcon className="w-4 h-4" />
             Back to SPREE
           </button>
           <button
