@@ -1,0 +1,1478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1920, height=1080, initial-scale=1.0" />
+  <title>SPREE — 30-Second Launch Motion Film</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&family=Unbounded:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      background: #09090B;
+      color: #FFFFFF;
+      font-family: "Onest", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      font-variant-numeric: tabular-nums;
+    }
+
+    #stage {
+      position: relative;
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      background: #09090B;
+      perspective: 1600px;
+    }
+
+    .scene {
+      position: absolute;
+      inset: 0;
+      width: 1920px;
+      height: 1080px;
+      opacity: 0;
+      visibility: hidden;
+      will-change: transform, opacity;
+    }
+
+    .font-display {
+      font-family: "Unbounded", "Onest", sans-serif;
+    }
+
+    /* Subtle architectural hairline grid for dark scenes */
+    .arch-grid-dark {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, rgba(255,255,255,0.032) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255,255,255,0.032) 1px, transparent 1px);
+      background-size: 96px 96px;
+      pointer-events: none;
+    }
+
+    /* Subtle kinetic typographic matrix for bright contrast stage */
+    .matrix-bg {
+      position: absolute;
+      inset: -120px -240px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+      opacity: 0.045;
+      pointer-events: none;
+      user-select: none;
+      transform: rotate(-4deg);
+    }
+    .matrix-row {
+      white-space: nowrap;
+      font-family: "Unbounded", sans-serif;
+      font-weight: 800;
+      font-size: 46px;
+      letter-spacing: 0.14em;
+      color: #09090B;
+    }
+
+    /* Top minimal progress hairline */
+    #progress-bar {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      height: 5px;
+      width: 0%;
+      background: #B8FF57;
+      z-index: 999;
+    }
+
+    /* ============================================================
+       SCENE 1: INTRO & BRAND REVEAL
+       ============================================================ */
+    #s1 {
+      background: #09090B;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .s1-horizon {
+      position: absolute;
+      left: 160px;
+      right: 160px;
+      top: 50%;
+      height: 1px;
+      background: rgba(184, 255, 87, 0.16);
+      transform-origin: center;
+    }
+    .s1-pre {
+      position: absolute;
+      font-family: "Onest", sans-serif;
+      font-weight: 500;
+      font-size: 68px;
+      letter-spacing: -0.025em;
+      color: #F4F4F5;
+    }
+    .s1-brand-block {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 28px;
+      z-index: 10;
+    }
+    .s1-lockup {
+      display: flex;
+      align-items: center;
+      gap: 30px;
+    }
+    .s1-wordmark {
+      font-family: "Unbounded", sans-serif;
+      font-weight: 900;
+      font-size: 132px;
+      letter-spacing: -0.055em;
+      line-height: 1;
+    }
+    .s1-tagline {
+      font-family: "Onest", sans-serif;
+      font-size: 42px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: #E4E4E7;
+    }
+    .s1-powered {
+      display: inline-flex;
+      align-items: center;
+      gap: 16px;
+      margin-top: 8px;
+      padding: 14px 28px;
+      border-radius: 999px;
+      background: #131317;
+      border: 1.5px solid #27272E;
+      font-size: 24px;
+      font-weight: 600;
+      color: #D4D4D8;
+      letter-spacing: -0.01em;
+    }
+    .float-chip {
+      position: absolute;
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      padding: 16px 28px;
+      border-radius: 999px;
+      background: #141419;
+      border: 1.5px solid rgba(255,255,255,0.14);
+      box-shadow: 0 24px 60px rgba(0,0,0,0.65);
+      font-family: "Unbounded", sans-serif;
+      font-weight: 700;
+      font-size: 26px;
+      color: #FFFFFF;
+      z-index: 6;
+      white-space: nowrap;
+    }
+    .chip-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 999px;
+      background: #B8FF57;
+      flex-shrink: 0;
+    }
+    .chip-dot-blue { background: #3B82F6; }
+    .chip-dot-teal { background: #10B981; }
+
+    /* ============================================================
+       SCENE 2: 3D ANGLED WALL + 4-BEAT MACRO ANCHOR FLASH
+       ============================================================ */
+    #s2 {
+      background: #09090B;
+      overflow: hidden;
+    }
+    #s2-wall-wrap {
+      position: absolute;
+      inset: 0;
+      perspective: 1300px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #s2-wall {
+      width: 2300px;
+      display: flex;
+      flex-direction: column;
+      gap: 34px;
+      transform-style: preserve-3d;
+    }
+    .wall-lane {
+      display: flex;
+      gap: 34px;
+      will-change: transform;
+    }
+    .wall-card {
+      width: 540px;
+      height: 310px;
+      border-radius: 22px;
+      overflow: hidden;
+      background: #131317;
+      border: 2px solid rgba(255,255,255,0.12);
+      box-shadow: 0 28px 64px rgba(0,0,0,0.72);
+      flex-shrink: 0;
+      position: relative;
+    }
+    .wall-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center top;
+      display: block;
+    }
+    .s2-scrim {
+      position: absolute;
+      inset: 0;
+      background: rgba(9, 9, 11, 0.56);
+      z-index: 12;
+      pointer-events: none;
+    }
+    #s2-wall-title {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      text-align: center;
+    }
+    .s2-pill-label {
+      padding: 10px 24px;
+      border-radius: 999px;
+      background: #09090B;
+      border: 1.5px solid #B8FF57;
+      color: #B8FF57;
+      font-family: "Onest", sans-serif;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+    .s2-big-wall-head {
+      font-family: "Unbounded", sans-serif;
+      font-weight: 800;
+      font-size: 74px;
+      line-height: 1.08;
+      letter-spacing: -0.035em;
+      color: #FFFFFF;
+      text-shadow: 0 12px 44px rgba(0,0,0,0.9);
+      max-width: 1380px;
+    }
+
+    /* Macro Match-Cut Flash */
+    #s2-macro {
+      position: absolute;
+      inset: 0;
+      z-index: 30;
+      background: #09090B;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+    }
+    .macro-frame {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 16px;
+      transform: rotate(-2.5deg);
+      opacity: 0;
+    }
+    .macro-line-top {
+      font-family: "Onest", sans-serif;
+      font-weight: 600;
+      font-size: 56px;
+      color: #A1A1AA;
+      letter-spacing: -0.02em;
+    }
+    .macro-line-focus {
+      font-family: "Unbounded", sans-serif;
+      font-weight: 900;
+      font-size: 112px;
+      line-height: 1.02;
+      letter-spacing: -0.04em;
+      color: #B8FF57;
+    }
+    .macro-line-sub {
+      font-family: "Onest", sans-serif;
+      font-weight: 600;
+      font-size: 46px;
+      color: #FFFFFF;
+      letter-spacing: -0.02em;
+    }
+
+    /* ============================================================
+       SCENE 3: BRIGHT STAGE FLIP — STEP 1: FUND ONCE
+       ============================================================ */
+    #s3 {
+      background: #F4F6F9;
+      color: #09090B;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .stage-step-top {
+      position: absolute;
+      top: 48px;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: center;
+      z-index: 20;
+    }
+    .step-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      padding: 12px 26px;
+      border-radius: 999px;
+      background: #09090B;
+      color: #FFFFFF;
+      font-size: 22px;
+      font-weight: 700;
+      box-shadow: 0 12px 32px rgba(9,9,11,0.14);
+    }
+    .step-num {
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: #B8FF57;
+      color: #09090B;
+      font-family: "Unbounded", sans-serif;
+      font-size: 16px;
+      font-weight: 800;
+    }
+    .flank-verb {
+      position: absolute;
+      top: 50%;
+      font-family: "Unbounded", sans-serif;
+      font-weight: 800;
+      font-size: 108px;
+      letter-spacing: -0.045em;
+      color: #09090B;
+      line-height: 1;
+      z-index: 10;
+    }
+    #s3-left { left: 150px; }
+    #s3-right { right: 210px; }
+
+    #s3-device-stage {
+      position: relative;
+      z-index: 15;
+      perspective: 1400px;
+      margin-top: 12px;
+    }
+    #s3-device {
+      width: 472px;
+      height: 708px;
+      border-radius: 36px;
+      background: #09090B;
+      padding: 10px;
+      border: 3px solid #1E1E26;
+      box-shadow: 0 42px 96px rgba(9, 9, 11, 0.28), 0 8px 24px rgba(9, 9, 11, 0.14);
+      position: relative;
+      overflow: hidden;
+      transform-style: preserve-3d;
+    }
+    #s3-device img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 26px;
+      display: block;
+    }
+    #s3-deposit-chip {
+      position: absolute;
+      right: -130px;
+      top: 230px;
+      padding: 16px 26px;
+      border-radius: 18px;
+      background: #09090B;
+      border: 2.5px solid #B8FF57;
+      color: #B8FF57;
+      font-family: "Unbounded", sans-serif;
+      font-weight: 800;
+      font-size: 24px;
+      box-shadow: 0 22px 48px rgba(9,9,11,0.32);
+      z-index: 25;
+      white-space: nowrap;
+    }
+    #s3-toast {
+      position: absolute;
+      left: 50%;
+      top: 74px;
+      transform: translateX(-50%);
+      padding: 13px 22px;
+      border-radius: 16px;
+      background: #B8FF57;
+      color: #09090B;
+      font-family: "Onest", sans-serif;
+      font-weight: 800;
+      font-size: 18px;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 18px 40px rgba(9,9,11,0.45);
+      white-space: nowrap;
+      z-index: 30;
+    }
+    .stage-caption-bottom {
+      position: absolute;
+      bottom: 42px;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: center;
+      z-index: 25;
+    }
+    .caption-pill-light {
+      padding: 16px 32px;
+      border-radius: 20px;
+      background: #09090B;
+      color: #F4F4F5;
+      font-size: 24px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      box-shadow: 0 16px 40px rgba(9,9,11,0.16);
+    }
+
+    /* ============================================================
+       SCENE 4: LIVE CHECKOUT DEMO (REAL FOOTAGE)
+       ============================================================ */
+    #s4 {
+      background: #F4F6F9;
+      color: #09090B;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #s4-browser-shell {
+      position: relative;
+      z-index: 15;
+      width: 1140px;
+      height: 760px;
+      border-radius: 28px;
+      background: #09090B;
+      border: 3px solid #1E1E26;
+      box-shadow: 0 44px 104px rgba(9, 9, 11, 0.25);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      margin-top: 10px;
+    }
+    .s4-topbar {
+      height: 52px;
+      background: #131317;
+      border-bottom: 1px solid #27272E;
+      padding: 0 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+    .s4-url {
+      padding: 7px 20px;
+      border-radius: 999px;
+      background: #09090B;
+      border: 1px solid #27272E;
+      color: #D4D4D8;
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+    .s4-ext-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: rgba(184, 255, 87, 0.14);
+      border: 1.5px solid #B8FF57;
+      color: #B8FF57;
+      font-family: "Unbounded", sans-serif;
+      font-size: 13px;
+      font-weight: 800;
+    }
+    #s4-viewport {
+      position: relative;
+      flex: 1;
+      overflow: hidden;
+      background: #F4F6FB;
+    }
+    .s4-shot {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      object-position: center;
+      background: #F4F6FB;
+      opacity: 0;
+      will-change: transform, opacity;
+    }
+    #s4-shot-bank { object-fit: cover; object-position: 18% 18%; }
+    #s4-shot-credited { object-fit: contain; object-position: center; background: #FDF4F6; }
+
+    /* Sleek animated studio cursor */
+    #s4-cursor {
+      position: absolute;
+      z-index: 40;
+      pointer-events: none;
+      opacity: 0;
+      transform-origin: 4px 2px;
+    }
+    #s4-ripple {
+      position: absolute;
+      width: 84px;
+      height: 84px;
+      border-radius: 999px;
+      border: 4px solid #B8FF57;
+      left: -38px;
+      top: -38px;
+      opacity: 0;
+      transform: scale(0.2);
+    }
+
+    /* Callout badge on floating pill & email receipt */
+    #s4-detect-tag {
+      position: absolute;
+      right: 48px;
+      bottom: 205px;
+      z-index: 35;
+      padding: 12px 22px;
+      border-radius: 14px;
+      background: #09090B;
+      border: 2px solid #B8FF57;
+      color: #B8FF57;
+      font-family: "Unbounded", sans-serif;
+      font-size: 16px;
+      font-weight: 800;
+      box-shadow: 0 18px 40px rgba(9,9,11,0.36);
+      opacity: 0;
+    }
+    #s4-receipt-toast {
+      position: absolute;
+      right: 36px;
+      bottom: 32px;
+      z-index: 38;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 18px 26px;
+      border-radius: 20px;
+      background: #09090B;
+      border: 2px solid #B8FF57;
+      color: #FFFFFF;
+      box-shadow: 0 24px 56px rgba(9,9,11,0.45);
+      opacity: 0;
+    }
+    .s4-side-verb {
+      position: absolute;
+      top: 50%;
+      font-family: "Unbounded", sans-serif;
+      font-weight: 800;
+      font-size: 52px;
+      letter-spacing: -0.04em;
+      color: #09090B;
+      z-index: 10;
+    }
+    #s4-verb-l { left: 68px; }
+    #s4-verb-r { right: 68px; text-align: right; }
+
+    /* ============================================================
+       SCENE 5: 3D ORBITAL ECOSYSTEM RIBBON
+       ============================================================ */
+    #s5 {
+      background: #09090B;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #s5-device {
+      position: relative;
+      z-index: 12;
+      width: 454px;
+      height: 682px;
+      border-radius: 34px;
+      background: #131317;
+      padding: 10px;
+      border: 2.5px solid #2A2A35;
+      box-shadow: 0 42px 96px rgba(0,0,0,0.75);
+      overflow: hidden;
+    }
+    #s5-device img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 24px;
+      display: block;
+    }
+    /* Curved orbital white ribbon wrapping cleanly across center front */
+    #s5-ribbon-wrap {
+      position: absolute;
+      left: -120px;
+      right: -120px;
+      top: 530px;
+      height: 112px;
+      z-index: 24;
+      background: #FFFFFF;
+      color: #09090B;
+      border-top: 3px solid #B8FF57;
+      border-bottom: 3px solid #B8FF57;
+      box-shadow: 0 28px 72px rgba(0,0,0,0.62);
+      display: flex;
+      align-items: center;
+      overflow: hidden;
+      transform: rotate(-3.2deg);
+    }
+    #s5-ribbon-track {
+      display: flex;
+      align-items: center;
+      gap: 44px;
+      white-space: nowrap;
+      will-change: transform;
+      padding-left: 40px;
+    }
+    .ribbon-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 16px;
+      font-family: "Unbounded", sans-serif;
+      font-weight: 800;
+      font-size: 36px;
+      letter-spacing: -0.03em;
+      color: #09090B;
+    }
+    .ribbon-sq {
+      width: 14px;
+      height: 14px;
+      background: #09090B;
+      transform: rotate(45deg);
+      flex-shrink: 0;
+    }
+    .s5-stat {
+      position: absolute;
+      top: 230px;
+      z-index: 15;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-width: 440px;
+    }
+    #s5-stat-l { left: 110px; }
+    #s5-stat-r { right: 110px; text-align: right; align-items: flex-end; }
+    .s5-stat-num {
+      font-family: "Unbounded", sans-serif;
+      font-weight: 900;
+      font-size: 86px;
+      line-height: 1;
+      letter-spacing: -0.04em;
+      color: #B8FF57;
+    }
+    .s5-stat-label {
+      font-size: 28px;
+      font-weight: 600;
+      color: #E4E4E7;
+      line-height: 1.25;
+    }
+    #s5-bottom-note {
+      position: absolute;
+      bottom: 54px;
+      left: 0;
+      right: 0;
+      text-align: center;
+      font-size: 26px;
+      font-weight: 600;
+      color: #A1A1AA;
+      z-index: 18;
+    }
+
+    /* ============================================================
+       SCENE 6: CLEAN 3-BEAT BRAND LOCKUP & CTA
+       ============================================================ */
+    #s6 {
+      background: #09090B;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 34px;
+      text-align: center;
+    }
+    #s6-brand {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 24px;
+    }
+    .s6-logo-row {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+    }
+    .s6-wordmark {
+      font-family: "Unbounded", sans-serif;
+      font-weight: 900;
+      font-size: 126px;
+      letter-spacing: -0.055em;
+      line-height: 1;
+    }
+    .s6-headline {
+      font-family: "Unbounded", sans-serif;
+      font-weight: 700;
+      font-size: 46px;
+      letter-spacing: -0.03em;
+      color: #FFFFFF;
+    }
+    #s6-solana {
+      display: inline-flex;
+      align-items: center;
+      gap: 22px;
+      font-size: 26px;
+      font-weight: 600;
+      color: #A1A1AA;
+    }
+    #s6-cta-row {
+      display: flex;
+      align-items: center;
+      gap: 26px;
+      margin-top: 10px;
+    }
+    .s6-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      padding: 22px 42px;
+      border-radius: 999px;
+      background: #B8FF57;
+      color: #09090B;
+      font-family: "Unbounded", sans-serif;
+      font-weight: 800;
+      font-size: 28px;
+      letter-spacing: -0.02em;
+    }
+    .s6-url {
+      padding: 20px 36px;
+      border-radius: 999px;
+      background: #131317;
+      border: 2px solid #27272E;
+      color: #FFFFFF;
+      font-family: "Unbounded", sans-serif;
+      font-weight: 700;
+      font-size: 26px;
+      letter-spacing: -0.02em;
+    }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <!-- ========================================== -->
+    <!-- SCENE 1: INTRO & BRAND REVEAL (0.0 - 4.5s) -->
+    <!-- ========================================== -->
+    <section id="s1" class="scene">
+      <div class="arch-grid-dark"></div>
+      <div class="s1-horizon" id="s1-horizon"></div>
+
+      <div id="s1-pre" class="s1-pre">introducing</div>
+
+      <!-- Floating 3D depth chips -->
+      <div class="float-chip" id="chip-0"><span class="chip-dot chip-dot-blue"></span>USDC</div>
+      <div class="float-chip" id="chip-1"><span class="chip-dot"></span>₦500</div>
+      <div class="float-chip" id="chip-2"><span class="chip-dot chip-dot-teal"></span>SOL</div>
+      <div class="float-chip" id="chip-3"><span class="chip-dot"></span>Paystack</div>
+      <div class="float-chip" id="chip-4"><span class="chip-dot chip-dot-teal"></span>Korapay</div>
+
+      <div id="s1-brand" class="s1-brand-block">
+        <div class="s1-lockup">
+          <svg width="112" height="118" viewBox="12 10 40 44" fill="none" aria-hidden="true">
+            <path d="M16 26L38 14L48 26L26 38L16 26Z" fill="#B8FF57" />
+            <path d="M16 38L38 26L48 38L26 50L16 38Z" fill="#FFFFFF" />
+          </svg>
+          <div class="s1-wordmark">
+            <span style="color:#B8FF57">SP</span><span style="color:#FFFFFF">REE</span>
+          </div>
+        </div>
+        <div id="s1-tagline" class="s1-tagline">Spend crypto on Nigerian checkouts.</div>
+        <div id="s1-powered" class="s1-powered">
+          <span>powered by</span>
+          <svg width="26" height="22" viewBox="0 0 24 20" fill="none" aria-hidden="true">
+            <path d="M3.6 15.2L6 12.8H21.2L18.8 15.2H3.6Z" fill="#B8FF57"/>
+            <path d="M3.6 7.2L6 4.8H21.2L18.8 7.2H3.6Z" fill="#FFFFFF"/>
+            <path d="M18.8 11.2L21.2 8.8H6L3.6 11.2H18.8Z" fill="#B8FF57"/>
+          </svg>
+          <span class="font-display" style="color:#FFFFFF;font-weight:800;letter-spacing:0.06em;">SOLANA</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================== -->
+    <!-- SCENE 2: 3D WALL + 4-BEAT MACRO FLASH (4.5 - 9.0s)  -->
+    <!-- =================================================== -->
+    <section id="s2" class="scene">
+      <div id="s2-wall-wrap">
+        <div id="s2-wall">
+          <div class="wall-lane" id="lane-0">
+            <div class="wall-card"><img src="./assets/store_checkout.png" alt="" /></div>
+            <div class="wall-card"><img src="./assets/closeup_pill.png" alt="" /></div>
+            <div class="wall-card"><img src="./assets/popup_add_qr_clean.png" alt="" /></div>
+            <div class="wall-card"><img src="./assets/closeup_drawer_ready.png" alt="" /></div>
+          </div>
+          <div class="wall-lane" id="lane-1">
+            <div class="wall-card"><img src="./assets/closeup_drawer_ready.png" alt="" /></div>
+            <div class="wall-card"><img src="./assets/merchant_credited.png" alt="" /></div>
+            <div class="wall-card"><img src="./assets/closeup_paid_both.png" alt="" /></div>
+            <div class="wall-card"><img src="./assets/bank_transfer_pick.png" alt="" /></div>
+          </div>
+          <div class="wall-lane" id="lane-2">
+            <div class="wall-card"><img src="./assets/popup_checkout_ready.png" alt="" /></div>
+            <div class="wall-card"><img src="./assets/store_checkout.png" alt="" /></div>
+            <div class="wall-card"><img src="./assets/popup_activity_clean.png" alt="" /></div>
+            <div class="wall-card"><img src="./assets/closeup_paid_both.png" alt="" /></div>
+          </div>
+        </div>
+      </div>
+      <div class="s2-scrim" id="s2-scrim"></div>
+      <div id="s2-wall-title">
+        <div class="s2-pill-label">Chrome Extension for Nigerian Ecommerce</div>
+        <div class="s2-big-wall-head">Any Nigerian store.<br />Any bank transfer checkout.</div>
+      </div>
+
+      <!-- 4-Beat Macro Anchor Flash -->
+      <div id="s2-macro">
+        <div class="arch-grid-dark"></div>
+        <div class="macro-frame" id="macro-0">
+          <div class="macro-line-top">Skip the</div>
+          <div class="macro-line-focus">P2P wait.</div>
+          <div class="macro-line-sub">Pay merchants directly.</div>
+        </div>
+        <div class="macro-frame" id="macro-1">
+          <div class="macro-line-top">Zero</div>
+          <div class="macro-line-focus">wallet popups.</div>
+          <div class="macro-line-sub">No seed phrases to sign.</div>
+        </div>
+        <div class="macro-frame" id="macro-2">
+          <div class="macro-line-top">No more</div>
+          <div class="macro-line-focus">copy-pasting</div>
+          <div class="macro-line-sub">10-digit account numbers.</div>
+        </div>
+        <div class="macro-frame" id="macro-3">
+          <div class="macro-line-top">Checkout in</div>
+          <div class="macro-line-focus">1 tap.</div>
+          <div class="macro-line-sub">Settled in exact Naira.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================== -->
+    <!-- SCENE 3: BRIGHT STAGE — STEP 1: FUND (9.0 - 14.5s)  -->
+    <!-- =================================================== -->
+    <section id="s3" class="scene">
+      <div class="matrix-bg" id="s3-matrix">
+        <div class="matrix-row">USDC  USDT  SOL  ₦  SOLANA  SPREE  USDC  USDT  SOL  ₦  SOLANA  SPREE</div>
+        <div class="matrix-row">SOLANA  SPREE  1-TAP  USDC  USDT  SOL  ₦  SOLANA  SPREE  1-TAP  USDC</div>
+        <div class="matrix-row">₦  USDC  USDT  SOL  SPREE  SOLANA  ₦  USDC  USDT  SOL  SPREE  SOLANA</div>
+        <div class="matrix-row">SPREE  SOLANA  USDC  USDT  SOL  ₦  1-TAP  SPREE  SOLANA  USDC  USDT</div>
+        <div class="matrix-row">USDC  USDT  SOL  ₦  SOLANA  SPREE  USDC  USDT  SOL  ₦  SOLANA  SPREE</div>
+        <div class="matrix-row">SOLANA  SPREE  1-TAP  USDC  USDT  SOL  ₦  SOLANA  SPREE  1-TAP  USDC</div>
+        <div class="matrix-row">₦  USDC  USDT  SOL  SPREE  SOLANA  ₦  USDC  USDT  SOL  SPREE  SOLANA</div>
+        <div class="matrix-row">SPREE  SOLANA  USDC  USDT  SOL  ₦  1-TAP  SPREE  SOLANA  USDC  USDT</div>
+      </div>
+
+      <div class="stage-step-top" id="s3-top">
+        <div class="step-badge">
+          <span class="step-num">STEP 1</span>
+          <span>Fund once with Solana USDC, USDT, or SOL</span>
+        </div>
+      </div>
+
+      <div id="s3-left" class="flank-verb">fund</div>
+      <div id="s3-right" class="flank-verb">it</div>
+
+      <div id="s3-device-stage">
+        <div id="s3-device">
+          <img src="./assets/popup_add_qr_clean.png" alt="Real SPREE Solana deposit QR and live rates" />
+          <div id="s3-toast">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+              <circle cx="12" cy="12" r="10" fill="#09090B"/>
+              <path d="M7.5 12.2L10.6 15.3L16.8 9" stroke="#B8FF57" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span>Credited in ~2s with live NGN &amp; USDC</span>
+          </div>
+        </div>
+        <div id="s3-deposit-chip">+50 USDC ↓</div>
+      </div>
+
+      <div class="stage-caption-bottom" id="s3-caption">
+        <div class="caption-pill-light">Your permanent Solana address. Live rates &amp; instant NGN balance view.</div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- SCENE 4: LIVE CHECKOUT DEMO — REAL FOOTAGE (14.5 - 22.5s) -->
+    <!-- ========================================================= -->
+    <section id="s4" class="scene">
+      <div class="matrix-bg" id="s4-matrix">
+        <div class="matrix-row">BANK TRANSFER  1-TAP  NAIRA  SPREE  BANK TRANSFER  1-TAP  NAIRA  SPREE</div>
+        <div class="matrix-row">SPREE  PAYSTACK  KORAPAY  FLUTTERWAVE  SPREE  PAYSTACK  KORAPAY  NOMBA</div>
+        <div class="matrix-row">BANK TRANSFER  1-TAP  NAIRA  SPREE  BANK TRANSFER  1-TAP  NAIRA  SPREE</div>
+        <div class="matrix-row">SPREE  PAYSTACK  KORAPAY  FLUTTERWAVE  SPREE  PAYSTACK  KORAPAY  NOMBA</div>
+        <div class="matrix-row">BANK TRANSFER  1-TAP  NAIRA  SPREE  BANK TRANSFER  1-TAP  NAIRA  SPREE</div>
+        <div class="matrix-row">SPREE  PAYSTACK  KORAPAY  FLUTTERWAVE  SPREE  PAYSTACK  KORAPAY  NOMBA</div>
+      </div>
+
+      <div class="stage-step-top" id="s4-top">
+        <div class="step-badge">
+          <span class="step-num" id="s4-step-num">STEP 2</span>
+          <span id="s4-step-text">Pick Bank Transfer. SPREE detects checkout automatically</span>
+        </div>
+      </div>
+
+      <div id="s4-verb-l" class="s4-side-verb">pick</div>
+      <div id="s4-verb-r" class="s4-side-verb">pay</div>
+
+      <div id="s4-browser-shell">
+        <div class="s4-topbar">
+          <div style="display:flex;align-items:center;gap:10px;color:#A1A1AA;font-size:15px;font-weight:700;">
+            <svg width="20" height="20" viewBox="12 10 40 44" fill="none">
+              <path d="M16 26L38 14L48 26L26 38L16 26Z" fill="#B8FF57" />
+              <path d="M16 38L38 26L48 38L26 50L16 38Z" fill="#FFFFFF" />
+            </svg>
+            <span>LIVE RECORDING</span>
+          </div>
+          <div class="s4-url" id="s4-url-text">checkout.korapay.com</div>
+          <div class="s4-ext-badge">SPREE ACTIVE</div>
+        </div>
+
+        <div id="s4-viewport">
+          <img id="s4-shot-bank" class="s4-shot" src="./assets/bank_transfer_pick.png" alt="" />
+          <img id="s4-shot-pill" class="s4-shot" src="./assets/closeup_pill.png" alt="" />
+          <img id="s4-shot-drawer" class="s4-shot" src="./assets/closeup_drawer_ready.png" alt="" />
+          <img id="s4-shot-paid" class="s4-shot" src="./assets/closeup_paid_both.png" alt="" />
+          <img id="s4-shot-credited" class="s4-shot" src="./assets/merchant_credited.png" alt="" />
+
+          <div id="s4-detect-tag">Auto-detected. Zero copy-paste</div>
+
+          <div id="s4-receipt-toast">
+            <div style="width:44px;height:44px;border-radius:12px;background:#B8FF57;color:#09090B;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                <rect x="3" y="5" width="18" height="14" rx="3" stroke="#09090B" stroke-width="2.2"/>
+                <path d="M4 7L12 13L20 7" stroke="#09090B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <div>
+              <div style="font-family:'Unbounded',sans-serif;font-size:17px;font-weight:800;color:#B8FF57;">Receipt sent to email</div>
+              <div style="font-size:16px;font-weight:500;color:#D4D4D8;">Merchant confirmed with 100% auto-refund protection</div>
+            </div>
+          </div>
+
+          <div id="s4-cursor">
+            <div id="s4-ripple"></div>
+            <svg width="42" height="42" viewBox="0 0 24 24" fill="none">
+              <path d="M4 3L19.5 11.4L12.4 13.4L9.2 20.5L4 3Z" fill="#B8FF57" stroke="#09090B" stroke-width="2" stroke-linejoin="round"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <div class="stage-caption-bottom" id="s4-caption">
+        <div class="caption-pill-light" id="s4-caption-text">Select Bank Transfer on any checkout. Pay with SPREE pops up automatically.</div>
+      </div>
+    </section>
+
+    <!-- =================================================== -->
+    <!-- SCENE 5: 3D ORBITAL ECOSYSTEM RIBBON (22.5 - 26.0s) -->
+    <!-- =================================================== -->
+    <section id="s5" class="scene">
+      <div class="arch-grid-dark"></div>
+
+      <div class="s5-stat" id="s5-stat-l">
+        <div class="s5-stat-num">50+</div>
+        <div class="s5-stat-label">Nigerian gateways<br />and online stores</div>
+      </div>
+
+      <div id="s5-device">
+        <img src="./assets/popup_checkout_ready.png" alt="Real SPREE checkout popup" />
+      </div>
+
+      <div class="s5-stat" id="s5-stat-r">
+        <div class="s5-stat-num">710</div>
+        <div class="s5-stat-label">Nigerian banks<br />1% flat checkout fee</div>
+      </div>
+
+      <div id="s5-ribbon-wrap">
+        <div id="s5-ribbon-track">
+          <!-- Duplicated twice for seamless continuous wrap -->
+          <span class="ribbon-item"><span class="ribbon-sq"></span>Paystack</span>
+          <span class="ribbon-item"><span class="ribbon-sq"></span>Flutterwave</span>
+          <span class="ribbon-item"><span class="ribbon-sq"></span>Korapay</span>
+          <span class="ribbon-item"><span class="ribbon-sq"></span>Monnify</span>
+          <span class="ribbon-item"><span class="ribbon-sq"></span>Nomba</span>
+          <span class="ribbon-item"><span class="ribbon-sq"></span>Jumia</span>
+          <span class="ribbon-item"><span class="ribbon-sq"></span>Chowdeck</span>
+          <span class="ribbon-item"><span class="ribbon-sq"></span>Konga</span>
+          <span class="ribbon-item"><span class="ribbon-sq"></span>Selar</span>
+          <span class="ribbon-item"><span class="ribbon-sq"></span>Squad</span>
+          <span class="ribbon-item"><span class="ribbon-sq"></span>Bumpa</span>
+          <span class="ribbon-item"><span class="ribbon-sq"></span>OPay</span>
+          <span class="ribbon-item"><span class="ribbon-sq"></span>Paystack</span>
+          <span class="ribbon-item"><span class="ribbon-sq"></span>Flutterwave</span>
+          <span class="ribbon-item"><span class="ribbon-sq"></span>Korapay</span>
+          <span class="ribbon-item"><span class="ribbon-sq"></span>Monnify</span>
+          <span class="ribbon-item"><span class="ribbon-sq"></span>Nomba</span>
+          <span class="ribbon-item"><span class="ribbon-sq"></span>Jumia</span>
+        </div>
+      </div>
+
+      <div id="s5-bottom-note">Works everywhere Naira bank transfer is accepted.</div>
+    </section>
+
+    <!-- =================================================== -->
+    <!-- SCENE 6: BRAND LOCKUP & CTA (26.0 - 30.0s)          -->
+    <!-- =================================================== -->
+    <section id="s6" class="scene">
+      <div class="arch-grid-dark"></div>
+
+      <div id="s6-brand">
+        <div class="s6-logo-row">
+          <svg width="106" height="112" viewBox="12 10 40 44" fill="none" aria-hidden="true">
+            <path d="M16 26L38 14L48 26L26 38L16 26Z" fill="#B8FF57" />
+            <path d="M16 38L38 26L48 38L26 50L16 38Z" fill="#FFFFFF" />
+          </svg>
+          <div class="s6-wordmark">
+            <span style="color:#B8FF57">SP</span><span style="color:#FFFFFF">REE</span>
+          </div>
+        </div>
+        <div id="s6-headline" class="s6-headline">Shop with crypto. Settle in Naira.</div>
+      </div>
+
+      <div id="s6-solana">
+        <span>powered by</span>
+        <span style="display:inline-flex;align-items:center;gap:10px;color:#FFFFFF;font-family:'Unbounded',sans-serif;font-weight:800;letter-spacing:0.05em;">
+          <svg width="26" height="22" viewBox="0 0 24 20" fill="none">
+            <path d="M3.6 15.2L6 12.8H21.2L18.8 15.2H3.6Z" fill="#B8FF57"/>
+            <path d="M3.6 7.2L6 4.8H21.2L18.8 7.2H3.6Z" fill="#FFFFFF"/>
+            <path d="M18.8 11.2L21.2 8.8H6L3.6 11.2H18.8Z" fill="#B8FF57"/>
+          </svg>
+          SOLANA
+        </span>
+        <span style="color:#52525B;">|</span>
+        <span style="color:#E4E4E7;">Live on Chrome Web Store</span>
+      </div>
+
+      <div id="s6-cta-row">
+        <div class="s6-btn">
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="none">
+            <circle cx="12" cy="12" r="9.5" stroke="#09090B" stroke-width="2.2"/>
+            <circle cx="12" cy="12" r="3.6" fill="#09090B"/>
+            <path d="M12 8.4H20.8M8.9 13.8L4.6 6.2M15.1 13.8L10.7 21.3" stroke="#09090B" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+          <span>Add to Chrome</span>
+        </div>
+        <div class="s6-url">spendingspree.xyz</div>
+      </div>
+    </section>
+
+    <div id="progress-bar"></div>
+  </div>
+
+  <script src="./config.js"></script>
+  <script>
+    (function () {
+      const cfg = window.SPREE_VIDEO_CONFIG;
+      const $ = (id) => document.getElementById(id);
+
+      const clamp01 = (v) => Math.max(0, Math.min(1, v));
+      const prog = (t, a, b) => clamp01((t - a) / Math.max(1e-5, b - a));
+      const mix = (a, b, u) => a + (b - a) * u;
+      const easeOutExpo = (x) => (x >= 1 ? 1 : 1 - Math.pow(2, -10 * clamp01(x)));
+      const easeOutCubic = (x) => 1 - Math.pow(1 - clamp01(x), 3);
+      const easeInCubic = (x) => Math.pow(clamp01(x), 3);
+      const easeInOutQuart = (x) => {
+        const u = clamp01(x);
+        return u < 0.5 ? 8 * u * u * u * u : 1 - Math.pow(-2 * u + 2, 4) / 2;
+      };
+
+      const scenes = {
+        s1: $('s1'),
+        s2: $('s2'),
+        s3: $('s3'),
+        s4: $('s4'),
+        s5: $('s5'),
+        s6: $('s6'),
+      };
+
+      const chips = [
+        { el: $('chip-0'), start: 1.55, dur: 1.9, x0: -260, y0: 210, x1: 2140, y1: 170, s: 1.05 },
+        { el: $('chip-1'), start: 1.80, dur: 1.8, x0: 2140, y0: 760, x1: -280, y1: 720, s: 1.15 },
+        { el: $('chip-2'), start: 2.05, dur: 1.9, x0: -240, y0: 840, x1: 2140, y1: 800, s: 0.92 },
+        { el: $('chip-3'), start: 2.35, dur: 1.85, x0: 2160, y0: 250, x1: -320, y1: 290, s: 1.0 },
+        { el: $('chip-4'), start: 2.65, dur: 1.85, x0: -320, y0: 540, x1: 2160, y1: 490, s: 0.95 },
+      ];
+
+      function showOnly(activeKey) {
+        for (const k of Object.keys(scenes)) {
+          const on = k === activeKey;
+          scenes[k].style.visibility = on ? 'visible' : 'hidden';
+          scenes[k].style.opacity = on ? '1' : '0';
+        }
+      }
+
+      window.renderFrame = function (t) {
+        const T = Math.max(0, Math.min(cfg.duration, t));
+        $('progress-bar').style.width = ((T / cfg.duration) * 100).toFixed(3) + '%';
+
+        // ============================================================
+        // SCENE 1: 0.00 - 4.50s
+        // ============================================================
+        if (T < 4.5) {
+          showOnly('s1');
+          const horizonIn = easeOutExpo(prog(T, 0.0, 0.9));
+          $('s1-horizon').style.transform = `scaleX(${horizonIn})`;
+          $('s1-horizon').style.opacity = (1 - easeInCubic(prog(T, 1.35, 1.65))) * 0.85;
+
+          // "introducing" (0.0 -> 1.45s)
+          const preIn = easeOutExpo(prog(T, 0.05, 0.65));
+          const preOut = easeInCubic(prog(T, 1.15, 1.48));
+          const preOp = preIn * (1 - preOut);
+          const preBlur = mix(10, 0, preIn) + mix(0, 8, preOut);
+          const preScale = mix(0.92, 1.0, preIn) + mix(0, 0.04, preOut);
+          $('s1-pre').style.opacity = preOp;
+          $('s1-pre').style.filter = `blur(${preBlur.toFixed(2)}px)`;
+          $('s1-pre').style.transform = `scale(${preScale.toFixed(4)})`;
+
+          // SPREE Brand Reveal (1.50 -> 4.50s)
+          const brIn = easeOutExpo(prog(T, 1.48, 2.08));
+          const brShiftUp = easeInOutQuart(prog(T, 2.65, 3.25));
+          const brOut = easeInCubic(prog(T, 4.18, 4.50));
+          $('s1-brand').style.opacity = brIn * (1 - brOut);
+          $('s1-brand').style.transform = `translate3d(0, ${mix(28, 0, brIn) - brShiftUp * 10}px, 0) scale(${mix(0.88, 1.0, brIn) * mix(1.0, 1.06, brOut)})`;
+
+          const tagIn = easeOutExpo(prog(T, 2.45, 3.05));
+          $('s1-tagline').style.opacity = tagIn;
+          $('s1-tagline').style.transform = `translate3d(0, ${mix(18, 0, tagIn)}px, 0)`;
+
+          const powIn = easeOutExpo(prog(T, 2.95, 3.55));
+          $('s1-powered').style.opacity = powIn;
+          $('s1-powered').style.transform = `translate3d(0, ${mix(16, 0, powIn)}px, 0)`;
+
+          // Floating 3D depth chips
+          for (const c of chips) {
+            const u = prog(T, c.start, c.start + c.dur);
+            if (u <= 0 || u >= 1) {
+              c.el.style.opacity = 0;
+            } else {
+              const x = mix(c.x0, c.x1, u);
+              const y = mix(c.y0, c.y1, u);
+              const fade = Math.sin(u * Math.PI);
+              c.el.style.opacity = clamp01(fade * 1.4) * (1 - brOut);
+              c.el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(${c.s})`;
+            }
+          }
+          return;
+        }
+
+        // ============================================================
+        // SCENE 2: 4.50 - 9.00s
+        // ============================================================
+        if (T < 9.0) {
+          showOnly('s2');
+          const local = T - 4.5; // 0..4.5s
+          if (T < 6.75) {
+            $('s2-macro').style.opacity = 0;
+            const wIn = easeOutExpo(prog(T, 4.5, 5.05));
+            const drift = prog(T, 4.5, 6.75);
+            $('s2-wall').style.transform = `rotateX(19deg) rotateY(-12deg) rotateZ(-5.5deg) scale(${mix(1.12, 1.0, wIn)})`;
+            $('lane-0').style.transform = `translate3d(${mix(-180, -460, drift)}px, 0, 0)`;
+            $('lane-1').style.transform = `translate3d(${mix(-360, -70, drift)}px, 0, 0)`;
+            $('lane-2').style.transform = `translate3d(${mix(-140, -420, drift)}px, 0, 0)`;
+
+            const tIn = easeOutExpo(prog(T, 4.65, 5.25));
+            const tOut = easeInCubic(prog(T, 6.45, 6.75));
+            $('s2-wall-title').style.opacity = tIn * (1 - tOut);
+            $('s2-wall-title').style.transform = `translate3d(0, ${mix(22, 0, tIn)}px, 0)`;
+          } else {
+            // 4-Beat Macro Anchor Match-Cut Flash: 6.75, 7.25, 7.75, 8.25 -> 9.00
+            $('s2-macro').style.opacity = 1;
+            const beats = [
+              { id: 'macro-0', a: 6.75, b: 7.25 },
+              { id: 'macro-1', a: 7.25, b: 7.75 },
+              { id: 'macro-2', a: 7.75, b: 8.25 },
+              { id: 'macro-3', a: 8.25, b: 9.00 },
+            ];
+            for (const b of beats) {
+              const el = $(b.id);
+              if (T >= b.a && T < b.b) {
+                const u = prog(T, b.a, b.b);
+                const snapIn = easeOutExpo(prog(T, b.a, b.a + 0.14));
+                const scale = mix(1.09, 1.0, snapIn) + u * 0.04;
+                const exitWhite = b.id === 'macro-3' ? easeInCubic(prog(T, 8.78, 9.0)) : 0;
+                el.style.opacity = 1 - exitWhite;
+                el.style.transform = `rotate(-2.5deg) scale(${(scale + exitWhite * 0.12).toFixed(4)})`;
+              } else {
+                el.style.opacity = 0;
+              }
+            }
+          }
+          return;
+        }
+
+        // ============================================================
+        // SCENE 3: BRIGHT STAGE — STEP 1: FUND ONCE (9.00 - 14.50s)
+        // ============================================================
+        if (T < 14.5) {
+          showOnly('s3');
+          const u = prog(T, 9.0, 14.5);
+          const enter = easeOutExpo(prog(T, 9.0, 9.65));
+          const exit = easeInCubic(prog(T, 14.15, 14.5));
+
+          // Slow drifting kinetic background matrix
+          $('s3-matrix').style.transform = `rotate(-4deg) translate3d(${mix(0, -140, u)}px, ${mix(0, -40, u)}px, 0)`;
+
+          // Top step badge & bottom caption
+          $('s3-top').style.opacity = enter * (1 - exit);
+          $('s3-top').style.transform = `translate3d(0, ${mix(-18, 0, enter)}px, 0)`;
+          $('s3-caption').style.opacity = easeOutExpo(prog(T, 9.3, 9.85)) * (1 - exit);
+          $('s3-caption').style.transform = `translate3d(0, ${mix(18, 0, easeOutExpo(prog(T, 9.3, 9.85)))}px, 0)`;
+
+          // Flanking kinetic verbs ("fund" | [device] | "it")
+          const verbIn = easeOutExpo(prog(T, 9.25, 9.9));
+          $('s3-left').style.opacity = verbIn * (1 - exit);
+          $('s3-left').style.transform = `translate3d(${mix(-48, 0, verbIn)}px, -50%, 0)`;
+          $('s3-right').style.opacity = verbIn * (1 - exit);
+          $('s3-right').style.transform = `translate3d(${mix(48, 0, verbIn)}px, -50%, 0)`;
+
+          // Real SPREE Add-QR extension device 3D tilt-up arrival
+          const tilt = easeOutExpo(prog(T, 9.05, 10.15));
+          const subtleFloat = Math.sin(u * Math.PI) * -6;
+          $('s3-device').style.opacity = clamp01(enter * 1.4) * (1 - exit);
+          $('s3-device').style.transform =
+            `translate3d(0, ${(mix(96, 0, tilt) + subtleFloat).toFixed(1)}px, 0) ` +
+            `rotateX(${mix(24, 0, tilt).toFixed(2)}deg) ` +
+            `scale(${mix(0.92, 1.0, tilt).toFixed(4)})`;
+
+          // "+50 USDC" deposit chip arcing cleanly into device (11.1 -> 12.45s)
+          const chipIn = easeOutExpo(prog(T, 11.05, 11.55));
+          const chipDrop = easeInOutQuart(prog(T, 11.65, 12.30));
+          const chipOp = chipIn * (1 - prog(T, 12.22, 12.42)) * (1 - exit);
+          $('s3-deposit-chip').style.opacity = chipOp;
+          $('s3-deposit-chip').style.transform =
+            `translate3d(${mix(60, -145, chipDrop)}px, ${mix(-40, 48, chipDrop)}px, 0) scale(${mix(0.88, 1.0, chipIn) * mix(1.0, 0.82, chipDrop)})`;
+
+          // "Credited in ~2s" crisp lime confirmation toast (12.35 -> 14.5s)
+          const toastIn = easeOutExpo(prog(T, 12.35, 12.82));
+          $('s3-toast').style.opacity = toastIn * (1 - exit);
+          $('s3-toast').style.transform = `translate3d(-50%, ${mix(-34, 0, toastIn)}px, 0) scale(${mix(0.92, 1.0, toastIn)})`;
+          return;
+        }
+
+        // ============================================================
+        // SCENE 4: LIVE CHECKOUT DEMO — REAL FOOTAGE (14.50 - 22.50s)
+        // ============================================================
+        if (T < 22.5) {
+          showOnly('s4');
+          const u = prog(T, 14.5, 22.5);
+          const enter = easeOutExpo(prog(T, 14.5, 15.0));
+          const exit = easeInCubic(prog(T, 22.18, 22.5));
+
+          $('s4-matrix').style.transform = `rotate(-4deg) translate3d(${mix(0, -180, u)}px, 0, 0)`;
+
+          const shellTilt = easeOutExpo(prog(T, 14.5, 15.15));
+          $('s4-browser-shell').style.opacity = enter * (1 - exit);
+          $('s4-browser-shell').style.transform = `translate3d(0, ${mix(34, 0, shellTilt)}px, 0) scale(${mix(0.95, 1.0, shellTilt)})`;
+          $('s4-top').style.opacity = enter * (1 - exit);
+          $('s4-caption').style.opacity = enter * (1 - exit);
+
+          // Reset all real shots
+          const shots = ['s4-shot-bank', 's4-shot-pill', 's4-shot-drawer', 's4-shot-paid', 's4-shot-credited'];
+          for (const id of shots) {
+            $(id).style.opacity = 0;
+            $(id).style.transform = 'scale(1)';
+          }
+          $('s4-detect-tag').style.opacity = 0;
+          $('s4-receipt-toast').style.opacity = 0;
+          $('s4-cursor').style.opacity = 0;
+          $('s4-ripple').style.opacity = 0;
+
+          // --- Sub-beat 4A-1 (14.50 - 15.65s): Pick Bank Transfer ---
+          if (T < 15.65) {
+            $('s4-step-num').textContent = 'STEP 2';
+            $('s4-step-text').textContent = 'Pick Bank Transfer on any Nigerian checkout';
+            $('s4-url-text').textContent = 'checkout.korapay.com';
+            $('s4-verb-l').textContent = 'pick';
+            $('s4-verb-r').textContent = 'bank';
+            $('s4-caption-text').textContent = 'Shop normally and select Bank Transfer at payment.';
+            $('s4-verb-l').style.opacity = enter;
+            $('s4-verb-r').style.opacity = enter;
+            $('s4-verb-l').style.transform = 'translateY(-50%)';
+            $('s4-verb-r').style.transform = 'translateY(-50%)';
+
+            const z = mix(1.05, 1.12, prog(T, 14.5, 15.65));
+            $('s4-shot-bank').style.opacity = 1;
+            $('s4-shot-bank').style.transform = `scale(${z.toFixed(4)})`;
+
+            // Cursor moves to "Pay with Bank Transfer" and clicks at 15.25s
+            const cm = easeOutExpo(prog(T, 14.65, 15.22));
+            const clickP = prog(T, 15.25, 15.55);
+            const pressed = T >= 15.22 && T <= 15.38;
+            $('s4-cursor').style.opacity = 1;
+            $('s4-cursor').style.left = mix(420, 290, cm) + 'px';
+            $('s4-cursor').style.top = mix(340, 210, cm) + 'px';
+            $('s4-cursor').style.transform = `scale(${pressed ? 0.84 : 1.0})`;
+            if (clickP > 0 && clickP < 1) {
+              $('s4-ripple').style.opacity = 1 - clickP;
+              $('s4-ripple').style.transform = `scale(${mix(0.25, 1.3, easeOutCubic(clickP))})`;
+            }
+          }
+          // --- Sub-beat 4A-2 (15.65 - 16.90s): Real Korapay + Floating SPREE Pill ---
+          else if (T < 16.90) {
+            $('s4-step-num').textContent = 'STEP 2';
+            $('s4-step-text').textContent = 'SPREE detects the bank transfer automatically';
+            $('s4-url-text').textContent = 'checkout.korapay.com';
+            $('s4-verb-l').textContent = 'auto';
+            $('s4-verb-r').textContent = 'found';
+            $('s4-caption-text').textContent = 'No copying account numbers. Pay with SPREE pops up right away.';
+            $('s4-verb-l').style.opacity = 1;
+            $('s4-verb-r').style.opacity = 1;
+            $('s4-verb-l').style.transform = 'translateY(-50%)';
+            $('s4-verb-r').style.transform = 'translateY(-50%)';
+
+            const pZoom = mix(1.0, 1.04, easeOutExpo(prog(T, 15.65, 16.90)));
+            $('s4-shot-pill').style.opacity = 1;
+            $('s4-shot-pill').style.transform = `scale(${pZoom.toFixed(4)})`;
+
+            const tagIn = easeOutExpo(prog(T, 15.98, 16.38));
+            $('s4-detect-tag').style.opacity = tagIn;
+            $('s4-detect-tag').style.transform = `translate3d(0, ${mix(16, 0, tagIn)}px, 0)`;
+          }
+          // --- Sub-beat 4B (16.90 - 19.30s): Real SPREE 1-Tap Drawer -> Click Pay ₦500 ---
+          else if (T < 19.30) {
+            $('s4-step-num').textContent = 'STEP 3';
+            $('s4-step-text').textContent = 'Tap Pay once for exact Naira settlement (1% fee)';
+            $('s4-url-text').textContent = 'checkout.korapay.com';
+            $('s4-verb-l').textContent = 'tap';
+            $('s4-verb-r').textContent = 'pay';
+            $('s4-caption-text').textContent = 'Review the exact Naira total and 1% fee, then tap Pay once.';
+            $('s4-verb-l').style.opacity = 1;
+            $('s4-verb-r').style.opacity = 1;
+            $('s4-verb-l').style.transform = 'translateY(-50%)';
+            $('s4-verb-r').style.transform = 'translateY(-50%)';
+
+            const dZoom = mix(1.0, 1.04, easeInOutQuart(prog(T, 16.90, 19.0)));
+            $('s4-shot-drawer').style.opacity = 1;
+            $('s4-shot-drawer').style.transform = `scale(${dZoom.toFixed(4)})`;
+
+            // Cursor glides directly onto the center of the bright Electric Lime "Pay ₦500 ->" button
+            const cm = easeOutExpo(prog(T, 17.55, 18.88));
+            const clickP = prog(T, 18.98, 19.30);
+            const pressed = T >= 18.96 && T <= 19.16;
+            $('s4-cursor').style.opacity = easeOutExpo(prog(T, 17.45, 17.75));
+            $('s4-cursor').style.left = mix(560, 825, cm) + 'px';
+            $('s4-cursor').style.top = mix(320, 588, cm) + 'px';
+            $('s4-cursor').style.transform = `scale(${pressed ? 0.80 : 1.0})`;
+            if (clickP > 0) {
+              $('s4-ripple').style.opacity = 1 - clickP;
+              $('s4-ripple').style.transform = `scale(${mix(0.2, 1.65, easeOutCubic(clickP))})`;
+            }
+          }
+          // --- Sub-beat 4C-1 (19.30 - 21.05s): Instant Double Confirmation (Success + Paid ✓) ---
+          else if (T < 21.05) {
+            $('s4-step-num').textContent = 'PAID';
+            $('s4-step-text').textContent = 'Settled in exact Naira. Merchant confirmed automatically';
+            $('s4-url-text').textContent = 'checkout.korapay.com';
+            $('s4-verb-l').textContent = 'paid';
+            $('s4-verb-r').textContent = 'done';
+            $('s4-caption-text').textContent = 'Instant bank transfer confirmed by both Korapay and SPREE.';
+            $('s4-verb-l').style.opacity = 1;
+            $('s4-verb-r').style.opacity = 1;
+            $('s4-verb-l').style.transform = 'translateY(-50%)';
+            $('s4-verb-r').style.transform = 'translateY(-50%)';
+
+            const snap = easeOutExpo(prog(T, 19.30, 19.70));
+            $('s4-shot-paid').style.opacity = 1;
+            $('s4-shot-paid').style.transform = `scale(${mix(1.06, 1.01, snap).toFixed(4)})`;
+          }
+          // --- Sub-beat 4C-2 (21.05 - 22.50s): Real Merchant Wallet Credited + Email Receipt Toast ---
+          else {
+            $('s4-step-num').textContent = 'CONFIRMED';
+            $('s4-step-text').textContent = 'Merchant wallet credited + email receipt delivered';
+            $('s4-url-text').textContent = 'the-owlet.com/add-funds?status=success';
+            $('s4-verb-l').textContent = 'paid';
+            $('s4-verb-r').textContent = 'live';
+            $('s4-caption-text').textContent = 'Your order confirms on the merchant site with an instant email receipt.';
+            $('s4-verb-l').style.opacity = 1 - exit;
+            $('s4-verb-r').style.opacity = 1 - exit;
+            $('s4-verb-l').style.transform = 'translateY(-50%)';
+            $('s4-verb-r').style.transform = 'translateY(-50%)';
+
+            const cIn = easeOutExpo(prog(T, 21.05, 21.45));
+            $('s4-shot-credited').style.opacity = 1;
+            $('s4-shot-credited').style.transform = `scale(${mix(1.05, 1.0, cIn).toFixed(4)})`;
+
+            const toastIn = easeOutExpo(prog(T, 21.15, 21.60));
+            $('s4-receipt-toast').style.opacity = toastIn * (1 - exit);
+            $('s4-receipt-toast').style.transform = `translate3d(0, ${mix(28, 0, toastIn)}px, 0)`;
+          }
+          return;
+        }
+
+        // ============================================================
+        // SCENE 5: 3D ORBITAL ECOSYSTEM RIBBON (22.50 - 26.00s)
+        // ============================================================
+        if (T < 26.0) {
+          showOnly('s5');
+          const u = prog(T, 22.5, 26.0);
+          const enter = easeOutExpo(prog(T, 22.5, 23.05));
+          const exit = easeInCubic(prog(T, 25.68, 26.0));
+
+          $('s5-device').style.opacity = enter * (1 - exit);
+          $('s5-device').style.transform =
+            `translate3d(0, ${mix(54, 0, enter)}px, 0) scale(${mix(0.9, 1.0, enter) * mix(1.0, 0.94, exit)})`;
+
+          const statIn = easeOutExpo(prog(T, 22.75, 23.35));
+          $('s5-stat-l').style.opacity = statIn * (1 - exit);
+          $('s5-stat-l').style.transform = `translate3d(${mix(-36, 0, statIn)}px, 0, 0)`;
+          $('s5-stat-r').style.opacity = statIn * (1 - exit);
+          $('s5-stat-r').style.transform = `translate3d(${mix(36, 0, statIn)}px, 0, 0)`;
+
+          const ribIn = easeOutExpo(prog(T, 22.65, 23.25));
+          $('s5-ribbon-wrap').style.opacity = ribIn * (1 - exit);
+          $('s5-ribbon-wrap').style.transform = `rotate(-3.2deg) scaleY(${mix(0.65, 1.0, ribIn)})`;
+          // Smooth fast orbital sweep across all Nigerian gateways & stores
+          $('s5-ribbon-track').style.transform = `translate3d(${mix(40, -1480, u).toFixed(1)}px, 0, 0)`;
+
+          $('s5-bottom-note').style.opacity = statIn * (1 - exit);
+          return;
+        }
+
+        // ============================================================
+        // SCENE 6: CLEAN 3-BEAT BRAND LOCKUP & CTA (26.00 - 30.00s)
+        // ============================================================
+        showOnly('s6');
+        const b1 = easeOutExpo(prog(T, 26.00, 26.65));
+        const b2 = easeOutExpo(prog(T, 27.15, 27.75));
+        const b3 = easeOutExpo(prog(T, 27.85, 28.45));
+
+        $('s6-brand').style.opacity = b1;
+        $('s6-brand').style.transform = `translate3d(0, ${mix(28, 0, b1)}px, 0) scale(${mix(0.92, 1.0, b1)})`;
+
+        $('s6-solana').style.opacity = b2;
+        $('s6-solana').style.transform = `translate3d(0, ${mix(18, 0, b2)}px, 0)`;
+
+        $('s6-cta-row').style.opacity = b3;
+        $('s6-cta-row').style.transform = `translate3d(0, ${mix(20, 0, b3)}px, 0)`;
+      };
+
+      // Render frame 0 initially for manual browser preview
+      window.renderFrame(0);
+    })();
+  </script>
+</body>
+</html>
